@@ -122,7 +122,7 @@ def log_expense(db: DbSession, user: User, text: str) -> Expense:
     expense = Expense(
         user_id=user.id,
         description=parsed.description,
-        clean_name=clean_name(parsed.description),
+        clean_name=guess.clean_name or clean_name(parsed.description),
         amount=parsed.amount,
         category_id=guess.category.id if guess.category else None,
         category_confidence=guess.confidence,

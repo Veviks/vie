@@ -898,3 +898,54 @@ a.avatar {
   gap: 8px;
   font-size: 14px;
 }
+
+/* Reaction under the quick-log confirmation */
+.confirmation {
+  align-items: flex-start;
+}
+
+.confirmation__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.confirmation__reaction {
+  color: var(--textOnAccent);
+  background: var(--accent);
+  border-radius: var(--radius-input);
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.confirmation__reaction--loading {
+  color: var(--subtleText);
+  background: transparent;
+  padding: 0;
+}
+
+/* Segmented control (Today/Week/Month, Soft/Direct/Brutal) */
+.segmented {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--background);
+}
+
+.segmented__option {
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--subtleText);
+  font-size: 14px;
+}
+
+.segmented__option--on {
+  background: var(--text);
+  color: var(--cards);
+}

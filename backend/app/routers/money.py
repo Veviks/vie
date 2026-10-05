@@ -17,8 +17,9 @@ from app.schemas.money import (
     ExpenseUpdate,
     MoneyToday,
     QuickLogIn,
+    ReactionOut,
 )
-from app.services import money
+from app.services import money, reaction
 from app.services.money_format import ParseError, parse_amount
 
 router = APIRouter(prefix="/api", tags=["money"])
@@ -148,3 +149,12 @@ def delete_expense(expense_id: int, user: CurrentUser, db: DbSession) -> Respons
     except money.NotFound as exc:
         raise _not_found(exc) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/expenses/{expense_id}/reaction", response_model=ReactionOut)
+def expense_reaction(expense_id: int, user: CurrentUser, db: DbSession) -> ReactionOut:
+    try:
+        result = reaction.react(db, user, expense_id)
+    except money.NotFound as exc:
+        raise _not_found(exc) from exc
+    return ReactionOut(text=result.text, source=result.source)

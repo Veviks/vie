@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { useMe } from "../auth";
 import { EditExpenseSheet } from "../components/EditExpenseSheet";
 import { ExpenseRow } from "../components/ExpenseRow";
+import { HarshnessCard } from "../components/HarshnessCard";
 import { QuickLog } from "../components/QuickLog";
 import { monthName, shekels } from "../format";
 import { moneyApi, type Expense } from "../money";
@@ -51,6 +52,8 @@ export function Money() {
           </div>
         )}
       </section>
+
+      <HarshnessCard />
 
       <p className="fine-print">Budgets and your daily pace arrive here soon.</p>
 
