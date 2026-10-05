@@ -1,7 +1,11 @@
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Development-only fallbacks. Production refuses to start with these (see require_real_secrets).
+DEV_SESSION_SECRET = "dev-session-secret-not-for-production"
+DEV_TOKEN_ENCRYPTION_KEY = "ZGV2LXRva2VuLWtleS1ub3QtZm9yLXByb2R1Y3Rpb24="
 
 
 class Settings(BaseSettings):
@@ -9,6 +13,17 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/vie"
     frontend_url: str = "http://localhost:5173"
+
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    oauth_redirect_url: str = "http://localhost:8000/api/auth/callback"
+
+    session_secret: str = DEV_SESSION_SECRET
+    token_encryption_key: str = DEV_TOKEN_ENCRYPTION_KEY
+    session_days: int = 60
+
+    # Set automatically by Railway on every deploy.
+    railway_environment: str | None = None
 
     @field_validator("database_url")
     @classmethod
@@ -18,6 +33,34 @@ class Settings(BaseSettings):
             if value.startswith(prefix):
                 return "postgresql+psycopg://" + value.removeprefix(prefix)
         return value
+
+    @field_validator("frontend_url")
+    @classmethod
+    def strip_trailing_slash(cls, value: str) -> str:
+        return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def require_real_secrets(self) -> "Settings":
+        if self.is_production:
+            missing = [
+                name
+                for name, value, dev in (
+                    ("SESSION_SECRET", self.session_secret, DEV_SESSION_SECRET),
+                    ("TOKEN_ENCRYPTION_KEY", self.token_encryption_key, DEV_TOKEN_ENCRYPTION_KEY),
+                )
+                if value == dev
+            ]
+            if missing:
+                raise ValueError(f"Set {', '.join(missing)} in production.")
+        return self
+
+    @property
+    def is_production(self) -> bool:
+        return self.railway_environment is not None
+
+    @property
+    def google_configured(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
 
 
 @lru_cache
