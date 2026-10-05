@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="Vie: a whole life, and you on it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@200;300;400&family=Noto+Serif+Display:wght@200&family=Heebo:wght@300;400&display=swap">
+<style>
+:root {{
+  --background: #f4f1f0;
+  --cards: #fdfcfb;
+  --softTone: #e3dbd9;
+  --accent: #f8e4e8;
+  --text: #2c2627;
+  --subtleText: #6e6366;
+  --textOnAccent: #3e1525;
+  --deepRose: #6b2a3d;
+}}
+* {{ box-sizing: border-box; }}
+body {{
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: "Albert Sans", "Heebo", "Avenir Next", "Helvetica Neue", sans-serif;
+  font-weight: 300;
+  line-height: 1.6;
+}}
+main {{ max-width: 640px; margin: 0 auto; padding: 48px 20px 64px; display: flex; flex-direction: column; gap: 20px; }}
+.home-link {{ text-decoration: none; color: inherit; align-self: flex-start; }}
+header {{ display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; font-size: 20px; letter-spacing: 0.02em; }}
+.icon {{ width: 48px; height: 48px; border-radius: 11px; background: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }}
+h1 {{ margin: 24px 0 0; font-size: 42px; font-weight: 200; letter-spacing: -0.03em; line-height: 1.1; }}
+h2 {{ margin: 0; font-size: 19px; font-weight: 400; }}
+.tagline {{ margin: 0; font-family: "Noto Serif Display", Didot, Georgia, serif; font-weight: 200; text-transform: uppercase; letter-spacing: 0.08em; line-height: 1.35; font-size: 22px; }}
+.card {{ background: var(--cards); border-radius: 28px; padding: 24px 22px; display: flex; flex-direction: column; gap: 10px; }}
+.card--accent {{ background: var(--accent); color: var(--textOnAccent); }}
+p, ul {{ margin: 0; }}
+ul {{ padding-left: 20px; }}
+li + li {{ margin-top: 6px; }}
+.muted {{ color: var(--subtleText); font-size: 14px; }}
+a {{ color: var(--deepRose); }}
+a:hover {{ color: var(--textOnAccent); }}
+a:focus-visible {{ outline: 2px solid var(--deepRose); outline-offset: 2px; }}
+footer {{ display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--subtleText); padding-top: 8px; }}
+</style>
+</head>
+<body>
+<main>
+<a class="home-link" href="/" aria-label="Vie home"><header>
+<span class="icon"><svg width="30" height="30" viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="15" stroke="#3E1525" stroke-width="1.6"/><circle cx="34.6" cy="13.4" r="3.2" fill="#3E1525"/></svg></span>
+<span>Vie</span>
+</header></a>
+{content}
+<footer>
+<a href="/">Home</a>
+<a href="/privacy">Privacy policy</a>
+<a href="mailto:{contact}">{contact}</a>
+</footer>
+</main>
+</body>
+</html>
