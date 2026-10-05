@@ -1,0 +1,36 @@
+/* Design tokens: Pearl and rose. The only place colors, fonts and radii are defined. */
+:root {
+  /* Colors */
+  --background: #f4f1f0;
+  --cards: #fdfcfb;
+  --softTone: #e3dbd9;
+  --accent: #f8e4e8;
+  --text: #2c2627;
+  --subtleText: #6e6366;
+  --textOnAccent: #3e1525;
+  --deepRose: #6b2a3d;
+  --mauve: #8e5a6b;
+  --placeholder: #8f8385;
+
+  /* Type */
+  --font-ui: "Albert Sans", "Heebo", "Avenir Next", "Helvetica Neue", sans-serif;
+  --font-manifesto: "Noto Serif Display", "Heebo", Didot, Georgia, serif;
+  --weight-thin: 200;
+  --weight-base: 300;
+  --weight-strong: 400;
+  --manifesto-tracking: 0.08em;
+  --manifesto-leading: 1.35;
+  --number-tracking: -0.03em;
+
+  /* Shape and spacing */
+  --screen-pad-y: 24px;
+  --screen-pad-x: 20px;
+  --section-gap: 20px;
+  --radius-card: 32px;
+  --radius-card-sm: 28px;
+  --radius-row: 20px;
+  --radius-input: 16px;
+  --radius-pill: 999px;
+  --button-height: 52px;
+  --touch: 44px;
+}

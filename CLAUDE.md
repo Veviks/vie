@@ -1,0 +1,301 @@
+# Vie — project brief
+
+This file is the source of truth for building Vie. Read it at the start of every session. When a decision here conflicts with a guess, follow this file. When something is missing, ask Eva before inventing it.
+
+Designs: https://claude.ai/artifact/BxixYHaAkHz8YFmUutvSxm (Eva's design canvas: every screen below, plus the design tokens).
+
+---
+
+## 0. Current status (October 5, 2026)
+
+| Piece | Status |
+|---|---|
+| GitHub | ✅ `Veviks/vie`, private and **empty** (no README, .gitignore or license). Push the local project into it as the first commit. |
+| Railway | ✅ Project `vie`, environment `production`, with a **Postgres** service already **online**. The backend service doesn't exist yet. Create it from the GitHub repo in milestone 1 and set its `DATABASE_URL` to the Postgres service's variable (Railway reference variable `${{Postgres.DATABASE_URL}}`). |
+| Railway plan | ⚠️ Trial: 30 days or $5 of usage. Eva chooses a paid plan before it runs out, or services go offline. |
+| Google Cloud (OAuth) | ⏳ Not set up. This happens after milestone 1, once the backend has its Railway URL for the redirect. Needs: a project, the consent screen in **production** status, a web OAuth client, and redirect URLs for local and Railway. |
+| Frontend hosting | ⏳ Not set up. A Vercel or Netlify account is needed. |
+| Anthropic API key | ⏳ Not created yet. Needed in milestone 4. |
+| Claude Code | ⏳ Eva is installing it. |
+
+Milestone 1 scope: the backend goes live on Railway, and the frontend shell lives in the repo and runs locally. Frontend hosting comes later.
+
+Railway backend settings for milestone 1:
+- Root directory: `backend`
+- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Pre-deploy command: `alembic upgrade head`
+- Health check path: `/api/health` (it reports the database connection)
+- Generate a public domain
+
+---
+
+## 1. What Vie is
+
+Vie is a personal assistant app that keeps its user on track with money, body, mind and love. The user writes a free-form manifesto, and an AI agent (Claude) turns it into daily "pillars" and reminders. It sends reinforcement notifications through the day, harsh money alerts that stop impulse spending, and insights that connect the dots across spending, workouts and calendar.
+
+The name: Eva means life, and Vie is "life" in French. The tagline is "A whole life, and you on it."
+
+Personality: a soft, clean, feminine look, with tough love inside. The design is delicate. The money alerts are blunt.
+
+Owner and admin: Eva (backend developer, Python/FastAPI, works on macOS). First user: Eva. Next: a few friends, invite-only.
+
+---
+
+## 2. Users and access
+
+- **Invite-only.** There is no public signup. Only the admin creates users.
+- **Sign in with Google is the only login method.** The same OAuth flow also grants Google Calendar read access.
+- **Allowlist check:** after the Google callback, look up the email in `users`. If it isn't there, reject the login with the "You're not on the list yet" screen and create nothing.
+- **Admin CLI:** `python -m app.admin create-user <email> "<name>"`, plus `list-users` and `disable-user <email>`. Users have an `is_admin` flag, and Eva is admin.
+- **First login with an incomplete profile** goes straight to the onboarding questionnaire.
+- **Every table that holds user data has a `user_id`.** Every query is scoped to the current user through a FastAPI dependency. There are tests proving one user can never read or write another user's data.
+- **Google OAuth app:** set its publishing status to "In production" (an unverified app is fine for a few friends). In "Testing" status, refresh tokens for calendar scopes expire every 7 days.
+- **Admin visibility:** the admin can technically see the database. This is disclosed to friends in onboarding.
+
+---
+
+## 3. Stack and hosting
+
+| Layer | Choice |
+|---|---|
+| Backend | FastAPI, Python 3.12, Pydantic v2 |
+| ORM and migrations | SQLAlchemy 2.x (typed, `Mapped[...]`), Alembic. Every schema change goes through a migration. |
+| Database | Postgres on Railway, in the same project as the backend. Eva inspects it with pgAdmin. |
+| Scheduling | APScheduler running inside the FastAPI process. The host must be **always-on**; sleeping free tiers break scheduled notifications. |
+| Push | Web Push with `pywebpush` and VAPID keys. On iPhone this only works after the PWA is added to the Home Screen (iOS 16.4+). |
+| AI | Anthropic Python SDK, called **only from the backend**. The API key never reaches the client. Use the current recommended Claude model from docs.claude.com rather than hardcoding an old one. |
+| Calendar | Google Calendar API through the same Google OAuth (Authlib). Refresh tokens are stored encrypted. |
+| Frontend | React + Vite + TypeScript as an installable PWA (`vite-plugin-pwa`), hosted on Vercel or Netlify. |
+| Hosting | Railway for the backend and Postgres, with autodeploy from GitHub. |
+
+Suggested repo layout:
+
+```
+backend/
+  app/
+    main.py           # FastAPI app, routers, scheduler startup
+    config.py         # settings from env
+    db.py             # engine, session
+    models/           # SQLAlchemy models
+    schemas/          # Pydantic
+    routers/          # auth, expenses, budgets, manifesto, body, alerts, onboarding
+    services/         # agent (Claude), pace, notifications, calendar, push
+    jobs/             # scheduled jobs
+    admin.py          # CLI
+  alembic/
+  tests/
+frontend/
+  src/ (screens, components, design tokens)
+CLAUDE.md
+```
+
+Environment variables: `DATABASE_URL`, `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OAUTH_REDIRECT_URL`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CONTACT`, `FRONTEND_URL`, `DAILY_AI_CALL_LIMIT`.
+
+---
+
+## 4. Data model
+
+Store money as **integer agorot** (minor units), never floats. Store timestamps in UTC, and give each user a timezone (default `Asia/Jerusalem`).
+
+- `users`: id, email (unique), name, is_admin, is_active, timezone, onboarding_completed_at, created_at
+- `user_settings`: user_id, wake_time, sleep_time, quiet_hours_start/end, reminder_times (array), reminder_tone (`gentle|balanced|tough_love`), money_harshness (`soft|direct|brutal`), smart toggles (before_workouts, after_purchase, ahead_of_pace, late_night, weekly_insight)
+- `oauth_tokens`: user_id, provider, encrypted refresh token, scopes, expires_at
+- `push_subscriptions`: user_id, endpoint, keys, user_agent, created_at
+- `categories`: user_id, name, monthly_budget (agorot), sort_order, archived
+- `expenses`: user_id, description, clean_name, amount (agorot), category_id, occurred_at, category_confidence (0–1), needs_review (bool, shown as the "Check" tag), source (`quick_log|edit`)
+- `category_rules`: user_id, pattern, category_id. Created by "Always sort X here", and applied **before** calling Claude.
+- `manifestos`: user_id, text, version, updated_at (keep the history)
+- `pillars`: user_id, date, name (Love, Money, Body, Mind, or new ones from the text), today_line, source_quote (from the manifesto), reason (context such as "lower body workout at 6 PM"), sort_order
+- `notifications`: user_id, type, title, body, scheduled_for, sent_at, read_at, deep_link, feedback (`ok|planned|null`), dedupe_key
+- `routine_items`: user_id, weekday, workout_type, time, duration_min, exercises (json: name, sets, reps)
+- `workout_sessions`: user_id, date, routine_item_id, status (`planned|done|skipped|swapped`)
+- `meals`: user_id, meal_type, description, eaten_at, feeling (`energized|steady|heavy|...`)
+- `insights`: user_id, period, kind, text, data (json)
+- `onboarding_states`: user_id, step, answers (json), completed_at
+- `ai_usage`: user_id, date, calls, input_tokens, output_tokens. This enforces `DAILY_AI_CALL_LIMIT` per user.
+
+---
+
+## 5. Screens and behavior
+
+All screens are on the design canvas. The UI is in English, mobile-first at 390px wide. The bottom nav has Home, Money, Body and Manifesto, with the active tab shown as a dark pill with its label.
+
+### Home
+- The header has an avatar initial, quick add (+) and notifications (bell with a deep-rose unread dot). Below it: the date, then "Hi, {name}" (42px, weight 200).
+- **Stat pills:** events today, workouts today, spent today.
+- **Manifesto card:** today's line in the manifesto font, with "I'm on it" (logged as feedback) and "Open manifesto".
+- **Money today:** spent today, this week's total, a category bar, and the quick log input ("coffee 18").
+- **Workout and meals tiles,** then **Schedule** from Google Calendar, with the next event highlighted.
+
+### Manifesto
+- **"Write it your way":** a free text area, word count and Save. Saving triggers pillar regeneration.
+- **"Your pillars today":** stacked blocks made by the agent, with Love included. Each has a name, one sentence for today, and a caption: either "From: {quote}" or "Because: {context}". Pillars are dynamic, so new topics in the text create new pillars.
+- **Reminders:** times (toggle chips), tone (Gentle, Balanced, Tough love), and smart switches (before workouts, after logging spending).
+- **Today:** reminders already sent and still to come.
+
+### Money
+- A Today / Week / Month toggle.
+- **Month overview:** spent of total budget, a progress bar, amount left, days to go, and the daily line ("About ₪82 a day keeps you on track").
+- **Money pillar nudge:** shown when relevant.
+- **Quick log,** with a confirmation of the category it was sorted into.
+- **Budgets:** per category, spent of budget. Ahead-of-pace categories move to the top in pink, with a projection.
+- **Money alerts card:** harshness (Soft, Direct, Brutal) and the trigger switches.
+- **Today's list.**
+
+### Expenses (from Money)
+- Month total, search, category filter chips, and lists grouped by day.
+- Low-confidence expenses show a "Check" tag.
+
+### Edit expense (bottom sheet)
+- Name, amount, category grid (with "New category"), and an "Always sort '{x}' here" switch that creates a `category_rule`.
+- Save, plus Delete (with confirmation).
+
+### Edit budgets
+- An amount per category, the total with a proportion bar, and "Add a category".
+- **Pushback:** raising a category that's ahead of pace shows tough-love copy, with "Keep ₪X" or "Raise anyway". Suggestions only start after three weeks of real data.
+
+### Alerts inbox (from the bell)
+- All notifications grouped by day, with unread markers and filters (All, Money, Reminders, Insights).
+- Each alert deep-links to the right place.
+- Harsh money alerts have feedback buttons, "OK, closing it" and "It was planned". Feedback is stored and used to tune future alerts; for example, purchases marked planned shouldn't trigger the same nag.
+
+### Body
+- **This week strip:** done, planned or rest per day.
+- **Today's workout card:** the Body pillar line, the exercise list with sets × reps, "Start workout" and "Swap".
+- **My routine,** with "Edit routine".
+- **Food today:** meals in free text, each with a feeling tag. **No calorie or weight tracking by default.**
+- **"Before your workout" tip,** combining meals and calendar.
+
+### Login, and Not invited
+- Login: icon, "Vie", tagline, "Continue with Google", and an invite-only note.
+- Not invited: "You're not on the list yet", showing the email, with "Try another account".
+
+### Onboarding (first login)
+1. **Welcome:** what the questionnaire covers, about 10 minutes, a privacy note, and "Let's start".
+2. **Questionnaire:** a chat with the agent, with sections You, Money, Body, Food, Mind and love, Manifesto, Connect. Step progress shows out of 7, with "Finish later" (progress is saved) and "Skip this question". It supports multi-select chips and free text. The harshness choice shows real sample messages.
+3. **Manifesto draft:** the agent drafts a manifesto from the answers and shows the pillars it found. Options: "Looks like me", "Rewrite it", or "I'll write my own".
+4. **Your setup:** budgets, routine, reminders and pillars, each with "Looks good" and "Edit". Then the Home Screen install instructions (needed for push on iPhone), the notification permission, and "Start my app".
+
+The questionnaire uses a **fixed checklist of required fields** in code. Claude handles the wording, follow-up questions and tone. At the end Claude returns **structured JSON** that maps to the tables above, and the backend validates it before writing. **The agent proposes; the user approves.**
+
+Fields to collect: name, focus areas, wake and sleep times, work schedule; fixed bills, where money goes, impulse triggers (late night, bored, stressed, after payday), savings goal, harshness, and income (optional; without it, budgets come from spending); fitness goal, level, days and times, location, equipment, what they enjoy, and injuries or limitations; meals pattern, likes and avoids, what they want to change; what's hard right now, what they want more of, who they want more time with, how they want to talk to themselves.
+
+### Not designed yet (design during the build)
+Workout mode (sets, rest timer), Edit routine, Settings (reminder times, harshness, quiet hours, connected accounts), and empty states for every screen.
+
+---
+
+## 6. The agent (Claude): what it does and the rules
+
+**Code computes, Claude writes.** Totals, pace, projections, daily lines and over or under budget are deterministic Python in `services/pace.py`. Claude receives these numbers and only writes the words. It never does arithmetic that the UI depends on.
+
+Jobs:
+1. **Categorize an expense.** Apply `category_rules` first. Otherwise send the text plus the user's categories to Claude and get back JSON: `{clean_name, amount_agorot, category, confidence}`. If confidence is below 0.7, set `needs_review = true`.
+2. **Instant reaction after a purchase**, in the user's harshness setting, including today's total versus the daily line.
+3. **Pillars from the manifesto:** daily, and on save. Return JSON pillars with `name, today_line (≤ 14 words), source_quote | reason`. Always consider Love. Include context from today (calendar, spending, workouts).
+4. **Reminder text** at the scheduled times, drawn from the pillar the user most needs right now.
+5. **Weekly insight:** patterns such as risky hours, or spending on skipped-workout days. The data is computed in code; Claude phrases it.
+6. **Onboarding conversation and setup JSON.**
+
+Tone rules (these go into every system prompt):
+- **Brutal means harsh about the spending, never about the person.** Use blunt numbers and a clear instruction ("Close the app.", "Nothing else today."). Never use insults or shame; shame triggers more impulse buying.
+- Keep it short: alerts are at most 2 sentences after the title. Pillar lines are at most 14 words, because they display in uppercase.
+- Use concrete numbers in ₪, and the user's own words where possible.
+- **Food:** no calories, weight or "good/bad food" talk unless the user explicitly asks. Keep it practical, like timing and energy.
+- No medical, legal or financial-advice claims. Suggest a professional for those.
+- Respect quiet hours.
+
+Cost control: count every call in `ai_usage`, and stop at `DAILY_AI_CALL_LIMIT` per user with a graceful fallback (template text). Cache pillars per day.
+
+---
+
+## 7. Notifications and scheduling
+
+All notifications are stored in `notifications`, which feeds the inbox, then sent through Web Push. Every type has a `dedupe_key` so nothing double-sends. There is a per-user daily cap, and quiet hours are respected.
+
+| Type | When |
+|---|---|
+| Scheduled reminder | At each of the user's reminder times |
+| Before workout | About 30 minutes before a workout from the routine or the calendar |
+| After purchase | Immediately when an expense is logged (if the switch is on) |
+| Ahead of pace | Daily evening check per category, sent once per category per few days |
+| Late night | When an expense is logged inside the user's learned risky hours (initially from onboarding answers) |
+| Weekly insight | Sunday, 8:00 AM local time |
+
+Deep links: Money, a specific category, Body, Manifesto. Feedback buttons apply to money alerts.
+
+---
+
+## 8. Design system
+
+The source is the design canvas. The colors are exposed as tokens there, and the frontend uses the same names as CSS variables.
+
+**Colors (Pearl and rose)**
+
+| Token | Hex | Use |
+|---|---|---|
+| `background` | `#F4F1F0` | Screen background, input fields |
+| `cards` | `#FDFCFB` | Cards, sheets, nav bar |
+| `softTone` | `#E3DBD9` | Secondary blocks, dividers, tracks |
+| `accent` | `#F8E4E8` | The pink: highlights, manifesto card, next event |
+| `text` | `#2C2627` | Primary text, primary buttons |
+| `subtleText` | `#6E6366` | Secondary text |
+| `textOnAccent` | `#3E1525` | Text on pink |
+| deep rose | `#6B2A3D` | Unread dots, warning fills, destructive text |
+| mauve | `#8E5A6B` | Third category color |
+
+**Type**
+- **UI:** Albert Sans at weights 100–400. The base is 300; headlines are 200; the greeting is 42px.
+- **Manifesto lines and pillar sentences:** Noto Serif Display, uppercase, weight 200, letter-spacing 0.08em, line-height 1.35. The main card is 24px; lists use 15–17px.
+- **Heebo** is the fallback in the font stack. Albert Sans has no ₪ glyph, and Heebo supplies a thin one.
+- Big numbers are weight 200 with letter-spacing −0.03em.
+
+**Shape and spacing**
+- Screen padding is 24px top and bottom, 20px sides; sections are 20px apart.
+- Corner radius: cards 28–32px, inner rows 20px, inputs 16px, pills and buttons 999px.
+- Primary buttons are 52px tall, dark fill, light text. Secondary buttons are outlined. Switches are 52×32. Touch targets are at least 44px.
+
+**Icon:** the circle and dot. A thin circle with a small solid dot at the top right, in `textOnAccent` on `accent`. The stroke gets bolder at small sizes; see the "Vie icon" board for 180, 120, 60, 40 and 22px.
+
+**Copy:** sentence case, short and warm. Brutal mode is blunt. Currency is "₪1,200", with no space and a thousands comma.
+
+---
+
+## 9. Build order
+
+The estimate is about 13–19 evenings in total. Each milestone ends deployed and usable.
+
+1. **Skeleton:** FastAPI, SQLAlchemy models, Alembic, Railway deploy, a health check, the React PWA shell, design tokens.
+2. **Auth:** Google sign-in, allowlist, sessions, the admin CLI, and user-isolation tests.
+3. **Money core:** quick log, expenses list, edit expense with category rules, and seed categories and budgets for Eva.
+4. **Agent:** expense categorization, the instant reaction in Brutal, and AI usage limits.
+5. **Push and scheduler:** subscriptions, scheduled reminders, the alerts inbox, feedback buttons.
+6. **Money screen:** pace, the daily line, budgets, edit budgets with pushback, the ahead-of-pace job.
+7. **Manifesto and pillars:** free writing, daily pillars, reminders drawn from pillars.
+8. **Google Calendar:** today's schedule, the before-workout trigger.
+9. **Body:** routine, sessions, meals, the pre-workout tip.
+10. **Onboarding:** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this.
+11. **Insights:** the weekly insight and late-night pattern learning.
+
+---
+
+## 10. Out of scope for now
+
+- **Bank connection.** It's parked; manual logging is intentional because it makes spending felt. A possible later option is `israeli-bank-scrapers` running on a schedule.
+- **WhatsApp.** Eva wants both directions; decide the approach before building.
+  - *Vie messaging the user:* use the official WhatsApp Business Cloud API. It needs a business account and a separate number, and free-form messages are only allowed within 24 hours of the user's last message; outside that window, pre-approved templates are required.
+  - *Scheduling the user's own messages to others:* there's no official API for personal accounts. Unofficial libraries violate WhatsApp's terms and can get the number banned. Use WhatsApp's native scheduling or iPhone Shortcuts instead.
+- **Multi-currency.** It's ₪ only for now. A later option is a currency field on expenses with conversion to ₪ for budgets, useful for travel.
+- **App Store release, public signup, payments.**
+
+---
+
+## 11. Conventions for the coding agent
+
+- Python: type hints everywhere, `ruff` for linting and formatting, `pytest`. Business logic goes in `services/`, not in routers.
+- API under `/api/...`, with Pydantic request and response schemas. Errors are JSON with a clear message.
+- Never log secrets, tokens, or the contents of expenses and manifestos. Log ids and counts instead.
+- Every endpoint and job is scoped by user. Every new table gets `user_id` and an index on it.
+- Use migrations only; never edit the database by hand in production.
+- Frontend: design tokens live in one file, components match the canvas, and nothing is hardcoded in px colors outside the tokens.
+- Work milestone by milestone. At the end of each one, summarize what changed and what to test on the phone.

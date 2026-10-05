@@ -1,0 +1,81 @@
+import enum
+from datetime import datetime, time
+
+from sqlalchemy import (
+    ARRAY,
+    Boolean,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Time,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+class ReminderTone(enum.StrEnum):
+    gentle = "gentle"
+    balanced = "balanced"
+    tough_love = "tough_love"
+
+
+class MoneyHarshness(enum.StrEnum):
+    soft = "soft"
+    direct = "direct"
+    brutal = "brutal"
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    timezone: Mapped[str] = mapped_column(
+        String(64), default="Asia/Jerusalem", server_default="Asia/Jerusalem"
+    )
+    onboarding_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    settings: Mapped["UserSettings | None"] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class UserSettings(Base):
+    __tablename__ = "user_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    wake_time: Mapped[time | None] = mapped_column(Time)
+    sleep_time: Mapped[time | None] = mapped_column(Time)
+    quiet_hours_start: Mapped[time | None] = mapped_column(Time)
+    quiet_hours_end: Mapped[time | None] = mapped_column(Time)
+    reminder_times: Mapped[list[time]] = mapped_column(
+        ARRAY(Time), default=list, server_default="{}"
+    )
+    reminder_tone: Mapped[ReminderTone] = mapped_column(
+        Enum(ReminderTone, name="reminder_tone"),
+        default=ReminderTone.balanced,
+        server_default=ReminderTone.balanced.value,
+    )
+    money_harshness: Mapped[MoneyHarshness] = mapped_column(
+        Enum(MoneyHarshness, name="money_harshness"),
+        default=MoneyHarshness.direct,
+        server_default=MoneyHarshness.direct.value,
+    )
+    smart_before_workouts: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    smart_after_purchase: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    smart_ahead_of_pace: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    smart_late_night: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    smart_weekly_insight: Mapped[bool] = mapped_column(Boolean, server_default="true")
+
+    user: Mapped[User] = relationship(back_populates="settings")
