@@ -1,0 +1,156 @@
+"""Every Claude call goes through here: model per job, usage counting, daily limit, fallbacks.
+
+Code computes, Claude writes. Callers pass in the numbers; Claude only phrases them.
+Any failure (no key, limit reached, out of credits, refusal, network) returns None,
+and the caller falls back to its own non-AI behavior.
+"""
+
+import json
+import logging
+from dataclasses import dataclass
+from datetime import date
+from functools import lru_cache
+from typing import Any, Literal
+
+import anthropic
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session as DbSession
+
+from app.config import get_settings
+from app.models import AIUsage, User
+
+logger = logging.getLogger(__name__)
+
+Job = Literal["categorize", "reaction"]
+
+# Models that take output_config.effort and the server-side refusal fallback.
+_EFFORT_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-5"}
+_FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-5"}
+
+
+@dataclass(frozen=True)
+class Reply:
+    text: str
+    stop_reason: str | None
+    input_tokens: int
+    output_tokens: int
+
+
+@lru_cache
+def _client() -> anthropic.Anthropic:
+    # Short timeout: the user is waiting on a phone. One retry for transient errors.
+    return anthropic.Anthropic(
+        api_key=get_settings().anthropic_api_key, timeout=20.0, max_retries=1
+    )
+
+
+def model_for(job: Job) -> str:
+    settings = get_settings()
+    return {"categorize": settings.ai_model_categorize, "reaction": settings.ai_model_reaction}[job]
+
+
+def _send(
+    model: str, system: str, content: str, max_tokens: int, schema: dict[str, Any] | None
+) -> Reply:
+    output_config: dict[str, Any] = {}
+    if model in _EFFORT_MODELS:
+        output_config["effort"] = "low"
+    if schema:
+        output_config["format"] = {"type": "json_schema", "schema": schema}
+    request: dict[str, Any] = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "system": system,
+        "messages": [{"role": "user", "content": content}],
+    }
+    if output_config:
+        request["output_config"] = output_config
+
+    if model in _FALLBACK_MODELS:
+        response = _client().beta.messages.create(
+            **request, betas=["server-side-fallback-2026-07-01"], fallbacks="default"
+        )
+    else:
+        response = _client().messages.create(**request)
+    text = "".join(b.text for b in response.content if b.type == "text")
+    return Reply(
+        text, response.stop_reason, response.usage.input_tokens, response.usage.output_tokens
+    )
+
+
+def calls_today(db: DbSession, user: User, today: date) -> int:
+    return (
+        db.scalar(select(AIUsage.calls).where(AIUsage.user_id == user.id, AIUsage.date == today))
+        or 0
+    )
+
+
+def _record(db: DbSession, user: User, today: date, reply: Reply | None) -> None:
+    values = {
+        "user_id": user.id,
+        "date": today,
+        "calls": 1,
+        "input_tokens": reply.input_tokens if reply else 0,
+        "output_tokens": reply.output_tokens if reply else 0,
+    }
+    statement = insert(AIUsage).values(**values)
+    db.execute(
+        statement.on_conflict_do_update(
+            index_elements=["user_id", "date"],
+            set_={
+                "calls": AIUsage.calls + 1,
+                "input_tokens": AIUsage.input_tokens + statement.excluded.input_tokens,
+                "output_tokens": AIUsage.output_tokens + statement.excluded.output_tokens,
+            },
+        )
+    )
+    db.commit()
+
+
+def ask(
+    db: DbSession,
+    user: User,
+    job: Job,
+    *,
+    system: str,
+    content: str,
+    max_tokens: int,
+    schema: dict[str, Any] | None = None,
+) -> str | None:
+    from app.services.money import local_today  # avoid an import cycle
+
+    settings = get_settings()
+    if not settings.anthropic_api_key:
+        return None
+    today = local_today(user)
+    if calls_today(db, user, today) >= settings.daily_ai_call_limit:
+        logger.info("User %s reached the daily AI limit", user.id)
+        return None
+
+    model = model_for(job)
+    try:
+        reply = _send(model, system, content, max_tokens, schema)
+    except anthropic.APIError as exc:
+        # Includes running out of credits, rate limits and timeouts. Never log the content.
+        logger.warning("Claude %s call failed for user %s: %s", job, user.id, type(exc).__name__)
+        _record(db, user, today, None)
+        return None
+
+    _record(db, user, today, reply)
+    if reply.stop_reason != "end_turn" or not reply.text.strip():
+        logger.info("Claude %s call for user %s stopped: %s", job, user.id, reply.stop_reason)
+        return None
+    return reply.text.strip()
+
+
+def ask_json(db: DbSession, user: User, job: Job, **kwargs: Any) -> dict[str, Any] | None:
+    text = ask(db, user, job, **kwargs)
+    if text is None:
+        return None
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        logger.warning("Claude %s returned invalid JSON for user %s", job, user.id)
+        return None
+    return data if isinstance(data, dict) else None

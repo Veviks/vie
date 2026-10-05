@@ -35,6 +35,14 @@ Sign-in: Google redirects to `/api/auth/callback`; the backend checks the allowl
 Calendar refresh token encrypted, creates a session and sends the browser to
 `FRONTEND_URL/auth#token=…`. The frontend keeps that token and sends it as `Authorization: Bearer`.
 
+## Claude
+
+Every call goes through `app/services/agent.py`: one model per job (`AI_MODEL_*`), usage counted in
+`ai_usage`, and `DAILY_AI_CALL_LIMIT` per user. Any failure falls back to non-AI behavior.
+
+To compare models for a job on the app's real prompts (spends a few cents):
+`cd backend && .venv/bin/python -m scripts.compare_models --models claude-opus-5-5 claude-sonnet-5-5 --out ../reports/model-comparison.html`
+
 ## Frontend (React + Vite PWA)
 
 ```bash

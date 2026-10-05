@@ -70,3 +70,8 @@ class MoneyToday(BaseModel):
     week_total: int
     by_category: list[CategoryTotal]
     expenses: list[ExpenseOut]
+
+
+class ReactionOut(BaseModel):
+    text: str
+    source: str  # "claude" or "template"

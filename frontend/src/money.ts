@@ -28,6 +28,10 @@ export type MoneyToday = {
   expenses: Expense[];
 };
 
+export type Reaction = { text: string; source: "claude" | "template" };
+
+export type Harshness = "soft" | "direct" | "brutal";
+
 export type ExpenseChanges = { name?: string; amount?: string; category_id?: number; always_sort_here?: boolean };
 
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
@@ -45,4 +49,8 @@ export const moneyApi = {
   },
   update: (id: number, changes: ExpenseChanges) => api<Expense>(`/api/expenses/${id}`, { method: "PATCH", ...json(changes) }),
   remove: (id: number) => api<void>(`/api/expenses/${id}`, { method: "DELETE" }),
+  reaction: (id: number) => api<Reaction>(`/api/expenses/${id}/reaction`, { method: "POST" }),
+  harshness: () => api<{ money_harshness: Harshness }>("/api/settings").then((s) => s.money_harshness),
+  setHarshness: (value: Harshness) =>
+    api<{ money_harshness: Harshness }>("/api/settings", { method: "PATCH", ...json({ money_harshness: value }) }),
 };

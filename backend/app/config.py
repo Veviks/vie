@@ -18,6 +18,13 @@ class Settings(BaseSettings):
     google_client_secret: str = ""
     oauth_redirect_url: str = "http://localhost:8000/api/auth/callback"
 
+    anthropic_api_key: str = ""
+    daily_ai_call_limit: int = 60
+    # One model per job. Chosen by Eva from the side-by-side test (scripts/compare_models.py):
+    # Sonnet sorts as accurately as Opus and keeps Hebrew names; Opus writes the best reactions.
+    ai_model_categorize: str = "claude-sonnet-5-5"
+    ai_model_reaction: str = "claude-opus-5-5"
+
     session_secret: str = DEV_SESSION_SECRET
     token_encryption_key: str = DEV_TOKEN_ENCRYPTION_KEY
     session_days: int = 60

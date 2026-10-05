@@ -1,8 +1,8 @@
-import { forwardRef, useState, type FormEvent } from "react";
+import { forwardRef, useRef, useState, type FormEvent } from "react";
 
 import { ApiError } from "../api";
 import { shekels } from "../format";
-import { moneyApi, type Expense } from "../money";
+import { moneyApi, type Expense, type Reaction } from "../money";
 
 type Props = { label: string; labelClassName?: string; onLogged: (expense: Expense) => void };
 
@@ -12,6 +12,8 @@ export const QuickLog = forwardRef<HTMLInputElement, Props>(function QuickLog({ 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [logged, setLogged] = useState<Expense | null>(null);
+  const [reaction, setReaction] = useState<Reaction | "loading" | null>(null);
+  const latest = useRef<number | null>(null);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -23,6 +25,14 @@ export const QuickLog = forwardRef<HTMLInputElement, Props>(function QuickLog({ 
       setText("");
       setLogged(expense);
       onLogged(expense);
+      // The reaction takes a few seconds; show the confirmation first.
+      setReaction("loading");
+      latest.current = expense.id;
+      const isLatest = () => latest.current === expense.id;
+      moneyApi
+        .reaction(expense.id)
+        .then((r) => isLatest() && setReaction(r))
+        .catch(() => isLatest() && setReaction(null));
     } catch (err) {
       setLogged(null);
       setError(err instanceof ApiError ? err.message : "Couldn't save that. Try again.");
@@ -49,7 +59,7 @@ export const QuickLog = forwardRef<HTMLInputElement, Props>(function QuickLog({ 
           onChange={(e) => setText(e.target.value)}
         />
         <button className="button button--primary button--compact" type="submit" disabled={busy}>
-          Add
+          {busy ? "Sorting…" : "Add"}
         </button>
       </div>
       {error && (
@@ -64,15 +74,24 @@ export const QuickLog = forwardRef<HTMLInputElement, Props>(function QuickLog({ 
               <path d="M20 6 9 17l-5-5" />
             </svg>
           </span>
-          <span>
-            {shekels(logged.amount)} {logged.name.toLowerCase()},{" "}
-            {logged.category_name ? (
-              <>
-                sorted into <strong>{logged.category_name}</strong>
-              </>
-            ) : (
-              <>saved. Tap it in Expenses to sort it.</>
+          <span className="confirmation__text">
+            <span>
+              {shekels(logged.amount)} {logged.name.toLowerCase()},{" "}
+              {logged.category_name ? (
+                <>
+                  sorted into <strong>{logged.category_name}</strong>
+                </>
+              ) : (
+                <>saved. Tap it in Expenses to sort it.</>
+              )}
+              {logged.category_name && logged.needs_review && " Not sure? Check it in Expenses."}
+            </span>
+            {reaction === "loading" && (
+              <span className="confirmation__reaction confirmation__reaction--loading" aria-label="Vie is thinking">
+                …
+              </span>
             )}
+            {reaction && reaction !== "loading" && <span className="confirmation__reaction">{reaction.text}</span>}
           </span>
         </div>
       )}
