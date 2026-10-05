@@ -9,6 +9,9 @@ os.environ["GOOGLE_CLIENT_SECRET"] = "test-secret"
 os.environ.pop("RAILWAY_ENVIRONMENT", None)
 # Tests never call the real Claude; test_agent.py swaps in a fake.
 os.environ["ANTHROPIC_API_KEY"] = ""
+os.environ["SCHEDULER_ENABLED"] = "false"
+os.environ["VAPID_PUBLIC_KEY"] = ""
+os.environ["VAPID_PRIVATE_KEY"] = ""
 
 from collections.abc import Iterator  # noqa: E402
 from typing import Any  # noqa: E402

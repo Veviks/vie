@@ -4,11 +4,13 @@ import { api, ApiError, getToken, setToken, type Me } from "./api";
 
 type AuthState =
   | { status: "loading" }
+  | { status: "offline" } // signed in, but Vie can't be reached right now
   | { status: "signedOut"; error?: string }
   | { status: "signedIn"; me: Me };
 
 type AuthContextValue = {
   state: AuthState;
+  retry: () => Promise<void>;
   acceptToken: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -24,7 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       setState({ status: "signedIn", me: await api<Me>("/api/me") });
     } catch (error) {
-      if (!(error instanceof ApiError)) setState({ status: "signedOut", error: "Can't reach Vie right now." });
+      // A network problem doesn't sign you out; only a rejected session does.
+      if (!(error instanceof ApiError) || error.status >= 500) setState({ status: "offline" });
       else setState({ status: "signedOut", error: error.status === 401 ? undefined : error.message });
     }
   }, []);
@@ -48,7 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: "signedOut" });
   }, []);
 
-  return <AuthContext.Provider value={{ state, acceptToken, signOut }}>{children}</AuthContext.Provider>;
+  const retry = useCallback(async () => {
+    setState({ status: "loading" });
+    await loadMe();
+  }, [loadMe]);
+
+  return <AuthContext.Provider value={{ state, acceptToken, signOut, retry }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

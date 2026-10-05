@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { useAuth, useMe } from "../auth";
+import { NotificationsCard } from "../components/NotificationsCard";
 
 /** Temporary until Settings is designed: who you are, Calendar status, sign out. */
 export function Account() {
@@ -30,6 +31,7 @@ export function Account() {
           Sign out
         </button>
       </section>
+      <NotificationsCard />
       <p className="fine-print">
         <a href={`${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/privacy`}>Privacy policy</a>
       </p>

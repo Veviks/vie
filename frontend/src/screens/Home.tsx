@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router";
 
 import { useMe } from "../auth";
+import { Bell } from "../components/Bell";
 import { CategoryBar } from "../components/CategoryBar";
 import { QuickLog } from "../components/QuickLog";
 import { shekels } from "../format";
@@ -22,11 +23,14 @@ export function Home() {
         <Link to="/account" className="avatar" aria-label="Your account">
           {firstName[0]?.toUpperCase()}
         </Link>
-        <button type="button" className="icon-button" aria-label="Quick add" onClick={() => quickLog.current?.focus()}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
+        <div className="header-actions">
+          <button type="button" className="icon-button" aria-label="Quick add" onClick={() => quickLog.current?.focus()}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <Bell />
+        </div>
       </header>
 
       <div className="greeting">

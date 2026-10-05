@@ -1,0 +1,45 @@
+import { api } from "./api";
+
+export type AlertKind = "money" | "reminders" | "insights";
+
+export type Alert = {
+  id: number;
+  type: string;
+  kind: AlertKind;
+  title: string;
+  body: string;
+  deep_link: string | null;
+  at: string;
+  read: boolean;
+  feedback: "ok" | "planned" | null;
+  wants_feedback: boolean;
+};
+
+export type Inbox = { unread: number; days: { date: string; alerts: Alert[] }[] };
+
+export type ReminderSlot = { at: string; sent: boolean; upcoming: boolean; title: string | null; body: string | null };
+
+export type Tone = "gentle" | "balanced" | "tough_love";
+
+export type Settings = {
+  reminder_times: string[];
+  reminder_tone: Tone;
+  smart_before_workouts: boolean;
+  smart_after_purchase: boolean;
+  quiet_hours_start: string | null;
+  quiet_hours_end: string | null;
+};
+
+const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
+
+export const alertsApi = {
+  inbox: (kind: "all" | AlertKind) => api<Inbox>(`/api/alerts?kind=${kind}`),
+  unread: () => api<{ unread: number }>("/api/alerts/unread").then((r) => r.unread),
+  read: (id: number) => api<Alert>(`/api/alerts/${id}/read`, { method: "POST" }),
+  readAll: () => api<void>("/api/alerts/read-all", { method: "POST" }),
+  feedback: (id: number, feedback: "ok" | "planned") =>
+    api<Alert>(`/api/alerts/${id}/feedback`, { method: "POST", ...json({ feedback }) }),
+  remindersToday: () => api<ReminderSlot[]>("/api/reminders/today"),
+  settings: () => api<Settings>("/api/settings"),
+  updateSettings: (changes: Partial<Settings>) => api<Settings>("/api/settings", { method: "PATCH", ...json(changes) }),
+};

@@ -1,4 +1,6 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -8,13 +10,24 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
-from app.routers import auth, health, me, money, pages
+from app.jobs import scheduler
+from app.routers import alerts, auth, health, me, money, pages
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
-app = FastAPI(title="Vie API", version="0.2.0")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    jobs = scheduler.start() if settings.scheduler_enabled else None
+    yield
+    if jobs:
+        jobs.shutdown(wait=False)
+
+
+app = FastAPI(title="Vie API", version="0.5.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,6 +49,7 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(me.router)
 app.include_router(money.router)
+app.include_router(alerts.router)
 app.include_router(pages.router)
 
 

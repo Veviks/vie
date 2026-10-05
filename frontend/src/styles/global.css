@@ -949,3 +949,219 @@ a.avatar {
   background: var(--text);
   color: var(--cards);
 }
+
+/* Header */
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bell {
+  position: relative;
+}
+
+.bell__dot,
+.unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--deepRose);
+}
+
+.bell__dot {
+  position: absolute;
+  top: 10px;
+  right: 11px;
+}
+
+.icon-button--small {
+  width: 40px;
+  height: 40px;
+}
+
+/* Alerts inbox */
+.alert {
+  background: var(--cards);
+  border-radius: var(--radius-group);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.alert--read {
+  opacity: 0.7;
+}
+
+.alert__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alert__meta .vie-icon {
+  border-radius: 6px;
+}
+
+.alert__app {
+  font-size: 12px;
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.04em;
+  color: var(--subtleText);
+}
+
+.alert__time {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--subtleText);
+}
+
+.alert__title {
+  font-size: 15px;
+  font-weight: var(--weight-strong);
+}
+
+.alert__body {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.alert__link {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--subtleText);
+  font-size: 13px;
+}
+
+.tag--pill {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.button--small {
+  height: var(--touch);
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.button--dark {
+  background: var(--text);
+  color: var(--cards);
+}
+
+.button--outline {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--text);
+}
+
+.steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Reminders */
+.time-chip {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: var(--background);
+  color: var(--subtleText);
+  font-size: 14px;
+}
+
+.time-chip--on {
+  background: var(--text);
+  color: var(--cards);
+}
+
+.time-input {
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--background);
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.segmented--soft .segmented__option--on {
+  background: var(--cards);
+  color: var(--text);
+  box-shadow: 0 1px 4px var(--overlay);
+}
+
+.switch-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.switch-row--divided {
+  padding: 14px 0;
+  border-top: 1px solid var(--softTone);
+}
+
+.switch-list .switch-row--divided:last-child {
+  padding-bottom: 0;
+}
+
+.schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.schedule__row {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-row);
+  background: var(--background);
+}
+
+.schedule__row--next {
+  background: var(--accent);
+  color: var(--textOnAccent);
+}
+
+.schedule__time {
+  width: 68px;
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--subtleText);
+}
+
+.schedule__row--next .schedule__time {
+  color: var(--textOnAccent);
+  opacity: 0.8;
+}
+
+.schedule__text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}

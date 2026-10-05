@@ -8,6 +8,8 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon.svg", "apple-touch-icon-180x180.png"],
+      // Push handling lives in a plain script the generated service worker imports.
+      workbox: { importScripts: ["push-handler.js"], navigateFallbackDenylist: [/^\/api\//] },
       manifest: {
         name: "Vie",
         short_name: "Vie",
