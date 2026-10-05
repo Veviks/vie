@@ -1,34 +1,32 @@
-import { useEffect, useState } from "react";
+import { useRef } from "react";
+import { Link } from "react-router";
 
-import { getHealth, type Health } from "../api";
-import { useAuth, useMe } from "../auth";
-
-type BackendState = { kind: "checking" } | { kind: "ready"; health: Health } | { kind: "unreachable" };
+import { useMe } from "../auth";
+import { CategoryBar } from "../components/CategoryBar";
+import { QuickLog } from "../components/QuickLog";
+import { shekels } from "../format";
+import { moneyApi } from "../money";
+import { useAsync } from "../useAsync";
 
 const today = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
 
 export function Home() {
   const me = useMe();
-  const { signOut } = useAuth();
-  const [backend, setBackend] = useState<BackendState>({ kind: "checking" });
+  const quickLog = useRef<HTMLInputElement>(null);
+  const money = useAsync(() => moneyApi.today(), []);
   const firstName = me.name.split(" ")[0] || "there";
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getHealth(controller.signal)
-      .then((health) => setBackend({ kind: "ready", health }))
-      .catch(() => {
-        if (!controller.signal.aborted) setBackend({ kind: "unreachable" });
-      });
-    return () => controller.abort();
-  }, []);
 
   return (
     <>
       <header className="home-header">
-        <div className="avatar" aria-label={`Signed in as ${me.name}`}>
+        <Link to="/account" className="avatar" aria-label="Your account">
           {firstName[0]?.toUpperCase()}
-        </div>
+        </Link>
+        <button type="button" className="icon-button" aria-label="Quick add" onClick={() => quickLog.current?.focus()}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
       </header>
 
       <div className="greeting">
@@ -36,42 +34,41 @@ export function Home() {
         <h1 className="title">Hi, {firstName}</h1>
       </div>
 
+      {money.data && (
+        <div className="stat-pills">
+          <span className="stat-pill">
+            <span className="stat-pill__value">{shekels(money.data.today_total)}</span>
+            <span className="stat-pill__label">spent</span>
+          </span>
+        </div>
+      )}
+
       <section className="card card--accent">
         <span className="eyebrow">From your manifesto</span>
         <p className="manifesto-line">A whole life, and you on it.</p>
       </section>
 
-      <section className="card">
-        <h2 className="section-title">Account</h2>
-        <p className="body-text">
-          Signed in as <span className="emphasis">{me.email}</span>
-          {me.is_admin && " · admin"}
-        </p>
-        <span className="status">
-          <span className={"status__dot " + (me.calendar_connected ? "status__dot--ok" : "status__dot--down")} />
-          {me.calendar_connected ? "Google Calendar connected" : "Google Calendar not connected"}
-        </span>
-        <BackendStatus state={backend} />
-        <button className="button button--secondary" onClick={() => void signOut()}>
-          Sign out
-        </button>
+      <section className="card card--roomy">
+        <div className="card__header">
+          <h2 className="section-title">Money today</h2>
+          <Link to="/money" className="icon-button icon-button--muted" aria-label="Open money">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </Link>
+        </div>
+        {money.error && <p className="body-text">{money.error}</p>}
+        {money.data && (
+          <>
+            <div className="big-number">
+              <span className="big-number__value">{shekels(money.data.today_total)}</span>
+              <span className="big-number__context">{shekels(money.data.week_total)} this week</span>
+            </div>
+            <CategoryBar items={money.data.by_category} />
+          </>
+        )}
+        <QuickLog ref={quickLog} label="Log an expense" onLogged={money.reload} />
       </section>
     </>
-  );
-}
-
-function BackendStatus({ state }: { state: BackendState }) {
-  if (state.kind === "checking") {
-    return <span className="status"><span className="status__dot" />Checking…</span>;
-  }
-  if (state.kind === "unreachable") {
-    return <span className="status"><span className="status__dot status__dot--down" />Can't reach the API</span>;
-  }
-  const ok = state.health.database === "ok";
-  return (
-    <span className="status">
-      <span className={"status__dot " + (ok ? "status__dot--ok" : "status__dot--down")} />
-      {ok ? "API and database are up" : "API is up, database is unavailable"}
-    </span>
   );
 }

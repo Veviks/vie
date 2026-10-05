@@ -10,7 +10,7 @@ import argparse
 import sys
 
 from app.db import SessionLocal
-from app.services import users
+from app.services import money, users
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,7 +24,11 @@ def main(argv: list[str] | None = None) -> int:
 
     commands.add_parser("list-users", help="Show everyone on the list")
 
-    for name, help_text in (("disable-user", "Block sign-in"), ("enable-user", "Allow again")):
+    for name, help_text in (
+        ("disable-user", "Block sign-in"),
+        ("enable-user", "Allow again"),
+        ("seed-categories", "Add the starter categories, with no budgets yet"),
+    ):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("email")
 
@@ -44,6 +48,13 @@ def main(argv: list[str] | None = None) -> int:
                         f for f, on in (("admin", u.is_admin), ("disabled", not u.is_active)) if on
                     )
                     print(f"{u.id:>4}  {u.email:<36} {u.name}" + (f"  [{flags}]" if flags else ""))
+            elif args.command == "seed-categories":
+                user = users.get_by_email(db, args.email)
+                if user is None:
+                    raise users.UserError(f"No user with email {args.email}.")
+                added = money.seed_default_categories(db, user)
+                names = ", ".join(c.name for c in added) or "nothing new"
+                print(f"Added to {user.email}: {names}.")
             else:
                 active = args.command == "enable-user"
                 user = users.set_active(db, args.email, active=active)

@@ -45,3 +45,5 @@ npm run dev
 ```
 
 Design tokens live in `frontend/src/styles/tokens.css`.
+
+New user setup: `create-user`, then `seed-categories <email>` for the starter categories (no budgets).
