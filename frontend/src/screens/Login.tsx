@@ -12,7 +12,7 @@ const errors: Record<string, string> = {
 export function Login() {
   const { state } = useAuth();
   const { hash } = useLocation();
-  if (state.status === "signedIn") return <Navigate to="/" replace />;
+  if (state.status === "signedIn" || state.status === "offline") return <Navigate to="/" replace />;
 
   const code = new URLSearchParams(hash.slice(1)).get("error");
   const error = (code && errors[code]) || (state.status === "signedOut" ? state.error : undefined);

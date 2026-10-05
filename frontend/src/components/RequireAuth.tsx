@@ -1,13 +1,29 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 
 import { useAuth } from "../auth";
+import { Brand } from "./Brand";
 import { onboardingDeferred } from "../screens/Welcome";
 
 export function RequireAuth() {
-  const { state } = useAuth();
+  const { state, retry } = useAuth();
   const location = useLocation();
 
   if (state.status === "loading") return <div className="splash" aria-busy="true" />;
+  if (state.status === "offline") {
+    return (
+      <main className="screen screen--auth">
+        <Brand />
+        <div className="auth-actions">
+          <p className="notice" role="alert">
+            Can't reach Vie right now. Check your connection.
+          </p>
+          <button className="button button--primary" onClick={() => void retry()}>
+            Try again
+          </button>
+        </div>
+      </main>
+    );
+  }
   if (state.status === "signedOut") return <Navigate to="/login" replace />;
   if (state.me.needs_onboarding && !onboardingDeferred() && location.pathname !== "/welcome") {
     return <Navigate to="/welcome" replace />;

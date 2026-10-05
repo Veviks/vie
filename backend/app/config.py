@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     ai_model_categorize: str = "claude-sonnet-5-5"
     ai_model_reaction: str = "claude-opus-5-5"
 
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_contact: str = "mailto:eva.karkar@gmail.com"
+    daily_push_cap: int = 8
+    scheduler_enabled: bool = True
+
     session_secret: str = DEV_SESSION_SECRET
     token_encryption_key: str = DEV_TOKEN_ENCRYPTION_KEY
     session_days: int = 60
@@ -64,6 +70,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.railway_environment is not None
+
+    @property
+    def push_configured(self) -> bool:
+        return bool(self.vapid_public_key and self.vapid_private_key)
 
     @property
     def google_configured(self) -> bool:

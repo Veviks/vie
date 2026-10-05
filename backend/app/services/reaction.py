@@ -5,8 +5,8 @@ from typing import Literal
 
 from sqlalchemy.orm import Session as DbSession
 
-from app.models import Expense, MoneyHarshness, User
-from app.services import agent, money, prompts, user_settings
+from app.models import Expense, MoneyHarshness, NotificationType, User
+from app.services import agent, money, notifications, prompts, user_settings
 from app.services.money_format import format_shekels
 
 
@@ -80,6 +80,18 @@ def react(db: DbSession, user: User, expense_id: int) -> Reaction:
         content=describe(facts),
         max_tokens=1500,
     )
-    if text:
-        return Reaction(text, "claude")
-    return Reaction(template(facts, harshness), "template")
+    result = Reaction(text, "claude") if text else Reaction(template(facts, harshness), "template")
+    settings = user_settings.get_for_user(db, user)
+    if settings.smart_after_purchase:
+        notifications.create(
+            db,
+            user,
+            NotificationType.after_purchase,
+            title=f"{facts.amount} on {facts.name.lower()}. Logged.",
+            body=result.text,
+            dedupe_key=f"after_purchase:{expense.id}",
+            deep_link="/money",
+            expense_id=expense.id,
+            read=True,
+        )
+    return result
