@@ -5,8 +5,10 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { AuthProvider } from "./auth";
 import { Layout } from "./components/Layout";
 import { RequireAuth } from "./components/RequireAuth";
+import { Account } from "./screens/Account";
 import { AuthCallback } from "./screens/AuthCallback";
 import { Body } from "./screens/Body";
+import { Expenses } from "./screens/Expenses";
 import { Home } from "./screens/Home";
 import { Login } from "./screens/Login";
 import { Manifesto } from "./screens/Manifesto";
@@ -28,6 +30,8 @@ const router = createBrowserRouter([
         children: [
           { path: "/", element: <Home /> },
           { path: "/money", element: <Money /> },
+          { path: "/money/expenses", element: <Expenses /> },
+          { path: "/account", element: <Account /> },
           { path: "/body", element: <Body /> },
           { path: "/manifesto", element: <Manifesto /> },
         ],

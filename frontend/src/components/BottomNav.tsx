@@ -28,7 +28,7 @@ export function BottomNav() {
   return (
     <nav aria-label="Main" className="bottom-nav">
       {tabs.map((tab) => (
-        <NavLink key={tab.to} to={tab.to} end aria-label={tab.label} className={({ isActive }) => "bottom-nav__tab" + (isActive ? " bottom-nav__tab--active" : "")}>
+        <NavLink key={tab.to} to={tab.to} end={tab.to === "/"} aria-label={tab.label} className={({ isActive }) => "bottom-nav__tab" + (isActive ? " bottom-nav__tab--active" : "")}>
           {({ isActive }) => (
             <>
               {tab.icon}

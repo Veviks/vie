@@ -11,6 +11,7 @@
   --deepRose: #6b2a3d;
   --mauve: #8e5a6b;
   --placeholder: #8f8385;
+  --overlay: rgba(44, 38, 39, 0.32);
 
   /* Type */
   --font-ui: "Albert Sans", "Heebo", "Avenir Next", "Helvetica Neue", sans-serif;
@@ -29,6 +30,7 @@
   --radius-card: 32px;
   --radius-card-sm: 28px;
   --radius-row: 20px;
+  --radius-group: 24px;
   --radius-input: 16px;
   --radius-pill: 999px;
   --button-height: 52px;
