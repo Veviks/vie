@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
 
 import { getHealth, type Health } from "../api";
-import { VieIcon } from "../components/VieIcon";
+import { useAuth, useMe } from "../auth";
 
 type BackendState = { kind: "checking" } | { kind: "ready"; health: Health } | { kind: "unreachable" };
 
 const today = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
 
 export function Home() {
+  const me = useMe();
+  const { signOut } = useAuth();
   const [backend, setBackend] = useState<BackendState>({ kind: "checking" });
+  const firstName = me.name.split(" ")[0] || "there";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -23,12 +26,14 @@ export function Home() {
   return (
     <>
       <header className="home-header">
-        <VieIcon size={44} />
+        <div className="avatar" aria-label={`Signed in as ${me.name}`}>
+          {firstName[0]?.toUpperCase()}
+        </div>
       </header>
 
       <div className="greeting">
         <span className="greeting__date">{today.format(new Date())}</span>
-        <h1 className="title">Hi, there</h1>
+        <h1 className="title">Hi, {firstName}</h1>
       </div>
 
       <section className="card card--accent">
@@ -37,8 +42,19 @@ export function Home() {
       </section>
 
       <section className="card">
-        <h2 className="section-title">Backend</h2>
+        <h2 className="section-title">Account</h2>
+        <p className="body-text">
+          Signed in as <span className="emphasis">{me.email}</span>
+          {me.is_admin && " · admin"}
+        </p>
+        <span className="status">
+          <span className={"status__dot " + (me.calendar_connected ? "status__dot--ok" : "status__dot--down")} />
+          {me.calendar_connected ? "Google Calendar connected" : "Google Calendar not connected"}
+        </span>
         <BackendStatus state={backend} />
+        <button className="button button--secondary" onClick={() => void signOut()}>
+          Sign out
+        </button>
       </section>
     </>
   );

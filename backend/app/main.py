@@ -1,28 +1,60 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
-from app.routers import health
+from app.routers import auth, health, me
 
 logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Vie API", version="0.1.0")
+settings = get_settings()
+app = FastAPI(title="Vie API", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[get_settings().frontend_url],
-    allow_credentials=True,
+    allow_origins=[settings.frontend_url],
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+# Only holds the OAuth state during the Google redirect; sign-in itself uses bearer tokens.
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.session_secret,
+    session_cookie="vie_oauth",
+    max_age=600,
+    same_site="lax",
+    https_only=settings.oauth_redirect_url.startswith("https://"),
 )
 
 app.include_router(health.router)
+app.include_router(auth.router)
+app.include_router(me.router)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code, content={"message": exc.detail}, headers=exc.headers
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = [
+        {"field": ".".join(str(p) for p in e["loc"][1:]), "message": e["msg"]} for e in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422, content={"message": "Some fields aren't valid.", "errors": errors}
+    )
 
 
 @app.exception_handler(Exception)
 async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
-    logging.getLogger(__name__).exception("Unhandled error on %s", request.url.path)
+    logger.exception("Unhandled error on %s", request.url.path)
     return JSONResponse(status_code=500, content={"message": "Something went wrong."})

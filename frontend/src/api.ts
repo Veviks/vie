@@ -1,4 +1,59 @@
-const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+
+const TOKEN_KEY = "vie.session";
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Storage blocked (private mode): the session lasts until the tab closes.
+  }
+}
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (init.body) headers.set("Content-Type", "application/json");
+
+  const response = await fetch(`${API_URL}${path}`, { ...init, headers });
+  if (response.status === 401) setToken(null);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { message?: string };
+    throw new ApiError(response.status, body.message ?? "Something went wrong.");
+  }
+  return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+export const loginUrl = `${API_URL}/api/auth/login`;
+
+export type Me = {
+  id: number;
+  email: string;
+  name: string;
+  is_admin: boolean;
+  timezone: string;
+  needs_onboarding: boolean;
+  calendar_connected: boolean;
+};
 
 export type Health = { status: "ok" | "degraded"; database: "ok" | "unavailable" };
 

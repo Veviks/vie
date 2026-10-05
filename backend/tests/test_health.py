@@ -20,6 +20,6 @@ def test_health_reports_database_down(client: TestClient) -> None:
     try:
         response = client.get("/api/health")
     finally:
-        app.dependency_overrides.clear()
+        app.dependency_overrides.pop(get_db)
     assert response.status_code == 503
     assert response.json() == {"status": "degraded", "database": "unavailable"}
