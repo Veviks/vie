@@ -1,9 +1,52 @@
+import { useEffect, useState } from "react";
+
 import { alertsApi } from "../alerts";
+import { ApiError } from "../api";
+import { PillarCard } from "../components/PillarCard";
 import { RemindersCard, timeLabel } from "../components/RemindersCard";
+import { manifestoApi, type Manifesto as ManifestoData, type Pillar } from "../manifesto";
 import { useAsync } from "../useAsync";
 
+const updated = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" });
+
 export function Manifesto() {
+  const [manifesto, setManifesto] = useState<ManifestoData | null>(null);
+  const [text, setText] = useState("");
+  const [pillars, setPillars] = useState<Pillar[] | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const today = useAsync(() => alertsApi.remindersToday(), []);
+
+  useEffect(() => {
+    manifestoApi
+      .get()
+      .then((m) => {
+        setManifesto(m);
+        setText(m.text);
+        if (m.version) manifestoApi.pillars().then(setPillars).catch(() => setPillars([]));
+        else setPillars([]);
+      })
+      .catch(() => setError("Couldn't load your manifesto."));
+  }, []);
+
+  const words = text.split(/\s+/).filter(Boolean).length;
+  const changed = manifesto !== null && text.trim() !== manifesto.text.trim();
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = await manifestoApi.save(text);
+      setManifesto(saved.manifesto);
+      setPillars(saved.pillars);
+      today.reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const slots = today.data ?? [];
   const sent = slots.filter((s) => s.sent).length;
   const toGo = slots.filter((s) => s.upcoming).length;
@@ -12,14 +55,52 @@ export function Manifesto() {
   return (
     <>
       <div className="greeting">
-        <span className="greeting__date">Your words, your days</span>
+        <span className="greeting__date">
+          {manifesto?.updated_at ? `Updated ${updated.format(new Date(manifesto.updated_at))}` : "Your words, your days"}
+        </span>
         <h1 className="title">My manifesto</h1>
       </div>
 
-      <section className="card">
-        <span className="eyebrow">Coming in milestone 7</span>
-        <p className="body-text">Write it your way, and Vie turns it into pillars for each day. Reminders will speak from them.</p>
+      <section className="card card--roomy">
+        <div className="card__header">
+          <label htmlFor="manifesto-text" className="section-title">
+            Write it your way
+          </label>
+          <span className="eyebrow">
+            {words} {words === 1 ? "word" : "words"}
+          </span>
+        </div>
+        <textarea
+          id="manifesto-text"
+          className="manifesto-input"
+          placeholder="How do you want to live? Money, your body, your mind, the people you love. Write it the way you'd say it."
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <div className="manifesto-actions">
+          <span className="eyebrow">{saving ? "Reading it and making today's pillars…" : "Vie reads this and turns it into pillars"}</span>
+          <button type="button" className="button button--primary button--compact" disabled={saving || !changed || !text.trim()} onClick={() => void save()}>
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
+        {error && (
+          <p className="notice" role="alert">
+            {error}
+          </p>
+        )}
       </section>
+
+      {pillars && pillars.length > 0 && (
+        <div className="pillars">
+          <div className="card__header card__header--plain">
+            <h2 className="section-title">Your pillars today</h2>
+            <span className="eyebrow">Made from your words</span>
+          </div>
+          {pillars.map((p, i) => (
+            <PillarCard key={p.id} pillar={p} index={i} />
+          ))}
+        </div>
+      )}
 
       <RemindersCard onChange={today.reload} />
 
@@ -37,7 +118,7 @@ export function Manifesto() {
                 <span className="schedule__time">{timeLabel(s.at)}</span>
                 <span className="schedule__text">
                   <span>{s.sent ? s.body : i === nextIndex ? "Next reminder" : s.upcoming ? "Reminder" : "Not sent today"}</span>
-                  {s.sent && <span className="eyebrow">{s.title}</span>}
+                  <span className="eyebrow">{s.sent ? s.title : s.upcoming ? "From the pillar you need most then" : ""}</span>
                 </span>
               </div>
             ))}

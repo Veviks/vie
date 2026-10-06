@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { useMe } from "../auth";
 import { Bell } from "../components/Bell";
 import { CategoryBar } from "../components/CategoryBar";
+import { ManifestoCard } from "../components/ManifestoCard";
 import { QuickLog } from "../components/QuickLog";
 import { TodoCard } from "../components/TodoCard";
 import { shekels } from "../format";
@@ -48,10 +49,7 @@ export function Home() {
         </div>
       )}
 
-      <section className="card card--accent">
-        <span className="eyebrow">From your manifesto</span>
-        <p className="manifesto-line">A whole life, and you on it.</p>
-      </section>
+      <ManifestoCard />
 
       <section className="card card--roomy">
         <div className="card__header">

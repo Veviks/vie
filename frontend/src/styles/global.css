@@ -1487,3 +1487,78 @@ a.avatar {
   background: var(--deepRose);
   color: var(--cards);
 }
+
+/* Manifesto */
+.manifesto-input {
+  width: 100%;
+  min-height: 250px;
+  border: none;
+  border-radius: var(--radius-row);
+  background: var(--background);
+  padding: 16px;
+  font-size: 16px;
+  font-weight: var(--weight-base);
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.manifesto-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pillars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card__header--plain {
+  padding: 0 4px;
+  align-items: baseline;
+}
+
+.pillar {
+  border-radius: var(--radius-card-sm);
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pillar--accent {
+  background: var(--accent);
+  color: var(--textOnAccent);
+}
+
+.pillar--card {
+  background: var(--cards);
+}
+
+.pillar--soft {
+  background: var(--softTone);
+}
+
+.pillar__name {
+  font-size: 36px;
+  font-weight: var(--weight-thin);
+  letter-spacing: var(--number-tracking);
+  line-height: 1;
+}
+
+.manifesto-line--list {
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.pillar__caption {
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+.card--placeholder {
+  min-height: 180px;
+}

@@ -1,0 +1,264 @@
+import json
+from datetime import UTC, datetime, time, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+
+from app.config import get_settings
+from app.models import Manifesto, Notification, Pillar, User
+from app.schemas.user import SettingsUpdate
+from app.services import agent, money, pillars, reminders, user_settings
+from tests.conftest import make_user
+
+TEXT = (
+    "I want to know where my money goes and stop buying things to fix a bad mood. "
+    "I want to move because it feels good. I want more time with the people I love, "
+    "and to love myself the way I love them."
+)
+
+
+class FakeClaude:
+    def __init__(self) -> None:
+        self.replies: list[Any] = []
+        self.calls: list[dict[str, Any]] = []
+
+    def send(
+        self, model: str, system: str, content: str, max_tokens: int, schema: Any
+    ) -> agent.Reply:
+        self.calls.append({"model": model, "system": system, "content": content, "schema": schema})
+        reply = self.replies.pop(0) if self.replies else {"pillars": []}
+        return agent.Reply(json.dumps(reply), "end_turn", 500, 120)
+
+
+@pytest.fixture
+def claude(monkeypatch: pytest.MonkeyPatch) -> FakeClaude:
+    fake = FakeClaude()
+    monkeypatch.setattr(agent, "_send", fake.send)
+    monkeypatch.setattr(get_settings(), "anthropic_api_key", "test")
+    return fake
+
+
+GOOD = {
+    "pillars": [
+        {
+            "name": "Love",
+            "today_line": "Be as kind to yourself today as you are to others.",
+            "source_quote": "love myself the way I love them",
+            "reason": "",
+        },
+        {
+            "name": "Money",
+            "today_line": "Before you buy, ask: do I want this, or a better mood?",
+            "source_quote": "",
+            "reason": "₪86 spent so far today",
+        },
+        {
+            "name": "Body",
+            "today_line": "Move because it feels good, not because you must.",
+            "source_quote": "I want to move because it feels good",
+            "reason": "",
+        },
+    ]
+}
+
+
+def test_save_versions_and_history(client: TestClient, db: Any, claude: FakeClaude) -> None:
+    _, headers = make_user(db, "eva@example.com", "Eva")
+    assert client.get("/api/manifesto", headers=headers).json()["version"] == 0
+
+    claude.replies.append(GOOD)
+    saved = client.put("/api/manifesto", headers=headers, json={"text": TEXT}).json()
+    assert saved["manifesto"]["version"] == 1
+    assert saved["manifesto"]["word_count"] == len(TEXT.split())
+    assert [p["name"] for p in saved["pillars"]] == ["Love", "Money", "Body"]
+
+    # Saving the same text again isn't a new version and doesn't call Claude.
+    client.put("/api/manifesto", headers=headers, json={"text": TEXT + "  "})
+    assert len(claude.calls) == 1
+
+    claude.replies.append(GOOD)
+    assert (
+        client.put(
+            "/api/manifesto", headers=headers, json={"text": TEXT + " I finish what I start."}
+        ).json()["manifesto"]["version"]
+        == 2
+    )
+    assert db.scalar(select(func.count()).select_from(Manifesto)) == 2  # history kept
+
+
+def test_blank_and_too_long_are_refused(client: TestClient, db: Any) -> None:
+    _, headers = make_user(db, "eva@example.com", "Eva")
+    assert client.put("/api/manifesto", headers=headers, json={"text": "   "}).status_code == 422
+    assert (
+        client.put("/api/manifesto", headers=headers, json={"text": "word " * 1501}).status_code
+        == 422
+    )
+
+
+def test_pillar_rules_are_enforced(claude: FakeClaude) -> None:
+    raw = {
+        "pillars": [
+            {
+                "name": "love",
+                "today_line": "Call your mom tonight.",
+                "source_quote": "people I love",
+                "reason": "",
+            },
+            {
+                "name": "Mind",
+                "today_line": " ".join(["word"] * 15),
+                "source_quote": "",
+                "reason": "x",
+            },
+            {
+                "name": "Money",
+                "today_line": "Spend on purpose.",
+                "source_quote": "never waste a shekel",
+                "reason": "",
+            },
+            {"name": "Love", "today_line": "A duplicate pillar.", "source_quote": "", "reason": ""},
+        ]
+    }
+    drafts = pillars.validate(raw, TEXT)
+    assert [d.name for d in drafts] == ["Love", "Money"]  # 15 words dropped, duplicate dropped
+    assert drafts[0].source_quote == "people I love"
+    assert drafts[1].source_quote is None  # not their words, so not shown as a quote
+
+
+def test_pillars_are_made_once_a_day(client: TestClient, db: Any, claude: FakeClaude) -> None:
+    _, headers = make_user(db, "eva@example.com", "Eva")
+    claude.replies.append(GOOD)
+    client.put("/api/manifesto", headers=headers, json={"text": TEXT})
+    client.get("/api/pillars/today", headers=headers)
+    client.get("/api/pillars/today", headers=headers)
+    assert len(claude.calls) == 1
+    assert claude.calls[0]["model"] == "claude-opus-5-5"
+    assert "Manifesto:\n" + TEXT in claude.calls[0]["content"]
+
+
+def test_today_facts_come_from_code(client: TestClient, db: Any, claude: FakeClaude) -> None:
+    user, headers = make_user(db, "eva@example.com", "Eva")
+    money.seed_default_categories(db, user)
+    client.post("/api/expenses/quick", headers=headers, json={"text": "coffee 18"})
+    client.post("/api/tasks", headers=headers, json={"text": "call mom"})
+    facts = pillars.today_facts(db, user, money.local_today(user))
+    assert "Spent so far today: ₪18." in facts
+    assert "Things still on their to-do list: 1." in facts
+
+
+def test_without_claude_the_manifesto_speaks_for_itself(client: TestClient, db: Any) -> None:
+    _, headers = make_user(db, "eva@example.com", "Eva")
+    saved = client.put("/api/manifesto", headers=headers, json={"text": TEXT}).json()
+    lines = [p["today_line"] for p in saved["pillars"]]
+    assert lines == [
+        "I want to move because it feels good."
+    ]  # the only sentence of 14 words or fewer
+    assert saved["pillars"][0]["source_quote"] is None
+
+
+def test_im_on_it(client: TestClient, db: Any, claude: FakeClaude) -> None:
+    _, eva = make_user(db, "eva@example.com", "Eva")
+    _, noa = make_user(db, "noa@example.com", "Noa")
+    claude.replies.append(GOOD)
+    pillar = client.put("/api/manifesto", headers=eva, json={"text": TEXT}).json()["pillars"][0]
+    assert client.post(f"/api/pillars/{pillar['id']}/commit", headers=noa).status_code == 404
+    assert (
+        client.post(f"/api/pillars/{pillar['id']}/commit", headers=eva).json()["committed"] is True
+    )
+
+
+def test_manifestos_are_private(client: TestClient, db: Any, claude: FakeClaude) -> None:
+    _, eva = make_user(db, "eva@example.com", "Eva")
+    _, noa = make_user(db, "noa@example.com", "Noa")
+    claude.replies.append(GOOD)
+    client.put("/api/manifesto", headers=eva, json={"text": TEXT})
+    assert client.get("/api/manifesto", headers=noa).json()["text"] == ""
+    assert client.get("/api/pillars/today", headers=noa).json() == []
+
+
+# Reminders from pillars
+
+
+def _with_pillars(client: TestClient, db: Any, claude: FakeClaude) -> User:
+    user, headers = make_user(db, "eva@example.com", "Eva")
+    user_settings.update_for_user(
+        db, user, SettingsUpdate(reminder_times=[time(8, 0), time(13, 0)])
+    )
+    claude.replies.append(GOOD)
+    client.put("/api/manifesto", headers=headers, json={"text": TEXT})
+    return user
+
+
+def test_claude_picks_the_pillar_for_a_reminder(
+    client: TestClient, db: Any, claude: FakeClaude
+) -> None:
+    user = _with_pillars(client, db, claude)
+    claude.replies.append({"pillar": "Money", "body": "One question before any purchase today."})
+    title, body = reminders.pillar_text(db, user, user.settings.reminder_tone, time(13, 0), 1)  # type: ignore[misc, union-attr]
+    assert (title, body) == ("From your Money pillar", "One question before any purchase today.")
+    sent = claude.calls[-1]
+    assert sent["schema"]["properties"]["pillar"]["enum"] == ["Love", "Money", "Body"]
+    assert "Already used in reminders today: none" in sent["content"]
+
+
+def test_without_claude_reminders_take_turns(
+    client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = _with_pillars(client, db, claude)
+    monkeypatch.setattr(get_settings(), "anthropic_api_key", "")
+    tz = ZoneInfo(user.timezone)
+    eight = datetime.combine(money.local_today(user), time(8, 0, 30), tz).astimezone(UTC)
+    if eight > datetime.now(UTC):
+        pytest.skip("needs 8 AM to have passed today")
+    reminders.send_due(db, eight)
+    n = db.scalar(select(Notification))
+    assert (n.title, n.body) == ("From your Love pillar", GOOD["pillars"][0]["today_line"])
+
+
+def test_morning_job_makes_pillars_at_six(client: TestClient, db: Any, claude: FakeClaude) -> None:
+    user, headers = make_user(db, "eva@example.com", "Eva")
+    claude.replies.append(GOOD)
+    client.put("/api/manifesto", headers=headers, json={"text": TEXT})
+    tomorrow = money.local_today(user) + timedelta(days=1)
+    tz = ZoneInfo(user.timezone)
+    claude.replies.append(GOOD)
+    assert pillars.run_morning(db, datetime.combine(tomorrow, time(5, 30), tz).astimezone(UTC)) == 0
+    assert pillars.run_morning(db, datetime.combine(tomorrow, time(6, 1), tz).astimezone(UTC)) == 1
+    assert db.scalar(select(func.count()).select_from(Pillar).where(Pillar.date == tomorrow)) == 3
+
+
+def test_two_requests_at_once_make_one_set(db: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    import threading
+    import time as clock
+
+    from app.db import SessionLocal
+    from app.services import manifesto
+
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    manifesto.save(db, user, TEXT)
+    calls: list[int] = []
+
+    def slow_send(
+        model: str, system: str, content: str, max_tokens: int, schema: Any
+    ) -> agent.Reply:
+        calls.append(1)
+        clock.sleep(0.3)
+        return agent.Reply(json.dumps(GOOD), "end_turn", 10, 10)
+
+    monkeypatch.setattr(agent, "_send", slow_send)
+    monkeypatch.setattr(get_settings(), "anthropic_api_key", "test")
+
+    def ask() -> None:
+        with SessionLocal() as session:
+            pillars.today(session, session.get(User, user.id))  # type: ignore[arg-type]
+
+    threads = [threading.Thread(target=ask) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(calls) == 1
+    assert db.scalar(select(func.count()).select_from(Pillar)) == 3

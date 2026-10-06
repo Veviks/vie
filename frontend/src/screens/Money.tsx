@@ -6,6 +6,7 @@ import { BudgetsCard } from "../components/BudgetsCard";
 import { EditExpenseSheet } from "../components/EditExpenseSheet";
 import { ExpenseRow } from "../components/ExpenseRow";
 import { MoneyAlertsCard } from "../components/MoneyAlertsCard";
+import { MoneyPillar } from "../components/MoneyPillar";
 import { PaceCard, type Period } from "../components/PaceCard";
 import { QuickLog } from "../components/QuickLog";
 import { cycleLabel, monthName, shekels } from "../format";
@@ -67,6 +68,8 @@ export function Money() {
 
       {pace.error && <p className="body-text">{pace.error}</p>}
       {pace.data && <PaceCard pace={pace.data} period={period} />}
+
+      <MoneyPillar />
 
       <section className="card card--roomy">
         <QuickLog label="Log an expense" labelClassName="section-title" onLogged={refresh} />
