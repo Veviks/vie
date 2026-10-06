@@ -1471,3 +1471,19 @@ a.avatar {
   align-items: baseline;
   gap: 10px;
 }
+
+.confirm-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--background);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.button--danger {
+  background: var(--deepRose);
+  color: var(--cards);
+}

@@ -95,6 +95,7 @@ const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
 
 export const moneyApi = {
   categories: () => api<Category[]>("/api/categories"),
+  deleteCategory: (id: number) => api<{ moved: number }>(`/api/categories/${id}`, { method: "DELETE" }),
   createCategory: (name: string) => api<Category>("/api/categories", { method: "POST", ...json({ name }) }),
   quickLog: (text: string) => api<Expense>("/api/expenses/quick", { method: "POST", ...json({ text }) }),
   today: () => api<MoneyToday>("/api/money/today"),
