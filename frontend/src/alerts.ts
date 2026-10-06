@@ -30,6 +30,7 @@ export type Settings = {
   smart_late_night: boolean;
   smart_weekly_insight: boolean;
   money_harshness: "soft" | "direct" | "brutal";
+  budget_cycle_day: number;
   quiet_hours_start: string | null;
   quiet_hours_end: string | null;
 };

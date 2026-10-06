@@ -2,8 +2,17 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.db import DbSession
 from app.deps import CurrentUser
-from app.schemas.budgets import BudgetRowOut, BudgetsIn, BudgetsOut, CategoryPaceOut, PaceOut
-from app.services import budgets, pace
+from app.schemas.budgets import (
+    BudgetRowOut,
+    BudgetsIn,
+    BudgetsOut,
+    CategoryLineOut,
+    CategoryPaceOut,
+    HistoryOut,
+    MonthSummaryOut,
+    PaceOut,
+)
+from app.services import budgets, cycles, history, pace
 from app.services.money_format import ParseError, parse_budget
 
 router = APIRouter(prefix="/api", tags=["budgets"])
@@ -12,10 +21,14 @@ router = APIRouter(prefix="/api", tags=["budgets"])
 @router.get("/money/pace", response_model=PaceOut)
 def money_pace(user: CurrentUser, db: DbSession) -> PaceOut:
     p = pace.compute(db, user)
-    day = p.today.day
+    day = p.day
     return PaceOut(
         today=p.today,
-        days_in_month=p.days_in_month,
+        cycle_start=p.cycle.start,
+        cycle_end=p.cycle.last_day,
+        days_in_cycle=p.cycle.days,
+        day_of_cycle=p.day,
+        last_cycle_same_point=p.last_cycle_same_point,
         days_left=p.days_left,
         has_budgets=p.has_budgets,
         total_budget=p.total_budget,
@@ -61,3 +74,21 @@ def save_budgets(body: BudgetsIn, user: CurrentUser, db: DbSession) -> BudgetsOu
     except budgets.NotFound as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     return get_budgets(user, db)
+
+
+@router.get("/money/history", response_model=HistoryOut)
+def money_history(user: CurrentUser, db: DbSession) -> HistoryOut:
+    return HistoryOut(
+        cycle_day=cycles.start_day_for(db, user),
+        months=[
+            MonthSummaryOut(
+                start=m.cycle.start,
+                end=m.cycle.last_day,
+                current=m.current,
+                total=m.total,
+                change=m.change,
+                categories=[CategoryLineOut(**c.__dict__) for c in m.categories],
+            )
+            for m in history.months(db, user)
+        ],
+    )

@@ -1,19 +1,19 @@
 """Budgets and pace. Deterministic: code computes every number, Claude only phrases them.
 
-All amounts are integer agorot. "Today" is the user's local day.
+All amounts are integer agorot. "Today" is the user's local day. "The month" is the user's
+budget cycle (services/cycles.py), which may start on any day from the 1st to the 28th.
 """
 
-import calendar
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import Category, Expense, Feedback, Notification, NotificationType, User
-from app.services import money
+from app.services import cycles, money
 
-AHEAD_FROM_DAY = 3  # too noisy before that: one coffee on the 1st isn't a trend
+AHEAD_FROM_DAY = 3  # day of the cycle; before that one coffee isn't a trend
 AHEAD_MARGIN_PERCENT = 110  # projection must exceed the budget by more than 10%
 
 
@@ -47,7 +47,7 @@ class CategoryPace:
 @dataclass(frozen=True)
 class Pace:
     today: date
-    days_in_month: int
+    cycle: cycles.Cycle
     days_left: int  # including today
     total_budget: int
     spent_month: int
@@ -56,6 +56,13 @@ class Pace:
     spent_week: int
     uncategorized: int
     categories: list[CategoryPace]
+    # What the previous cycle had spent by the same day of its cycle; None without data.
+    last_cycle_same_point: int | None = None
+
+    @property
+    def day(self) -> int:
+        """Day of the cycle, 1 on its first day."""
+        return self.cycle.day_index(self.today)
 
     @property
     def has_budgets(self) -> bool:
@@ -76,14 +83,14 @@ class Pace:
 
     @property
     def week_budget(self) -> int:
-        return _whole_shekels(self.total_budget * 7 // self.days_in_month)
+        return _whole_shekels(self.total_budget * 7 // self.cycle.days)
 
     def ahead(self) -> list[CategoryPace]:
-        return [c for c in self.categories if c.is_ahead(self.today.day)]
+        return [c for c in self.categories if c.is_ahead(self.day)]
 
     def ordered(self) -> list[CategoryPace]:
         """Ahead-of-pace categories first, most over first; then the rest in the user's order."""
-        day = self.today.day
+        day = self.day
         ahead = sorted(self.ahead(), key=lambda c: c.budget - c.projection)
         rest = [c for c in self.categories if not c.is_ahead(day)]
         return ahead + rest
@@ -107,17 +114,15 @@ def compute(
     db: DbSession, user: User, today: date | None = None, *, skip_planned: bool = False
 ) -> Pace:
     today = today or money.local_today(user)
-    days_in_month = calendar.monthrange(today.year, today.month)[1]
-    month = money.month_window(user, today.year, today.month)
+    cycle = cycles.current(db, user, today)
+    day_index = cycle.day_index(today)
+    period = cycle.window(user)
     day = money.day_window(user, today)
     week = money.week_window(user, today)
 
-    expenses = money.list_expenses(db, user, month)
+    expenses = money.list_expenses(db, user, period)
     week_expenses = money.list_expenses(db, user, week)
     skip = planned_expense_ids(db, user) if skip_planned else set()
-
-    def in_today(e: Expense) -> bool:
-        return day.start <= e.occurred_at < day.end
 
     by_category: dict[int | None, int] = {}
     for e in expenses:
@@ -139,23 +144,44 @@ def compute(
                 sort_order=c.sort_order,
                 budget=c.monthly_budget,
                 spent=spent,
-                projection=_whole_shekels(spent * days_in_month // today.day),
-                expected_by_now=c.monthly_budget * today.day // days_in_month,
+                projection=_whole_shekels(spent * cycle.days // day_index),
+                expected_by_now=c.monthly_budget * day_index // cycle.days,
             )
         )
 
     return Pace(
         today=today,
-        days_in_month=days_in_month,
-        days_left=days_in_month - today.day + 1,
+        cycle=cycle,
+        days_left=cycle.days_left(today),
         total_budget=sum(c.monthly_budget for c in categories),
         spent_month=sum(e.amount for e in expenses),
         spent_before_today=sum(e.amount for e in expenses if e.occurred_at < day.start),
-        spent_today=sum(e.amount for e in expenses if in_today(e)),
+        spent_today=sum(e.amount for e in expenses if day.start <= e.occurred_at < day.end),
         spent_week=sum(e.amount for e in week_expenses),
         uncategorized=by_category.get(None, 0),
         categories=paces,
+        last_cycle_same_point=_same_point_last_cycle(db, user, cycle, day_index),
     )
+
+
+def _same_point_last_cycle(
+    db: DbSession, user: User, cycle: cycles.Cycle, day_index: int
+) -> int | None:
+    previous = cycle.shifted(-1)
+    if data_days(db, user) == 0 or _first_expense_day(db, user) >= cycle.start:
+        return None  # no history from before this cycle to compare with
+    same_day = previous.start + timedelta(days=min(day_index, previous.days))
+    return money.total(db, user, money._local_window(user, previous.start, same_day))
+
+
+def _first_expense_day(db: DbSession, user: User) -> date:
+    first = db.scalar(
+        select(Expense.occurred_at)
+        .where(Expense.user_id == user.id)
+        .order_by(Expense.occurred_at)
+        .limit(1)
+    )
+    return money.local_today(user, first) if first else money.local_today(user)
 
 
 def data_days(db: DbSession, user: User) -> int:

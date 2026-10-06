@@ -14,8 +14,10 @@ export type Expense = {
 };
 
 export type ExpenseMonth = {
-  year: number;
-  month: number;
+  start: string;
+  end: string;
+  offset: number;
+  has_earlier: boolean;
   total: number;
   count: number;
   days: { date: string; total: number; expenses: Expense[] }[];
@@ -44,7 +46,11 @@ export type CategoryPace = {
 
 export type Pace = {
   today: string;
-  days_in_month: number;
+  cycle_start: string;
+  cycle_end: string;
+  days_in_cycle: number;
+  day_of_cycle: number;
+  last_cycle_same_point: number | null;
   days_left: number;
   has_budgets: boolean;
   total_budget: number;
@@ -70,6 +76,17 @@ export type BudgetRow = {
   suggestion: number | null;
 };
 
+export type MonthSummary = {
+  start: string;
+  end: string;
+  current: boolean;
+  total: number;
+  change: number | null;
+  categories: { name: string; spent: number; change: number | null }[];
+};
+
+export type History = { cycle_day: number; months: MonthSummary[] };
+
 export type Budgets = { data_days: number; suggestions_after_days: number; rows: BudgetRow[] };
 
 export type ExpenseChanges = { name?: string; amount?: string; category_id?: number; always_sort_here?: boolean };
@@ -81,8 +98,9 @@ export const moneyApi = {
   createCategory: (name: string) => api<Category>("/api/categories", { method: "POST", ...json({ name }) }),
   quickLog: (text: string) => api<Expense>("/api/expenses/quick", { method: "POST", ...json({ text }) }),
   today: () => api<MoneyToday>("/api/money/today"),
-  month: (params: { search?: string; categoryId?: number | null }) => {
+  month: (params: { offset?: number; search?: string; categoryId?: number | null }) => {
     const query = new URLSearchParams();
+    if (params.offset) query.set("offset", String(params.offset));
     if (params.search?.trim()) query.set("search", params.search.trim());
     if (params.categoryId != null) query.set("category_id", String(params.categoryId));
     return api<ExpenseMonth>(`/api/expenses?${query}`);
@@ -90,6 +108,7 @@ export const moneyApi = {
   update: (id: number, changes: ExpenseChanges) => api<Expense>(`/api/expenses/${id}`, { method: "PATCH", ...json(changes) }),
   remove: (id: number) => api<void>(`/api/expenses/${id}`, { method: "DELETE" }),
   pace: () => api<Pace>("/api/money/pace"),
+  history: () => api<History>("/api/money/history"),
   budgets: () => api<Budgets>("/api/budgets"),
   saveBudgets: (budgets: { category_id: number; amount: string }[]) =>
     api<Budgets>("/api/budgets", { method: "PUT", ...json({ budgets }) }),

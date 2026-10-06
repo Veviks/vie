@@ -52,8 +52,10 @@ class Day(BaseModel):
 
 
 class ExpenseMonth(BaseModel):
-    year: int
-    month: int
+    start: date
+    end: date  # last day, inclusive
+    offset: int  # 0 = this budget month, 1 = the one before, ...
+    has_earlier: bool
     total: int
     count: int
     days: list[Day]

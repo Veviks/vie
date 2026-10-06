@@ -110,10 +110,15 @@ def week_window(user: User, day: date) -> Window:
     return _local_window(user, start, start + timedelta(days=7))
 
 
-def month_window(user: User, year: int, month: int) -> Window:
-    first = date(year, month, 1)
-    following = date(year + month // 12, month % 12 + 1, 1)
-    return _local_window(user, first, following)
+def has_expenses_before(db: DbSession, user: User, moment: datetime) -> bool:
+    return (
+        db.scalar(
+            select(Expense.id)
+            .where(Expense.user_id == user.id, Expense.occurred_at < moment)
+            .limit(1)
+        )
+        is not None
+    )
 
 
 def log_expense(db: DbSession, user: User, text: str) -> Expense:

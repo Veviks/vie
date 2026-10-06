@@ -15,7 +15,11 @@ class CategoryPaceOut(BaseModel):
 
 class PaceOut(BaseModel):
     today: date
-    days_in_month: int
+    cycle_start: date
+    cycle_end: date  # last day, inclusive
+    days_in_cycle: int
+    day_of_cycle: int
+    last_cycle_same_point: int | None
     days_left: int
     has_budgets: bool
     total_budget: int
@@ -56,3 +60,23 @@ class BudgetsIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     budgets: list[BudgetIn] = Field(max_length=50)
+
+
+class CategoryLineOut(BaseModel):
+    name: str
+    spent: int
+    change: int | None
+
+
+class MonthSummaryOut(BaseModel):
+    start: date
+    end: date  # last day, inclusive
+    current: bool
+    total: int
+    change: int | None
+    categories: list[CategoryLineOut]
+
+
+class HistoryOut(BaseModel):
+    cycle_day: int
+    months: list[MonthSummaryOut]

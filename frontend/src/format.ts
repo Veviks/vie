@@ -36,3 +36,26 @@ export function dayLabel(isoDate: string, timeZone: string): string {
 export function monthName(year: number, month: number): string {
   return new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, 15)));
 }
+
+const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/** A budget month: "Oct 10 – Nov 9", or just "October" when it's a calendar month. */
+export function cycleLabel(start: string, end: string): string {
+  const s = new Date(`${start}T12:00:00Z`);
+  const e = new Date(`${end}T12:00:00Z`);
+  const next = new Date(e);
+  next.setUTCDate(e.getUTCDate() + 1);
+  if (s.getUTCDate() === 1 && next.getUTCDate() === 1) return monthName(s.getUTCFullYear(), s.getUTCMonth() + 1);
+  return `${shortDate.format(s)} – ${shortDate.format(e)}`;
+}
+
+/** "₪120 more" / "₪120 less" / "the same". */
+export function change(agorot: number): string {
+  if (agorot === 0) return "the same";
+  return `${shekels(Math.abs(agorot))} ${agorot > 0 ? "more" : "less"}`;
+}
+
+export function ordinal(n: number): string {
+  const suffix = n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th";
+  return `${n}${suffix}`;
+}

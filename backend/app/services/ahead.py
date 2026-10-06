@@ -81,7 +81,7 @@ def template(name: str, budget: int, projection: int, harshness: MoneyHarshness)
 def check_user(db: DbSession, user: User, settings: UserSettings, now: datetime) -> int:
     current = pace.compute(db, user, money.local_today(user, now), skip_planned=True)
     tz = ZoneInfo(user.timezone)
-    month_start = datetime.combine(current.today.replace(day=1), time.min, tz)
+    month_start = datetime.combine(current.cycle.start, time.min, tz)
     sent = 0
     for c in current.ahead():
         if _recently_alerted(db, user, c.id, now) or _marked_planned_this_month(
@@ -90,7 +90,7 @@ def check_user(db: DbSession, user: User, settings: UserSettings, now: datetime)
             continue
         facts = (
             f"Category: {c.name}\n"
-            f"Spent on it this month: {format_shekels(c.spent)} in {current.today.day} days\n"
+            f"Spent on it this month: {format_shekels(c.spent)} in {current.day} days\n"
             f"Monthly budget for it: {format_shekels(c.budget)}\n"
             f"At this pace the month ends at: {format_shekels(c.projection)}"
         )
@@ -108,7 +108,7 @@ def check_user(db: DbSession, user: User, settings: UserSettings, now: datetime)
             db,
             user,
             NotificationType.ahead_of_pace,
-            title=f"{format_shekels(c.spent)} on {c.name.lower()}. In {current.today.day} days.",
+            title=f"{format_shekels(c.spent)} on {c.name.lower()}. In {current.day} days.",
             body=body,
             dedupe_key=f"{_key(c.id)}:{current.today.isoformat()}",
             deep_link="/money",

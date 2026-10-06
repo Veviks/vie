@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { shekels } from "../format";
+import { change, shekels } from "../format";
 import type { Pace } from "../money";
 
 export type Period = "today" | "week" | "month";
@@ -25,6 +25,9 @@ export function PaceCard({ pace, period }: { pace: Pace; period: Period }) {
         <span className="eyebrow">{label}</span>
         <span className="big-number__value">{shekels(spent)}</span>
         <p className="body-text">Set a budget for each category, and Vie will tell you how much a day keeps you on track.</p>
+        <Link to="/money/history" className="alert__link">
+          Compare with past months
+        </Link>
         <Link className="button button--primary" to="/money/budgets">
           Set your budgets
         </Link>
@@ -54,12 +57,27 @@ export function PaceCard({ pace, period }: { pace: Pace; period: Period }) {
           </span>
         )}
       </div>
+      {period === "month" && pace.last_cycle_same_point !== null && (
+        <span className="eyebrow">
+          {pace.spent_month === pace.last_cycle_same_point
+            ? "The same as at this point last month"
+            : `${change(pace.spent_month - pace.last_cycle_same_point)} than at this point last month`}
+        </span>
+      )}
       {period !== "today" && (
         <div className="daily-line">
           {pace.daily_line > 0
             ? `About ${shekels(pace.daily_line)} a day keeps you on track.`
-            : "The month's budget is used up. Nothing extra until the 1st."}
+            : "This month's budget is used up. Nothing extra until it starts again."}
         </div>
+      )}
+      {period === "month" && (
+        <Link to="/money/history" className="alert__link">
+          Compare with past months
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </Link>
       )}
     </section>
   );
