@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { registerSW } from "virtual:pwa-register";
 
 import { AuthProvider } from "./auth";
 import { Layout } from "./components/Layout";
@@ -51,3 +52,16 @@ createRoot(document.getElementById("root")!).render(
     </AuthProvider>
   </StrictMode>,
 );
+
+// A new deploy activates its service worker and reloads the page, so the phone never
+// sits on an old version. Home Screen apps rarely do a full launch, so also check for
+// an update every time the app comes back to the foreground.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, registration) {
+    if (!registration) return;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void registration.update();
+    });
+  },
+});

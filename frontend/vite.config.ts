@@ -7,9 +7,17 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      // Registered from src/main.tsx so the app can reload itself when an update lands.
+      injectRegister: false,
       includeAssets: ["favicon.svg", "apple-touch-icon-180x180.png"],
       // Push handling lives in a plain script the generated service worker imports.
-      workbox: { importScripts: ["push-handler.js"], navigateFallbackDenylist: [/^\/api\//] },
+      workbox: {
+        importScripts: ["push-handler.js"],
+        navigateFallbackDenylist: [/^\/api\//],
+        // A new version takes over open pages right away; main.tsx then reloads.
+        skipWaiting: true,
+        clientsClaim: true,
+      },
       manifest: {
         name: "Vie",
         short_name: "Vie",
