@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { alertsApi, type Settings, type Tone } from "../alerts";
+import { SwitchRow } from "./SwitchRow";
 
 const SUGGESTED = ["08:00:00", "13:00:00", "18:00:00", "21:30:00"];
 const tones: { value: Tone; label: string }[] = [
@@ -132,19 +133,5 @@ export function RemindersCard({ onChange }: { onChange?: () => void }) {
         </p>
       )}
     </section>
-  );
-}
-
-function SwitchRow({ label, hint, checked, onToggle }: { label: string; hint: string; checked: boolean; onToggle: () => void }) {
-  return (
-    <div className="switch-row switch-row--divided">
-      <span className="switch-row__text">
-        <span>{label}</span>
-        <span className="eyebrow">{hint}</span>
-      </span>
-      <button type="button" role="switch" aria-checked={checked} aria-label={label} className="switch" onClick={onToggle}>
-        <span className="switch__knob" />
-      </button>
-    </div>
   );
 }

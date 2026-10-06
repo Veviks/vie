@@ -1,0 +1,208 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router";
+
+import { ApiError } from "../api";
+import { amountInput, shekels } from "../format";
+import { moneyApi, type Budgets } from "../money";
+
+const swatches = ["var(--text)", "var(--deepRose)", "var(--softTone)", "var(--subtleText)", "var(--accent)", "var(--mauve)"];
+
+/** Typed "₪1,200" -> agorot, for the live total only. The server parses what gets saved. */
+function toAgorot(text: string): number {
+  const n = Number(text.replace(/[₪,\s]/g, ""));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+}
+
+export function EditBudgets() {
+  const navigate = useNavigate();
+  const [data, setData] = useState<Budgets | null>(null);
+  const [values, setValues] = useState<Record<number, string>>({});
+  const [confirmed, setConfirmed] = useState<Set<number>>(new Set());
+  const [showPushback, setShowPushback] = useState<Set<number>>(new Set());
+  const [newName, setNewName] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = (next: Budgets) => {
+    setData(next);
+    setValues((old) => Object.fromEntries(next.rows.map((r) => [r.id, old[r.id] ?? (r.budget ? amountInput(r.budget) : "")])));
+  };
+
+  useEffect(() => {
+    moneyApi.budgets().then(load).catch(() => setError("Couldn't load your budgets."));
+  }, []);
+
+  if (!data) return error ? <p className="body-text">{error}</p> : null;
+
+  const amounts = data.rows.map((r) => ({ row: r, amount: toAgorot(values[r.id] ?? "") }));
+  const total = amounts.reduce((sum, a) => sum + a.amount, 0);
+  // Raising a budget that's ahead of pace needs a second look.
+  const needsPushback = (id: number) => {
+    const a = amounts.find((x) => x.row.id === id)!;
+    return a.row.ahead && a.amount > a.row.budget && !confirmed.has(id);
+  };
+
+  const save = async () => {
+    const pending = amounts.filter((a) => needsPushback(a.row.id)).map((a) => a.row.id);
+    if (pending.length) {
+      setShowPushback(new Set(pending));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await moneyApi.saveBudgets(data.rows.map((r) => ({ category_id: r.id, amount: values[r.id] ?? "" })));
+      navigate("/money");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addCategory = async () => {
+    if (!newName?.trim()) return;
+    try {
+      await moneyApi.createCategory(newName.trim());
+      setNewName(null);
+      load(await moneyApi.budgets());
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't add that category.");
+    }
+  };
+
+  const suggestionsLeft = data.suggestions_after_days - data.data_days;
+
+  return (
+    <>
+      <header className="home-header">
+        <Link to="/money" className="icon-button" aria-label="Back">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </Link>
+      </header>
+
+      <div className="greeting">
+        <span className="greeting__date">Per month</span>
+        <h1 className="title">Edit budgets</h1>
+        <p className="body-text">
+          Changes count from today.{" "}
+          {suggestionsLeft > 0
+            ? `Vie will suggest adjustments after three weeks of real spending (${suggestionsLeft} more ${suggestionsLeft === 1 ? "day" : "days"}).`
+            : "Suggestions come from your last four weeks."}
+        </p>
+      </div>
+
+      <section className="card card--roomy">
+        <div className="big-number">
+          <span className="big-number__value big-number__value--md">{shekels(total)}</span>
+          <span className="big-number__context">a month</span>
+        </div>
+        {total > 0 && (
+          <div className="category-bar category-bar--thin" aria-hidden="true">
+            {amounts
+              .filter((a) => a.amount > 0)
+              .map((a, i) => (
+                <span key={a.row.id} style={{ flex: a.amount, background: swatches[i % swatches.length] }} />
+              ))}
+          </div>
+        )}
+      </section>
+
+      {data.rows.map((row) => {
+        const id = `budget-${row.id}`;
+        const pushback = showPushback.has(row.id) && needsPushback(row.id);
+        return (
+          <section key={row.id} className="card card--compact budget-edit">
+            <div className="budget-edit__row">
+              <span className="budget-edit__label">
+                <label htmlFor={id}>{row.name}</label>
+                <span className="eyebrow">{shekels(row.spent)} spent so far</span>
+              </span>
+              <span className="field__money budget-edit__input">
+                <span aria-hidden="true">₪</span>
+                <input
+                  id={id}
+                  className="field__input"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={values[row.id] ?? ""}
+                  onChange={(e) => setValues({ ...values, [row.id]: e.target.value })}
+                />
+              </span>
+            </div>
+            {row.suggestion !== null && toAgorot(values[row.id] ?? "") !== row.suggestion && (
+              <button type="button" className="text-button text-button--left" onClick={() => setValues({ ...values, [row.id]: amountInput(row.suggestion!) })}>
+                Vie suggests {shekels(row.suggestion)} from your last four weeks. Use it
+              </button>
+            )}
+            {pushback && row.pushback && (
+              <div className="pushback">
+                <span>{row.pushback}</span>
+                <div className="button-row">
+                  <button
+                    type="button"
+                    className="button button--small button--dark"
+                    onClick={() => {
+                      setValues({ ...values, [row.id]: row.budget ? amountInput(row.budget) : "" });
+                      setShowPushback((s) => new Set([...s].filter((x) => x !== row.id)));
+                    }}
+                  >
+                    Keep {shekels(row.budget)}
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--small button--outline-rose"
+                    onClick={() => {
+                      setConfirmed((s) => new Set(s).add(row.id));
+                      setShowPushback((s) => new Set([...s].filter((x) => x !== row.id)));
+                    }}
+                  >
+                    Raise anyway
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        );
+      })}
+
+      {newName === null ? (
+        <button type="button" className="dashed-button" onClick={() => setNewName("")}>
+          Add a category
+        </button>
+      ) : (
+        <section className="card card--compact">
+          <div className="quick-log__row">
+            <input
+              className="pill-input"
+              type="text"
+              aria-label="New category name"
+              placeholder="Name, like Beauty"
+              maxLength={60}
+              autoFocus
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void addCategory()}
+            />
+            <button type="button" className="button button--primary button--compact" onClick={() => void addCategory()}>
+              Add
+            </button>
+          </div>
+        </section>
+      )}
+
+      {error && (
+        <p className="notice" role="alert">
+          {error}
+        </p>
+      )}
+
+      <button type="button" className="button button--primary" disabled={busy} onClick={() => void save()}>
+        Save budgets
+      </button>
+    </>
+  );
+}

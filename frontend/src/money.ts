@@ -32,6 +32,46 @@ export type Reaction = { text: string; source: "claude" | "template" };
 
 export type Harshness = "soft" | "direct" | "brutal";
 
+export type CategoryPace = {
+  id: number;
+  name: string;
+  budget: number;
+  spent: number;
+  projection: number;
+  ahead: boolean;
+  over: boolean;
+};
+
+export type Pace = {
+  today: string;
+  days_in_month: number;
+  days_left: number;
+  has_budgets: boolean;
+  total_budget: number;
+  spent_month: number;
+  left: number;
+  daily_line: number;
+  spent_today: number;
+  today_left: number;
+  spent_week: number;
+  week_budget: number;
+  uncategorized: number;
+  categories: CategoryPace[];
+};
+
+export type BudgetRow = {
+  id: number;
+  name: string;
+  budget: number;
+  spent: number;
+  ahead: boolean;
+  projection: number;
+  pushback: string | null;
+  suggestion: number | null;
+};
+
+export type Budgets = { data_days: number; suggestions_after_days: number; rows: BudgetRow[] };
+
 export type ExpenseChanges = { name?: string; amount?: string; category_id?: number; always_sort_here?: boolean };
 
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
@@ -49,6 +89,10 @@ export const moneyApi = {
   },
   update: (id: number, changes: ExpenseChanges) => api<Expense>(`/api/expenses/${id}`, { method: "PATCH", ...json(changes) }),
   remove: (id: number) => api<void>(`/api/expenses/${id}`, { method: "DELETE" }),
+  pace: () => api<Pace>("/api/money/pace"),
+  budgets: () => api<Budgets>("/api/budgets"),
+  saveBudgets: (budgets: { category_id: number; amount: string }[]) =>
+    api<Budgets>("/api/budgets", { method: "PUT", ...json({ budgets }) }),
   reaction: (id: number) => api<Reaction>(`/api/expenses/${id}/reaction`, { method: "POST" }),
   harshness: () => api<{ money_harshness: Harshness }>("/api/settings").then((s) => s.money_harshness),
   setHarshness: (value: Harshness) =>

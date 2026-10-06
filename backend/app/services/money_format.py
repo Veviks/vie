@@ -31,6 +31,13 @@ def parse_amount(text: str) -> int:
     return _to_agorot(match)
 
 
+def parse_budget(text: str) -> int:
+    """A budget may be zero or blank (no budget yet): '' -> 0, '₪1,200' -> 120000."""
+    if not text.strip() or text.strip() in {"0", "₪0"}:
+        return 0
+    return parse_amount(text)
+
+
 def parse_quick_log(text: str) -> QuickLog:
     """'coffee 18', '18 coffee', 'taxi home ₪32.50' -> description and agorot."""
     text = " ".join(text.split())

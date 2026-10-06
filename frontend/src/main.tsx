@@ -9,6 +9,7 @@ import { Account } from "./screens/Account";
 import { Alerts } from "./screens/Alerts";
 import { AuthCallback } from "./screens/AuthCallback";
 import { Body } from "./screens/Body";
+import { EditBudgets } from "./screens/EditBudgets";
 import { Expenses } from "./screens/Expenses";
 import { Home } from "./screens/Home";
 import { Login } from "./screens/Login";
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
           { path: "/", element: <Home /> },
           { path: "/money", element: <Money /> },
           { path: "/money/expenses", element: <Expenses /> },
+          { path: "/money/budgets", element: <EditBudgets /> },
           { path: "/account", element: <Account /> },
           { path: "/alerts", element: <Alerts /> },
           { path: "/body", element: <Body /> },

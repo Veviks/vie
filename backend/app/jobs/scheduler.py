@@ -5,7 +5,7 @@ import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.db import SessionLocal
-from app.services import reminders
+from app.services import ahead, reminders
 
 logger = logging.getLogger(__name__)
 
@@ -18,11 +18,23 @@ def run_reminders() -> None:
         logger.exception("Reminder job failed")
 
 
+def run_ahead_of_pace() -> None:
+    try:
+        with SessionLocal() as db:
+            ahead.run(db)
+    except Exception:
+        logger.exception("Ahead-of-pace job failed")
+
+
 def start() -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone="UTC")
     # Every minute, a few seconds in. Duplicates are impossible: each reminder has a dedupe key.
     scheduler.add_job(
         run_reminders, "cron", minute="*", second=5, id="reminders", max_instances=1, coalesce=True
+    )
+    # Hourly; each user is checked during their local 8 PM hour.
+    scheduler.add_job(
+        run_ahead_of_pace, "cron", minute=2, id="ahead_of_pace", max_instances=1, coalesce=True
     )
     scheduler.start()
     logger.info("Scheduler started")
