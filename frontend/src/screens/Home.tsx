@@ -5,6 +5,7 @@ import { useMe } from "../auth";
 import { Bell } from "../components/Bell";
 import { CategoryBar } from "../components/CategoryBar";
 import { QuickLog } from "../components/QuickLog";
+import { TodoCard } from "../components/TodoCard";
 import { shekels } from "../format";
 import { moneyApi } from "../money";
 import { useAsync } from "../useAsync";
@@ -73,6 +74,8 @@ export function Home() {
         )}
         <QuickLog ref={quickLog} label="Log an expense" onLogged={money.reload} />
       </section>
+
+      <TodoCard />
     </>
   );
 }

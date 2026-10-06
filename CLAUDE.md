@@ -282,7 +282,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 
 | Idea | Placement | Notes |
 |---|---|---|
-| **To-do checklist** (added Oct 6) | Small; can be built between milestones | Small tasks with no time or date: add, tick off. Every task gets `user_id`. Later: pillars can point at tasks (milestone 7), and tasks with a time go to the calendar (8b). |
+| **To-do checklist** (added Oct 6) | ✅ Built Oct 6: a To do card on Home | Small tasks with no time or date: add, tick off. Every task gets `user_id`. Later: pillars can point at tasks (milestone 7), and tasks with a time go to the calendar (8b). |
 
 ---
 
