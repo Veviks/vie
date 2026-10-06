@@ -26,6 +26,10 @@ export type Settings = {
   reminder_tone: Tone;
   smart_before_workouts: boolean;
   smart_after_purchase: boolean;
+  smart_ahead_of_pace: boolean;
+  smart_late_night: boolean;
+  smart_weekly_insight: boolean;
+  money_harshness: "soft" | "direct" | "brutal";
   quiet_hours_start: string | null;
   quiet_hours_end: string | null;
 };

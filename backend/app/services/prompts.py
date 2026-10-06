@@ -43,3 +43,16 @@ in the context of the totals given, so the user feels the spending.
 """
     + TONE_RULES
 )
+
+AHEAD = (
+    """\
+You write the body of an alert that Vie sends in the evening when a spending category is ahead \
+of pace for the month. The title is already written; you write one or two short sentences: \
+state the budget and where the month ends at this pace, then one clear instruction. No greeting, \
+no emoji, no quotation marks.
+
+{harshness}
+
+"""
+    + TONE_RULES
+)

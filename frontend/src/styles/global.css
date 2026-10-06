@@ -1238,3 +1238,180 @@ a.avatar {
   align-items: center;
   justify-content: center;
 }
+
+/* Money screen */
+.segmented--card {
+  background: var(--cards);
+}
+
+.progress {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--background);
+  overflow: hidden;
+}
+
+.progress__fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--text);
+}
+
+.progress__fill--over {
+  background: var(--deepRose);
+}
+
+.pace-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+}
+
+.over-text {
+  color: var(--deepRose);
+}
+
+.daily-line {
+  padding: 12px 14px;
+  border-radius: var(--radius-input);
+  background: var(--background);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.budget-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-row);
+  background: var(--background);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.budget-row .progress {
+  height: 6px;
+  background: var(--cards);
+}
+
+.budget-row--ahead {
+  background: var(--accent);
+  color: var(--textOnAccent);
+}
+
+.budget-row--ahead .progress__fill {
+  background: var(--deepRose);
+}
+
+.budget-row__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.budget-row__name {
+  font-size: 16px;
+}
+
+.budget-row__amounts {
+  font-size: 14px;
+  color: var(--subtleText);
+  white-space: nowrap;
+}
+
+.budget-row--ahead .budget-row__amounts {
+  color: var(--textOnAccent);
+}
+
+.budget-row__spent {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+.budget-row--ahead .budget-row__spent {
+  color: var(--textOnAccent);
+}
+
+.budget-row__note {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.budget-row__note--over {
+  color: var(--deepRose);
+  opacity: 1;
+}
+
+.dashed-button {
+  min-height: 48px;
+  margin-top: 4px;
+  border-radius: var(--radius-row);
+  border: 1px dashed var(--subtleText);
+  background: transparent;
+  color: var(--subtleText);
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* Edit budgets */
+.category-bar--thin {
+  height: 10px;
+}
+
+.budget-edit {
+  gap: 12px;
+}
+
+.budget-edit__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.budget-edit__label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 16px;
+}
+
+.budget-edit__input {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.budget-edit__input .field__input {
+  text-align: right;
+  font-size: 17px;
+}
+
+.text-button--left {
+  align-self: flex-start;
+  padding: 0;
+  text-align: left;
+}
+
+.pushback {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--textOnAccent);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.button--outline-rose {
+  background: transparent;
+  color: var(--textOnAccent);
+  border: 1px solid var(--textOnAccent);
+}

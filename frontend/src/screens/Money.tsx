@@ -2,27 +2,44 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { useMe } from "../auth";
+import { BudgetsCard } from "../components/BudgetsCard";
 import { EditExpenseSheet } from "../components/EditExpenseSheet";
 import { ExpenseRow } from "../components/ExpenseRow";
-import { HarshnessCard } from "../components/HarshnessCard";
+import { MoneyAlertsCard } from "../components/MoneyAlertsCard";
+import { PaceCard, type Period } from "../components/PaceCard";
 import { QuickLog } from "../components/QuickLog";
 import { monthName, shekels } from "../format";
 import { moneyApi, type Expense } from "../money";
 import { useAsync } from "../useAsync";
 
+const periods: { value: Period; label: string }[] = [
+  { value: "today", label: "Today" },
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
+];
+
 export function Money() {
   const me = useMe();
+  const [period, setPeriod] = useState<Period>("month");
+  const pace = useAsync(() => moneyApi.pace(), []);
   const today = useAsync(() => moneyApi.today(), []);
   const categories = useAsync(() => moneyApi.categories(), []);
   const [editing, setEditing] = useState<Expense | null>(null);
   const now = new Date();
 
+  const refresh = () => {
+    pace.reload();
+    today.reload();
+  };
+
   return (
     <>
       <header className="home-header">
-        <span />
         <Link to="/money/expenses" className="button button--chip">
           All expenses
+        </Link>
+        <Link to="/money/budgets" className="button button--chip">
+          Edit budgets
         </Link>
       </header>
 
@@ -31,19 +48,38 @@ export function Money() {
         <h1 className="title">Money</h1>
       </div>
 
-      <section className="card card--roomy">
-        <QuickLog label="Log an expense" labelClassName="section-title" onLogged={today.reload} />
-      </section>
+      <div className="segmented segmented--card" role="radiogroup" aria-label="Period">
+        {periods.map((p) => (
+          <button
+            key={p.value}
+            type="button"
+            role="radio"
+            aria-checked={period === p.value}
+            className={"segmented__option" + (period === p.value ? " segmented__option--on" : "")}
+            onClick={() => setPeriod(p.value)}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      {pace.error && <p className="body-text">{pace.error}</p>}
+      {pace.data && <PaceCard pace={pace.data} period={period} />}
 
       <section className="card card--roomy">
+        <QuickLog label="Log an expense" labelClassName="section-title" onLogged={refresh} />
+      </section>
+
+      {pace.data && <BudgetsCard pace={pace.data} />}
+
+      <MoneyAlertsCard />
+
+      <section className="card">
         <div className="card__header">
           <h2 className="section-title">Today</h2>
           {today.data && <span className="eyebrow">{shekels(today.data.today_total)}</span>}
         </div>
-        {today.error && <p className="body-text">{today.error}</p>}
-        {today.data && today.data.expenses.length === 0 && (
-          <p className="body-text">Nothing logged today. Type what you bought and how much, like "coffee 18".</p>
-        )}
+        {today.data && today.data.expenses.length === 0 && <p className="body-text">Nothing logged today.</p>}
         {today.data && today.data.expenses.length > 0 && (
           <div className="expense-list">
             {today.data.expenses.map((e) => (
@@ -53,10 +89,6 @@ export function Money() {
         )}
       </section>
 
-      <HarshnessCard />
-
-      <p className="fine-print">Budgets and your daily pace arrive here soon.</p>
-
       {editing && categories.data && (
         <EditExpenseSheet
           expense={editing}
@@ -65,7 +97,7 @@ export function Money() {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            today.reload();
+            refresh();
           }}
           onCategoryAdded={categories.reload}
         />

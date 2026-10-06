@@ -6,7 +6,7 @@ from typing import Literal
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import Expense, MoneyHarshness, NotificationType, User
-from app.services import agent, money, notifications, prompts, user_settings
+from app.services import agent, money, notifications, pace, prompts, user_settings
 from app.services.money_format import format_shekels
 
 
@@ -19,6 +19,10 @@ class Facts:
     today_count: int
     week_total: str
     category_month_total: str | None
+    # Only when budgets are set. All computed in code (services/pace.py).
+    daily_line: str | None = None
+    vs_daily_line: str | None = None  # e.g. "₪34 over today's line" or "₪20 left under it"
+    category_budget: str | None = None
 
 
 @dataclass(frozen=True)
@@ -43,7 +47,25 @@ def facts_for(db: DbSession, user: User, expense: Expense) -> Facts:
         today_count=len(money.list_expenses(db, user, today_window)),
         week_total=format_shekels(money.total(db, user, money.week_window(user, day))),
         category_month_total=category_total,
+        **_budget_facts(db, user, expense),
     )
+
+
+def _budget_facts(db: DbSession, user: User, expense: Expense) -> dict[str, str | None]:
+    current = pace.compute(db, user, money.local_today(user, expense.occurred_at))
+    if not current.has_budgets:
+        return {}
+    diff = current.spent_today - current.daily_line
+    budget = next((c.budget for c in current.categories if c.id == expense.category_id), 0)
+    return {
+        "daily_line": format_shekels(current.daily_line),
+        "vs_daily_line": (
+            f"{format_shekels(diff)} over today's line"
+            if diff > 0
+            else f"{format_shekels(-diff)} left under today's line"
+        ),
+        "category_budget": format_shekels(budget) if budget else None,
+    }
 
 
 def template(facts: Facts, harshness: MoneyHarshness) -> str:
@@ -64,7 +86,13 @@ def describe(facts: Facts) -> str:
     ]
     if facts.category_month_total and facts.category:
         lines.append(f"Spent on {facts.category} this month: {facts.category_month_total}")
-    lines.append("No budgets are set yet, so don't mention budgets or limits.")
+    if facts.daily_line:
+        lines.append(f"Today's daily line (what keeps the month on budget): {facts.daily_line}")
+        lines.append(f"Compared with the line: {facts.vs_daily_line}")
+        if facts.category_budget and facts.category:
+            lines.append(f"Monthly budget for {facts.category}: {facts.category_budget}")
+    else:
+        lines.append("No budgets are set yet, so don't mention budgets or limits.")
     return "\n".join(lines)
 
 

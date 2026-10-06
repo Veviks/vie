@@ -7,9 +7,10 @@ export function shekels(agorot: number): string {
   return `${sign}₪${whole}${cents ? "." + String(cents).padStart(2, "0") : ""}`;
 }
 
-/** Agorot to the plain number shown in an amount field: 1850 -> "18.50". */
+/** Agorot to the number shown in an amount field: 1850 -> "18.50", 120000 -> "1,200". */
 export function amountInput(agorot: number): string {
-  return agorot % 100 ? (agorot / 100).toFixed(2) : String(agorot / 100);
+  const digits = agorot % 100 ? 2 : 0;
+  return (agorot / 100).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 export function time(iso: string, timeZone: string): string {
