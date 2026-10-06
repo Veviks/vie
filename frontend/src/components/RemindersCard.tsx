@@ -21,6 +21,7 @@ const normalize = (t: string) => (t.length === 5 ? `${t}:00` : t);
 export function RemindersCard({ onChange }: { onChange?: () => void }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [adding, setAdding] = useState(false);
+  const [newTime, setNewTime] = useState("20:00");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -69,20 +70,7 @@ export function RemindersCard({ onChange }: { onChange?: () => void }) {
               {timeLabel(t)}
             </button>
           ))}
-          {adding ? (
-            <input
-              className="time-input"
-              type="time"
-              aria-label="New reminder time"
-              autoFocus
-              onBlur={() => setAdding(false)}
-              onChange={(e) => {
-                if (!e.target.value) return;
-                setAdding(false);
-                save({ reminder_times: [...new Set([...on, normalize(e.target.value)])].sort() });
-              }}
-            />
-          ) : (
+          {!adding && (
             <button type="button" className="icon-button icon-button--muted icon-button--small" aria-label="Add a time" onClick={() => setAdding(true)}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
@@ -90,6 +78,33 @@ export function RemindersCard({ onChange }: { onChange?: () => void }) {
             </button>
           )}
         </div>
+        {adding && (
+          // iPhone's time wheel changes the value while it's still scrolling, so nothing is saved
+          // until the user taps Add.
+          <div className="add-time">
+            <input
+              className="time-input"
+              type="time"
+              aria-label="New reminder time"
+              value={newTime}
+              onChange={(e) => setNewTime(e.target.value)}
+            />
+            <button
+              type="button"
+              className="button button--small button--dark"
+              disabled={!newTime}
+              onClick={() => {
+                save({ reminder_times: [...new Set([...on, normalize(newTime)])].sort() });
+                setAdding(false);
+              }}
+            >
+              Add
+            </button>
+            <button type="button" className="text-button" onClick={() => setAdding(false)}>
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="field">

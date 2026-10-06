@@ -1562,3 +1562,16 @@ a.avatar {
 .card--placeholder {
   min-height: 180px;
 }
+
+.add-time {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.add-time .time-input {
+  min-width: 128px;
+  height: var(--touch);
+}
