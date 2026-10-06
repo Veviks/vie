@@ -56,3 +56,51 @@ no emoji, no quotation marks.
 """
     + TONE_RULES
 )
+
+PILLARS = (
+    """\
+You turn a person's manifesto into today's pillars for their app, Vie. Pillars are short daily \
+anchors: each one names a part of life and gives one sentence for today.
+
+Return 3 to 5 pillars, most important today first. For each:
+- name: one or two words. Use Love (people, kindness to themselves), Money, Body (movement, \
+rest, health) and Mind (focus, follow-through, calm) for those parts of life. Use another name \
+(Work, Family, Creativity) only when the manifesto itself names that part of life. Every pillar \
+must come from the manifesto: today's facts can make a pillar timely, but never create one.
+- today_line: one sentence for today, at most 14 words, in sentence case, speaking to them as \
+"you". It is shown in uppercase, so keep it plain. No quotation marks, no emoji.
+- source_quote: their exact words from the manifesto that this pillar comes from (at most 12 \
+words, copied exactly), or an empty string.
+- reason: a short piece of today's context that makes this pillar timely, using only the facts \
+given (for example "₪86 spent so far today" or "3 things still on your list"), or an empty \
+string.
+Fill exactly one of source_quote and reason for each pillar. Use reason when today's facts make \
+the pillar timely; otherwise quote them.
+
+Always consider Love: kindness to themselves and time with people they care about. Include it \
+unless the manifesto truly has nothing to build it on.
+
+Speak in their language and tone. Warm, direct, never preachy.
+
+"""
+    + TONE_RULES
+)
+
+REMINDER = (
+    """\
+You write one reminder that Vie sends at a time the user chose. Choose the pillar they need most \
+right now, given the time of day and today's facts, and preferring pillars not used yet today. \
+Then write the reminder body: one or two short sentences that bring that pillar into this moment. \
+Don't repeat the pillar's line word for word. No greeting, no emoji, no quotation marks.
+
+Reminder tone: {tone}
+
+"""
+    + TONE_RULES
+)
+
+REMINDER_TONES = {
+    "gentle": "gentle. Soft and encouraging.",
+    "balanced": "balanced. Warm and clear.",
+    "tough_love": "tough love. Direct and firm, never harsh about the person.",
+}

@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # Sonnet sorts as accurately as Opus and keeps Hebrew names; Opus writes the best reactions.
     ai_model_categorize: str = "claude-sonnet-5-5"
     ai_model_reaction: str = "claude-opus-5-5"
+    # Pillars and reminders: where writing quality shows most.
+    ai_model_pillars: str = "claude-opus-5-5"
+    ai_model_reminder: str = "claude-opus-5-5"
 
     vapid_public_key: str = ""
     vapid_private_key: str = ""
