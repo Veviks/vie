@@ -11,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.jobs import scheduler
-from app.routers import alerts, auth, health, me, money, pages
+from app.routers import alerts, auth, health, me, money, pages, tasks
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -50,6 +50,7 @@ app.include_router(auth.router)
 app.include_router(me.router)
 app.include_router(money.router)
 app.include_router(alerts.router)
+app.include_router(tasks.router)
 app.include_router(pages.router)
 
 

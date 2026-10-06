@@ -1165,3 +1165,76 @@ a.avatar {
   font-size: 15px;
   line-height: 1.4;
 }
+
+/* To do */
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--softTone);
+}
+
+.todo:last-child {
+  border-bottom: none;
+}
+
+.todo__check {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+
+.todo__circle {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--softTone);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.todo--done .todo__circle {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--cards);
+}
+
+.todo__text {
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.todo--done .todo__text {
+  color: var(--subtleText);
+  text-decoration: line-through;
+}
+
+.todo__remove {
+  width: var(--touch);
+  height: var(--touch);
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--subtleText);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
