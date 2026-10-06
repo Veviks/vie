@@ -8,6 +8,7 @@ from app.schemas.budgets import (
     BudgetsOut,
     CategoryLineOut,
     CategoryPaceOut,
+    DeletedCategory,
     HistoryOut,
     MonthSummaryOut,
     PaceOut,
@@ -92,3 +93,11 @@ def money_history(user: CurrentUser, db: DbSession) -> HistoryOut:
             for m in history.months(db, user)
         ],
     )
+
+
+@router.delete("/categories/{category_id}", response_model=DeletedCategory)
+def delete_category(category_id: int, user: CurrentUser, db: DbSession) -> DeletedCategory:
+    try:
+        return DeletedCategory(moved=budgets.delete_category(db, user, category_id))
+    except budgets.NotFound as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc

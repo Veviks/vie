@@ -51,6 +51,10 @@ class BudgetsOut(BaseModel):
     rows: list[BudgetRowOut]
 
 
+class DeletedCategory(BaseModel):
+    moved: int  # expenses this month that went to "Not sorted"
+
+
 class BudgetIn(BaseModel):
     category_id: int
     amount: str = Field(max_length=20, description='As typed: "600", "₪1,200", or "" for none')

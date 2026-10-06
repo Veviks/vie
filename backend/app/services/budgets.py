@@ -3,10 +3,10 @@
 from dataclasses import dataclass
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session as DbSession
 
-from app.models import Category, MoneyHarshness, User
+from app.models import Category, CategoryRule, Expense, MoneyHarshness, User
 from app.services import cycles, money, pace, user_settings
 from app.services.money_format import format_shekels
 
@@ -94,3 +94,38 @@ def save(db: DbSession, user: User, budgets: dict[int, int]) -> None:
     for category_id, amount in budgets.items():
         categories[category_id].monthly_budget = amount
     db.commit()
+
+
+def delete_category(db: DbSession, user: User, category_id: int) -> int:
+    """Remove a category from budgets and sorting. Returns how many expenses moved.
+
+    This month's expenses in it go to "Not sorted" (with the Check tag) so they still count
+    and can be re-sorted. Past months keep the category, so their history stays true.
+    It's archived rather than deleted: adding a category with the same name brings it back.
+    """
+    category = db.scalar(
+        select(Category).where(
+            Category.id == category_id, Category.user_id == user.id, Category.archived.is_(False)
+        )
+    )
+    if category is None:
+        raise NotFound("That category doesn't exist.")
+    window = cycles.current(db, user).window(user)
+    moved = db.execute(
+        update(Expense)
+        .where(
+            Expense.user_id == user.id,
+            Expense.category_id == category.id,
+            Expense.occurred_at >= window.start,
+        )
+        .values(category_id=None, needs_review=True, category_confidence=0.0)
+    ).rowcount
+    db.execute(
+        delete(CategoryRule).where(
+            CategoryRule.user_id == user.id, CategoryRule.category_id == category.id
+        )
+    )
+    category.archived = True
+    category.monthly_budget = 0
+    db.commit()
+    return moved

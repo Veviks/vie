@@ -24,6 +24,7 @@ export function EditBudgets() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cycleDay, setCycleDay] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<number | null>(null);
 
   const load = (next: Budgets) => {
     setData(next);
@@ -72,6 +73,17 @@ export function EditBudgets() {
       setError(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const deleteCategory = async (id: number) => {
+    setError(null);
+    try {
+      await moneyApi.deleteCategory(id);
+      setDeleting(null);
+      load(await moneyApi.budgets());
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't delete that category.");
     }
   };
 
@@ -169,6 +181,28 @@ export function EditBudgets() {
             {row.suggestion !== null && toAgorot(values[row.id] ?? "") !== row.suggestion && (
               <button type="button" className="text-button text-button--left" onClick={() => setValues({ ...values, [row.id]: amountInput(row.suggestion!) })}>
                 Vie suggests {shekels(row.suggestion)} from your last four weeks. Use it
+              </button>
+            )}
+            {deleting === row.id ? (
+              <div className="confirm-box" role="group" aria-label={`Delete ${row.name}?`}>
+                <span>
+                  Delete {row.name}?{" "}
+                  {row.spent > 0
+                    ? `This month's ${shekels(row.spent)} moves to Not sorted, so you can sort it again. Past months keep it.`
+                    : "Past months keep it."}
+                </span>
+                <div className="button-row">
+                  <button type="button" className="button button--small button--danger" onClick={() => void deleteCategory(row.id)}>
+                    Delete
+                  </button>
+                  <button type="button" className="button button--small button--outline" onClick={() => setDeleting(null)}>
+                    Keep it
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="text-button text-button--danger text-button--left" onClick={() => setDeleting(row.id)}>
+                Delete category
               </button>
             )}
             {pushback && row.pushback && (
