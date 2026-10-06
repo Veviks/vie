@@ -145,7 +145,10 @@ def test_month_list_groups_by_local_day_with_search_and_filter(client: TestClien
         expense.occurred_at = when
     db.commit()
 
-    month = client.get("/api/expenses?month=2026-10", headers=headers).json()
+    # The data is in October 2026; find how many budget months back that is from today.
+    today = money.local_today(user)
+    off = (today.year * 12 + today.month) - (2026 * 12 + 10)
+    month = client.get(f"/api/expenses?offset={off}", headers=headers).json()
     assert month["total"] == 7600
     assert month["count"] == 3
     assert [(d["date"], d["total"]) for d in month["days"]] == [
@@ -154,19 +157,19 @@ def test_month_list_groups_by_local_day_with_search_and_filter(client: TestClien
     ]
 
     only_coffee = client.get(
-        f"/api/expenses?month=2026-10&category_id={coffee}", headers=headers
+        f"/api/expenses?offset={off}&category_id={coffee}", headers=headers
     ).json()
     assert only_coffee["count"] == 2
 
     # % and _ are searched literally, not as wildcards.
     assert (
-        client.get("/api/expenses?month=2026-10&search=0%_s", headers=headers).json()["count"] == 1
+        client.get(f"/api/expenses?offset={off}&search=0%_s", headers=headers).json()["count"] == 1
     )
     assert (
-        client.get("/api/expenses?month=2026-10&search=COFFEE", headers=headers).json()["count"]
+        client.get(f"/api/expenses?offset={off}&search=COFFEE", headers=headers).json()["count"]
         == 2
     )
-    assert client.get("/api/expenses?month=2026-09", headers=headers).json()["count"] == 0
+    assert client.get(f"/api/expenses?offset={off + 1}", headers=headers).json()["count"] == 0
 
 
 def test_money_today(client: TestClient, db: Any) -> None:

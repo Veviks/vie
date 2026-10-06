@@ -19,7 +19,7 @@ from app.schemas.money import (
     QuickLogIn,
     ReactionOut,
 )
-from app.services import money, reaction
+from app.services import cycles, money, reaction
 from app.services.money_format import ParseError, parse_amount
 
 router = APIRouter(prefix="/api", tags=["money"])
@@ -68,20 +68,13 @@ def quick_log(user: CurrentUser, db: DbSession, body: QuickLogIn) -> ExpenseOut:
 def list_expenses(
     user: CurrentUser,
     db: DbSession,
-    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$", description="YYYY-MM"),
+    offset: int = Query(default=0, ge=0, le=60, description="0 = this budget month"),
     search: str | None = Query(default=None, max_length=100),
     category_id: int | None = None,
 ) -> ExpenseMonth:
-    today = money.local_today(user)
-    year, month_number = (int(p) for p in month.split("-")) if month else (today.year, today.month)
-    if not 1 <= month_number <= 12:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "That month doesn't exist.")
+    cycle = cycles.current(db, user).shifted(-offset)
     expenses = money.list_expenses(
-        db,
-        user,
-        money.month_window(user, year, month_number),
-        search=search,
-        category_id=category_id,
+        db, user, cycle.window(user), search=search, category_id=category_id
     )
     tz = ZoneInfo(user.timezone)
     days = [
@@ -94,8 +87,10 @@ def list_expenses(
         for items in [list(group)]
     ]
     return ExpenseMonth(
-        year=year,
-        month=month_number,
+        start=cycle.start,
+        end=cycle.last_day,
+        offset=offset,
+        has_earlier=money.has_expenses_before(db, user, cycle.window(user).start),
         total=sum(d.total for d in days),
         count=len(expenses),
         days=days,

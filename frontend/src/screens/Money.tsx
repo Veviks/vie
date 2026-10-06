@@ -8,7 +8,7 @@ import { ExpenseRow } from "../components/ExpenseRow";
 import { MoneyAlertsCard } from "../components/MoneyAlertsCard";
 import { PaceCard, type Period } from "../components/PaceCard";
 import { QuickLog } from "../components/QuickLog";
-import { monthName, shekels } from "../format";
+import { cycleLabel, monthName, shekels } from "../format";
 import { moneyApi, type Expense } from "../money";
 import { useAsync } from "../useAsync";
 
@@ -44,7 +44,9 @@ export function Money() {
       </header>
 
       <div className="greeting">
-        <span className="greeting__date">{monthName(now.getFullYear(), now.getMonth() + 1)}</span>
+        <span className="greeting__date">
+          {pace.data ? cycleLabel(pace.data.cycle_start, pace.data.cycle_end) : monthName(now.getFullYear(), now.getMonth() + 1)}
+        </span>
         <h1 className="title">Money</h1>
       </div>
 

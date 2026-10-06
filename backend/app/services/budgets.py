@@ -1,6 +1,5 @@
 """Editing budgets, with tough-love pushback and (after three weeks) suggestions."""
 
-import calendar
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -8,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import Category, MoneyHarshness, User
-from app.services import money, pace, user_settings
+from app.services import cycles, money, pace, user_settings
 from app.services.money_format import format_shekels
 
 SUGGEST_AFTER_DAYS = 21
@@ -51,11 +50,11 @@ def _suggestions(db: DbSession, user: User) -> dict[int, int]:
         return {}
     today = money.local_today(user)
     window = money._local_window(user, today - timedelta(days=SUGGEST_LOOKBACK_DAYS), today)
-    days_in_month = calendar.monthrange(today.year, today.month)[1]
+    cycle_days = cycles.current(db, user, today).days
     result = {}
     for category_id, spent in money.totals_by_category(db, user, window):
         if category_id is not None:
-            monthly = spent * days_in_month // SUGGEST_LOOKBACK_DAYS
+            monthly = spent * cycle_days // SUGGEST_LOOKBACK_DAYS
             result[category_id] = max(round(monthly / 5000) * 5000, 5000)
     return result
 
@@ -64,7 +63,7 @@ def rows(db: DbSession, user: User) -> list[BudgetRow]:
     current = pace.compute(db, user)
     harshness = user_settings.get_for_user(db, user).money_harshness
     suggestions = _suggestions(db, user)
-    day = current.today.day
+    day = current.day
     return [
         BudgetRow(
             id=c.id,

@@ -30,6 +30,7 @@ class SettingsResponse(BaseModel):
     smart_ahead_of_pace: bool
     smart_late_night: bool
     smart_weekly_insight: bool
+    budget_cycle_day: int
 
 
 class SettingsUpdate(BaseModel):
@@ -47,3 +48,4 @@ class SettingsUpdate(BaseModel):
     smart_ahead_of_pace: bool | None = None
     smart_late_night: bool | None = None
     smart_weekly_insight: bool | None = None
+    budget_cycle_day: int | None = Field(default=None, ge=1, le=28)

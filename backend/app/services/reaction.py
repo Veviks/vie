@@ -6,7 +6,7 @@ from typing import Literal
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import Expense, MoneyHarshness, NotificationType, User
-from app.services import agent, money, notifications, pace, prompts, user_settings
+from app.services import agent, cycles, money, notifications, pace, prompts, user_settings
 from app.services.money_format import format_shekels
 
 
@@ -36,7 +36,7 @@ def facts_for(db: DbSession, user: User, expense: Expense) -> Facts:
     today_window = money.day_window(user, day)
     category_total = None
     if expense.category_id is not None:
-        month = money.month_window(user, day.year, day.month)
+        month = cycles.current(db, user, day).window(user)
         rows = dict(money.totals_by_category(db, user, month))
         category_total = format_shekels(rows.get(expense.category_id, 0))
     return Facts(

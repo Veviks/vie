@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { ApiError } from "../api";
-import { amountInput, shekels } from "../format";
+import { alertsApi } from "../alerts";
+import { amountInput, ordinal, shekels } from "../format";
 import { moneyApi, type Budgets } from "../money";
 
 const swatches = ["var(--text)", "var(--deepRose)", "var(--softTone)", "var(--subtleText)", "var(--accent)", "var(--mauve)"];
@@ -22,6 +23,7 @@ export function EditBudgets() {
   const [newName, setNewName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cycleDay, setCycleDay] = useState<number | null>(null);
 
   const load = (next: Budgets) => {
     setData(next);
@@ -30,7 +32,20 @@ export function EditBudgets() {
 
   useEffect(() => {
     moneyApi.budgets().then(load).catch(() => setError("Couldn't load your budgets."));
+    alertsApi.settings().then((s) => setCycleDay(s.budget_cycle_day)).catch(() => undefined);
   }, []);
+
+  const changeCycleDay = async (day: number) => {
+    const previous = cycleDay;
+    setCycleDay(day);
+    try {
+      await alertsApi.updateSettings({ budget_cycle_day: day });
+      load(await moneyApi.budgets()); // "spent so far" now counts from the new start day
+    } catch {
+      setCycleDay(previous);
+      setError("Couldn't change when your month starts. Try again.");
+    }
+  };
 
   if (!data) return error ? <p className="body-text">{error}</p> : null;
 
@@ -93,6 +108,24 @@ export function EditBudgets() {
             : "Suggestions come from your last four weeks."}
         </p>
       </div>
+
+      {cycleDay !== null && (
+        <section className="card card--compact">
+          <div className="budget-edit__row">
+            <span className="budget-edit__label">
+              <label htmlFor="cycle-day">My month starts on the</label>
+              <span className="eyebrow">For example, the day your salary comes in</span>
+            </span>
+            <select id="cycle-day" className="field__input cycle-select" value={cycleDay} onChange={(e) => void changeCycleDay(Number(e.target.value))}>
+              {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                <option key={d} value={d}>
+                  {ordinal(d)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </section>
+      )}
 
       <section className="card card--roomy">
         <div className="big-number">
