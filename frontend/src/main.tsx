@@ -9,6 +9,7 @@ import { RequireAuth } from "./components/RequireAuth";
 import { Account } from "./screens/Account";
 import { Alerts } from "./screens/Alerts";
 import { AuthCallback } from "./screens/AuthCallback";
+import { Calendar } from "./screens/Calendar";
 import { Body } from "./screens/Body";
 import { EditBudgets } from "./screens/EditBudgets";
 import { History } from "./screens/History";
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
           { path: "/money/history", element: <History /> },
           { path: "/account", element: <Account /> },
           { path: "/alerts", element: <Alerts /> },
+          { path: "/calendar", element: <Calendar /> },
           { path: "/body", element: <Body /> },
           { path: "/manifesto", element: <Manifesto /> },
         ],

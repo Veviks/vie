@@ -13,7 +13,8 @@ from app.services import crypto, users
 
 logger = logging.getLogger(__name__)
 
-GOOGLE_SCOPES = "openid email profile https://www.googleapis.com/auth/calendar.readonly"
+# calendar.events lets Vie add and edit events (milestone 8b); it includes reading them.
+GOOGLE_SCOPES = "openid email profile https://www.googleapis.com/auth/calendar.events"
 
 
 @dataclass

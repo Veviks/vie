@@ -2,10 +2,21 @@ from fastapi import APIRouter, HTTPException, Response, status
 
 from app.db import DbSession
 from app.deps import CurrentUser
+from app.models import Task
 from app.schemas.tasks import TaskCreate, TaskOut, TaskUpdate
 from app.services import tasks
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
+
+
+def _out(t: Task) -> TaskOut:
+    return TaskOut(
+        id=t.id,
+        text=t.text,
+        done_at=t.done_at,
+        due_at=t.due_at,
+        in_calendar=bool(t.calendar_event_id),
+    )
 
 
 def _not_found(exc: tasks.NotFound) -> HTTPException:
@@ -14,20 +25,23 @@ def _not_found(exc: tasks.NotFound) -> HTTPException:
 
 @router.get("", response_model=list[TaskOut])
 def list_tasks(user: CurrentUser, db: DbSession) -> list[TaskOut]:
-    return [TaskOut.model_validate(t) for t in tasks.visible(db, user)]
+    return [_out(t) for t in tasks.visible(db, user)]
 
 
 @router.post("", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
 def add_task(body: TaskCreate, user: CurrentUser, db: DbSession) -> TaskOut:
-    return TaskOut.model_validate(tasks.add(db, user, body.text))
+    return _out(tasks.add(db, user, body.text, body.due_at))
 
 
 @router.patch("/{task_id}", response_model=TaskOut)
 def update_task(task_id: int, body: TaskUpdate, user: CurrentUser, db: DbSession) -> TaskOut:
+    changes: dict = {"text": body.text, "done": body.done}
+    if body.clear_time:
+        changes["due_at"] = None
+    elif body.due_at is not None:
+        changes["due_at"] = body.due_at
     try:
-        return TaskOut.model_validate(
-            tasks.update(db, user, task_id, text=body.text, done=body.done)
-        )
+        return _out(tasks.update(db, user, task_id, **changes))
     except tasks.NotFound as exc:
         raise _not_found(exc) from exc
 

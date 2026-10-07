@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { loginUrl } from "../api";
 import type { CalendarToday } from "../calendar";
 import { time } from "../format";
@@ -8,7 +10,12 @@ export function ScheduleCard({ data, timeZone }: { data: CalendarToday; timeZone
     <section className="card">
       <div className="card__header">
         <h2 className="section-title">Schedule</h2>
-        <span className="eyebrow">Google Calendar</span>
+        <Link to="/calendar" className="alert__link">
+          Open calendar
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </Link>
       </div>
 
       {!data.connected && (

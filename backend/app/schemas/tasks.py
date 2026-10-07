@@ -9,12 +9,15 @@ class TaskOut(BaseModel):
     id: int
     text: str
     done_at: datetime | None
+    due_at: datetime | None
+    in_calendar: bool
 
 
 class TaskCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(max_length=200)
+    due_at: datetime | None = None
 
     @field_validator("text")
     @classmethod
@@ -29,3 +32,5 @@ class TaskUpdate(BaseModel):
 
     text: str | None = Field(default=None, min_length=1, max_length=200)
     done: bool | None = None
+    due_at: datetime | None = None
+    clear_time: bool = False

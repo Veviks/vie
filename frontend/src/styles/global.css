@@ -1575,3 +1575,188 @@ a.avatar {
   min-width: 128px;
   height: var(--touch);
 }
+
+/* Calendar */
+.icon-button--dark {
+  background: var(--text);
+  color: var(--cards);
+}
+
+.week-strip {
+  padding: 10px 8px;
+  gap: 6px;
+  border-radius: var(--radius-card-sm);
+}
+
+.week-strip__nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px;
+}
+
+.week-strip__nav .text-button {
+  min-width: var(--touch);
+  font-size: 20px;
+}
+
+.week-strip__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.week-day {
+  height: 64px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.week-day__name {
+  font-size: 12px;
+  color: var(--subtleText);
+}
+
+.week-day__num {
+  font-size: 17px;
+}
+
+.week-day--today .week-day__num {
+  font-weight: var(--weight-strong);
+}
+
+.week-day--on {
+  background: var(--text);
+  color: var(--cards);
+}
+
+.week-day--on .week-day__name {
+  color: var(--cards);
+}
+
+.week-day__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.week-day__dot--on {
+  background: var(--softTone);
+}
+
+.week-day--on .week-day__dot--on {
+  background: var(--accent);
+}
+
+.schedule__row--allday {
+  background: var(--softTone);
+}
+
+.schedule__row--button {
+  width: 100%;
+  border: none;
+  text-align: left;
+  color: inherit;
+  font-size: 16px;
+}
+
+.schedule__row--button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.agenda-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  min-height: var(--touch);
+}
+
+.agenda-task .todo__circle {
+  width: 20px;
+  height: 20px;
+}
+
+.agenda-task--done .todo__circle {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--cards);
+}
+
+.agenda-task--done .agenda-task__title {
+  text-decoration: line-through;
+  color: var(--subtleText);
+}
+
+.body-text--on-accent {
+  color: var(--textOnAccent);
+}
+
+.field-grid--even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* To do with a time */
+.todo__label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.todo__when {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.todo__clock {
+  width: 48px;
+  height: 48px;
+}
+
+.todo__clock--on {
+  background: var(--accent);
+  color: var(--textOnAccent);
+}
+
+.todo-time {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-row);
+  background: var(--background);
+}
+
+.todo-time .time-input {
+  background: var(--cards);
+}
+
+.todo-time__at {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.filter-chip--soft {
+  background: var(--cards);
+}
+
+.filter-chip--soft.filter-chip--on {
+  background: var(--text);
+  color: var(--cards);
+}

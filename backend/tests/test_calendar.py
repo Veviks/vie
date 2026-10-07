@@ -124,6 +124,7 @@ def test_not_connected(client: TestClient, db: Any, google: FakeGoogle) -> None:
     assert client.get("/api/calendar/today", headers=headers).json() == {
         "connected": False,
         "available": True,
+        "can_edit": False,
         "events": [],
     }
     assert google.token_calls == 0
@@ -151,6 +152,7 @@ def test_google_down_is_not_disconnected(
     assert client.get("/api/calendar/today", headers=headers).json() == {
         "connected": True,
         "available": False,
+        "can_edit": False,
         "events": [],
     }
 
@@ -169,7 +171,8 @@ def test_google_down_is_not_disconnected(
     ],
 )
 def test_workout_detection(title: str, workout: bool) -> None:
-    event = calendar.Event("1", title, datetime.now(UTC), None, False, None)
+    now = datetime.now(UTC)
+    event = calendar.Event("1", title, now, None, False, None, now.date(), now.date())
     assert event.is_workout is workout
 
 
