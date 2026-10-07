@@ -19,3 +19,4 @@ dev-dist/
 .vercel
 .env*
 reports/
+*.tsbuildinfo
