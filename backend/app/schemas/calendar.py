@@ -12,6 +12,8 @@ class EventOut(BaseModel):
     location: str | None
     is_workout: bool
     is_next: bool
+    calendar_id: str
+    color: str | None
 
 
 class CalendarToday(BaseModel):
@@ -30,6 +32,8 @@ class AgendaItemOut(BaseModel):
     all_day: bool
     done: bool
     is_next: bool
+    calendar_id: str | None
+    color: str | None
 
 
 class AgendaDayOut(BaseModel):
@@ -52,3 +56,25 @@ class EventIn(BaseModel):
     start: time | None = None
     end: time | None = None
     all_day: bool = False
+
+
+class CalendarOut(BaseModel):
+    id: str
+    name: str
+    color: str | None
+    primary: bool
+    writable: bool
+    selected: bool
+    receives_new: bool  # new events go here
+
+
+class CalendarChoice(BaseModel):
+    can_list: bool
+    calendars: list[CalendarOut]
+
+
+class CalendarChoiceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    read: list[str] = Field(min_length=1, max_length=30)
+    write: str = Field(max_length=300)

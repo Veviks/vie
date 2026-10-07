@@ -1933,3 +1933,64 @@ a.avatar {
 .is-hidden {
   display: none;
 }
+
+/* Choosing calendars */
+.calendar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.calendar-option {
+  width: 100%;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border: none;
+  border-bottom: 1px solid var(--softTone);
+  background: transparent;
+  text-align: left;
+  font-size: 15px;
+}
+
+.calendar-list li:last-child .calendar-option {
+  border-bottom: none;
+}
+
+.calendar-option__box {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  border: 1.5px solid var(--softTone);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-option__box--on {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--cards);
+}
+
+.calendar-option__name {
+  overflow-wrap: anywhere;
+}
+
+.calendar-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.schedule__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

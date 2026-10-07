@@ -9,7 +9,21 @@ export type CalendarEvent = {
   location: string | null;
   is_workout: boolean;
   is_next: boolean;
+  calendar_id: string;
+  color: string | null;
 };
+
+export type GoogleCalendar = {
+  id: string;
+  name: string;
+  color: string | null;
+  primary: boolean;
+  writable: boolean;
+  selected: boolean;
+  receives_new: boolean;
+};
+
+export type CalendarChoice = { can_list: boolean; calendars: GoogleCalendar[] };
 
 export type CalendarToday = { connected: boolean; available: boolean; can_edit: boolean; events: CalendarEvent[] };
 
@@ -22,6 +36,8 @@ export type AgendaItem = {
   all_day: boolean;
   done: boolean;
   is_next: boolean;
+  calendar_id: string | null;
+  color: string | null;
 };
 
 export type Week = {
@@ -37,7 +53,14 @@ export const calendarApi = {
   today: () => api<CalendarToday>("/api/calendar/today"),
   week: (start?: string) => api<Week>(`/api/calendar/week${start ? `?start=${start}` : ""}`),
   addEvent: (event: EventInput) => api<CalendarEvent>("/api/calendar/events", { method: "POST", body: JSON.stringify(event) }),
-  changeEvent: (id: string, event: EventInput) =>
-    api<CalendarEvent>(`/api/calendar/events/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(event) }),
-  deleteEvent: (id: string) => api<void>(`/api/calendar/events/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  changeEvent: (id: string, calendarId: string, event: EventInput) =>
+    api<CalendarEvent>(`/api/calendar/events/${encodeURIComponent(id)}?calendar_id=${encodeURIComponent(calendarId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(event),
+    }),
+  deleteEvent: (id: string, calendarId: string) =>
+    api<void>(`/api/calendar/events/${encodeURIComponent(id)}?calendar_id=${encodeURIComponent(calendarId)}`, { method: "DELETE" }),
+  calendars: () => api<CalendarChoice>("/api/calendar/calendars"),
+  chooseCalendars: (read: string[], write: string) =>
+    api<CalendarChoice>("/api/calendar/calendars", { method: "PUT", body: JSON.stringify({ read, write }) }),
 };

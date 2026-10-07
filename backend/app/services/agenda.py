@@ -24,6 +24,8 @@ class Item:
     end: datetime | None
     all_day: bool
     done: bool = False
+    calendar_id: str | None = None
+    color: str | None = None
 
 
 @dataclass(frozen=True)
@@ -65,7 +67,7 @@ def week(db: DbSession, user: User, first: date) -> Week:
     for offset in range(7):
         day = first + timedelta(days=offset)
         items = [
-            Item("event", e.id, e.title, e.start, e.end, e.all_day)
+            Item("event", e.id, e.title, e.start, e.end, e.all_day, False, e.calendar_id, e.color)
             for e in calendar.on_day(events, day)
             if e.id not in task_event_ids
         ]

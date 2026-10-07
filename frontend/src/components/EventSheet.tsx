@@ -49,7 +49,7 @@ export function EventSheet({ event, date, timeZone, onClose, onSaved }: Props) {
   const save = (e: FormEvent) => {
     e.preventDefault();
     const body = { title, date: day, all_day: allDay, start: allDay ? null : start, end: allDay ? null : end };
-    void run(() => (event ? calendarApi.changeEvent(event.id, body) : calendarApi.addEvent(body)));
+    void run(() => (event ? calendarApi.changeEvent(event.id, event.calendar_id ?? "primary", body) : calendarApi.addEvent(body)));
   };
 
   return (
@@ -108,7 +108,7 @@ export function EventSheet({ event, date, timeZone, onClose, onSaved }: Props) {
               <button type="button" className="text-button" onClick={() => setConfirmDelete(false)}>
                 Keep it
               </button>
-              <button type="button" className="text-button text-button--danger" disabled={busy} onClick={() => void run(() => calendarApi.deleteEvent(event.id))}>
+              <button type="button" className="text-button text-button--danger" disabled={busy} onClick={() => void run(() => calendarApi.deleteEvent(event.id, event.calendar_id ?? "primary"))}>
                 Delete
               </button>
             </div>

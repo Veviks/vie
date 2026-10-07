@@ -35,7 +35,10 @@ export function ScheduleCard({ data, timeZone }: { data: CalendarToday; timeZone
             <div key={e.id} className={"schedule__row" + (e.is_next ? " schedule__row--next" : "")}>
               <span className="schedule__time">{e.all_day || !e.start ? "All day" : time(e.start, timeZone)}</span>
               <span className="schedule__text">
-                <span>{e.title}</span>
+                <span className="schedule__title">
+                  {e.color && <span className="calendar-dot" style={{ background: e.color }} aria-hidden="true" />}
+                  {e.title}
+                </span>
               </span>
             </div>
           ))}
