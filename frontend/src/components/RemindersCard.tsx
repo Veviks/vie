@@ -130,7 +130,7 @@ export function RemindersCard({ onChange }: { onChange?: () => void }) {
       <div className="switch-list">
         <SwitchRow
           label="Before workouts"
-          hint="Timed from your Google Calendar. Coming soon."
+          hint="About 30 minutes before a workout in your Google Calendar"
           checked={settings.smart_before_workouts}
           onToggle={() => save({ smart_before_workouts: !settings.smart_before_workouts })}
         />

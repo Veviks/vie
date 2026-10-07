@@ -6,8 +6,10 @@ import { Bell } from "../components/Bell";
 import { CategoryBar } from "../components/CategoryBar";
 import { ManifestoCard } from "../components/ManifestoCard";
 import { QuickLog } from "../components/QuickLog";
+import { ScheduleCard } from "../components/ScheduleCard";
 import { TodoCard } from "../components/TodoCard";
 import { shekels } from "../format";
+import { calendarApi } from "../calendar";
 import { moneyApi } from "../money";
 import { useAsync } from "../useAsync";
 
@@ -17,6 +19,8 @@ export function Home() {
   const me = useMe();
   const quickLog = useRef<HTMLInputElement>(null);
   const money = useAsync(() => moneyApi.today(), []);
+  const schedule = useAsync(() => calendarApi.today(), []);
+  const eventCount = schedule.data?.events.filter((e) => !e.all_day).length;
   const firstName = me.name.split(" ")[0] || "there";
 
   return (
@@ -42,6 +46,12 @@ export function Home() {
 
       {money.data && (
         <div className="stat-pills">
+          {schedule.data?.connected && eventCount !== undefined && (
+            <span className="stat-pill">
+              <span className="stat-pill__value">{eventCount}</span>
+              <span className="stat-pill__label">{eventCount === 1 ? "event" : "events"}</span>
+            </span>
+          )}
           <span className="stat-pill">
             <span className="stat-pill__value">{shekels(money.data.today_total)}</span>
             <span className="stat-pill__label">spent</span>
@@ -74,6 +84,8 @@ export function Home() {
       </section>
 
       <TodoCard />
+
+      {schedule.data && <ScheduleCard data={schedule.data} timeZone={me.timezone} />}
     </>
   );
 }
