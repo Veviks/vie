@@ -39,20 +39,29 @@ def visible(db: DbSession, user: User) -> list[Task]:
 def _sync_event(db: DbSession, user: User, task: Task) -> None:
     """Make the task's calendar event match its time. Best effort: the task is saved anyway."""
     try:
+        where = task.calendar_id or calendar.PRIMARY
         if task.due_at is None:
             if task.calendar_event_id:
-                calendar.delete_event(db, user, task.calendar_event_id)
-                task.calendar_event_id = None
+                calendar.delete_event(db, user, task.calendar_event_id, where)
+                task.calendar_event_id = task.calendar_id = None
             return
         local = task.due_at.astimezone(ZoneInfo(user.timezone))
         ends = (local + timedelta(minutes=EVENT_MINUTES)).time()
         if task.calendar_event_id:
             calendar.update_event(
-                db, user, task.calendar_event_id, task.text, local.date(), local.time(), ends
+                db,
+                user,
+                task.calendar_event_id,
+                task.text,
+                local.date(),
+                local.time(),
+                ends,
+                False,
+                where,
             )
         else:
             event = calendar.create_event(db, user, task.text, local.date(), local.time(), ends)
-            task.calendar_event_id = event.id
+            task.calendar_event_id, task.calendar_id = event.id, event.calendar_id
     except (calendar.NotConnected, calendar.NeedsPermission):
         pass  # stays a timed to-do in Vie; the app offers to connect the calendar
     except httpx.HTTPError as exc:

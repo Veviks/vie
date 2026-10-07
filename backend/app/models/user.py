@@ -79,5 +79,10 @@ class UserSettings(Base):
     smart_weekly_insight: Mapped[bool] = mapped_column(Boolean, server_default="true")
     # The day each budget "month" starts (1-28), e.g. 10 for a cycle from the 10th to the 9th.
     budget_cycle_day: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # Which Google calendars Vie reads (empty = just the primary one), and where new events go.
+    calendar_ids: Mapped[list[str]] = mapped_column(
+        ARRAY(String(300)), default=list, server_default="{}"
+    )
+    write_calendar_id: Mapped[str | None] = mapped_column(String(300))
 
     user: Mapped[User] = relationship(back_populates="settings")

@@ -10,6 +10,9 @@ from app.deps import CurrentUser
 from app.schemas.calendar import (
     AgendaDayOut,
     AgendaItemOut,
+    CalendarChoice,
+    CalendarChoiceIn,
+    CalendarOut,
     CalendarToday,
     EventIn,
     EventOut,
@@ -46,6 +49,8 @@ def today(user: CurrentUser, db: DbSession) -> CalendarToday:
                 location=e.location,
                 is_workout=e.is_workout,
                 is_next=upcoming is not None and e.id == upcoming.id,
+                calendar_id=e.calendar_id,
+                color=e.color,
             )
             for e in events
         ],
@@ -85,6 +90,8 @@ def week(user: CurrentUser, db: DbSession, start: date | None = None) -> WeekOut
                         all_day=i.all_day,
                         done=i.done,
                         is_next=i is upcoming,
+                        calendar_id=i.calendar_id,
+                        color=i.color,
                     )
                     for i in d.items
                 ],
@@ -118,6 +125,8 @@ def _event_out(e: calendar.Event) -> EventOut:
         location=e.location,
         is_workout=e.is_workout,
         is_next=False,
+        calendar_id=e.calendar_id,
+        color=e.color,
     )
 
 
@@ -131,16 +140,62 @@ def add_event(body: EventIn, user: CurrentUser, db: DbSession) -> EventOut:
 
 
 @router.patch("/events/{event_id}", response_model=EventOut)
-def change_event(event_id: str, body: EventIn, user: CurrentUser, db: DbSession) -> EventOut:
+def change_event(
+    event_id: str, body: EventIn, user: CurrentUser, db: DbSession, calendar_id: str = "primary"
+) -> EventOut:
     with _google_errors():
         e = calendar.update_event(
-            db, user, event_id, body.title, body.date, body.start, body.end, body.all_day
+            db,
+            user,
+            event_id,
+            body.title,
+            body.date,
+            body.start,
+            body.end,
+            body.all_day,
+            calendar_id,
         )
     return _event_out(e)
 
 
 @router.delete("/events/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_event(event_id: str, user: CurrentUser, db: DbSession) -> Response:
+def remove_event(
+    event_id: str, user: CurrentUser, db: DbSession, calendar_id: str = "primary"
+) -> Response:
     with _google_errors():
-        calendar.delete_event(db, user, event_id)
+        calendar.delete_event(db, user, event_id, calendar_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _choice(user: CurrentUser, db: DbSession) -> CalendarChoice:
+    with _google_errors():
+        calendars = calendar.list_calendars(db, user)
+    read, write = calendar.chosen(db, user)
+    return CalendarChoice(
+        can_list=calendar.can_list(db, user),
+        calendars=[
+            CalendarOut(
+                id=c.id,
+                name=c.name,
+                color=c.color,
+                primary=c.primary,
+                writable=c.writable,
+                selected=any(calendar.same_calendar(c.id, r, calendars) for r in read),
+                receives_new=calendar.same_calendar(c.id, write, calendars),
+            )
+            for c in calendars
+        ],
+    )
+
+
+@router.get("/calendars", response_model=CalendarChoice)
+def calendars(user: CurrentUser, db: DbSession) -> CalendarChoice:
+    """The user's Google calendars, which ones Vie reads, and where new events go."""
+    return _choice(user, db)
+
+
+@router.put("/calendars", response_model=CalendarChoice)
+def choose_calendars(body: CalendarChoiceIn, user: CurrentUser, db: DbSession) -> CalendarChoice:
+    with _google_errors():
+        calendar.choose(db, user, body.read, body.write)
+    return _choice(user, db)

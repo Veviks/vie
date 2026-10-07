@@ -5,6 +5,7 @@ import { useMe } from "../auth";
 import { PageLoader } from "../components/Breath";
 import { calendarApi, type AgendaItem } from "../calendar";
 import { CalendarPermission } from "../components/CalendarPermission";
+import { CalendarsSheet } from "../components/CalendarsSheet";
 import { EventSheet } from "../components/EventSheet";
 import { addDays, isoDateIn, time } from "../format";
 import { tasksApi } from "../tasks";
@@ -23,6 +24,7 @@ export function Calendar() {
   const [weekStart, setWeekStart] = useState(thisSunday);
   const [selected, setSelected] = useState(today);
   const [sheet, setSheet] = useState<{ event: AgendaItem | null } | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const week = useAsync(() => calendarApi.week(weekStart), [weekStart]);
 
   const day = useMemo(() => week.data?.days.find((d) => d.date === selected), [week.data, selected]);
@@ -50,6 +52,12 @@ export function Calendar() {
             <path d="m15 18-6-6 6-6" />
           </svg>
         </Link>
+        <div className="header-actions">
+          {week.data?.connected && (
+            <button type="button" className="button button--chip" onClick={() => setChoosing(true)}>
+              Calendars
+            </button>
+          )}
         {week.data?.can_edit && (
           <button type="button" className="icon-button icon-button--dark" aria-label="Add an event" onClick={() => setSheet({ event: null })}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -57,6 +65,7 @@ export function Calendar() {
             </svg>
           </button>
         )}
+        </div>
       </header>
 
       <div className="greeting">
@@ -144,7 +153,10 @@ export function Calendar() {
               <button key={item.id} type="button" className={cls + " schedule__row--button"} disabled={!week.data?.can_edit} onClick={() => setSheet({ event: item })}>
                 <span className="schedule__time">{when}</span>
                 <span className="schedule__text">
-                  <span>{item.title}</span>
+                  <span className="schedule__title">
+                    {item.color && <span className="calendar-dot" style={{ background: item.color }} aria-hidden="true" />}
+                    {item.title}
+                  </span>
                   {range && <span className="eyebrow">{item.is_next ? `Next · ${range}` : range}</span>}
                 </span>
               </button>
@@ -159,6 +171,16 @@ export function Calendar() {
           <br />
           to your Google Calendar.
         </p>
+      )}
+
+      {choosing && (
+        <CalendarsSheet
+          onClose={() => setChoosing(false)}
+          onSaved={() => {
+            setChoosing(false);
+            week.reload();
+          }}
+        />
       )}
 
       {sheet && (
