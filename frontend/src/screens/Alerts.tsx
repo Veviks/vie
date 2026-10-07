@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 
 import { alertsApi, type Alert, type AlertKind } from "../alerts";
 import { useMe } from "../auth";
+import { PageLoader } from "../components/Breath";
 import { NotificationsCard } from "../components/NotificationsCard";
 import { VieIcon } from "../components/VieIcon";
 import { dayLabel, time } from "../format";
@@ -67,6 +68,7 @@ export function Alerts() {
       </div>
 
       {inbox.error && <p className="body-text">{inbox.error}</p>}
+      {!inbox.data && !inbox.error && <PageLoader />}
       {inbox.data && inbox.data.days.length === 0 && (
         <section className="card">
           <p className="body-text">

@@ -2,13 +2,20 @@ import { Navigate, Outlet, useLocation } from "react-router";
 
 import { useAuth } from "../auth";
 import { Brand } from "./Brand";
+import { Breath } from "./Breath";
 import { onboardingDeferred } from "../screens/Welcome";
 
 export function RequireAuth() {
   const { state, retry } = useAuth();
   const location = useLocation();
 
-  if (state.status === "loading") return <div className="splash" aria-busy="true" />;
+  if (state.status === "loading") {
+    return (
+      <div className="splash">
+        <Breath size={64} />
+      </div>
+    );
+  }
   if (state.status === "offline") {
     return (
       <main className="screen screen--auth">

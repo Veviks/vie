@@ -18,8 +18,49 @@
       href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@100;200;300;400&family=Noto+Serif+Display:wght@100;200;300;400&family=Heebo:wght@100;200;300;400&display=swap"
     />
     <title>Vie</title>
+    <style>
+      /* Paints before the app loads, so there's no white flash. Colors mirror tokens.css. */
+      html, body { margin: 0; background: #f4f1f0; }
+      #intro {
+        position: fixed; inset: 0; z-index: 100;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: #f4f1f0; color: #2c2627;
+        font-family: "Albert Sans", "Heebo", "Avenir Next", "Helvetica Neue", sans-serif; font-weight: 300;
+        transition: opacity 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      #intro.intro--out { opacity: 0; pointer-events: none; }
+      .intro__icon {
+        width: 96px; height: 96px; border-radius: 22px; background: #f8e4e8; color: #3e1525;
+        display: flex; align-items: center; justify-content: center;
+        animation: intro-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      }
+      .intro__name { font-size: 44px; font-weight: 200; letter-spacing: -0.02em; line-height: 1;
+        animation: intro-up 700ms 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      .intro__tag { font-family: "Noto Serif Display", Didot, Georgia, serif; font-weight: 200; font-size: 15px;
+        letter-spacing: 0.08em; text-transform: uppercase; color: #6e6366;
+        animation: intro-up 700ms 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      .breath__ring { transform-origin: 24px 24px; animation: breath 3.2s ease-in-out infinite; }
+      .breath__dot { transform-origin: 34.6px 13.4px; animation: breath-dot 3.2s ease-in-out infinite; }
+      @keyframes intro-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+      @keyframes intro-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes breath { 0%, 100% { transform: scale(0.9); } 50% { transform: scale(1.05); } }
+      @keyframes breath-dot { 0%, 100% { transform: scale(0.8); opacity: 0.6; } 50% { transform: scale(1.15); opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .intro__icon, .intro__name, .intro__tag, .breath__ring, .breath__dot { animation: none; }
+      }
+    </style>
   </head>
   <body>
+    <div id="intro" aria-hidden="true">
+      <div class="intro__icon">
+        <svg width="60" height="60" viewBox="0 0 48 48" fill="none">
+          <circle class="breath__ring" cx="24" cy="24" r="15" stroke="currentColor" stroke-width="1.4" />
+          <circle class="breath__dot" cx="34.6" cy="13.4" r="3.2" fill="currentColor" />
+        </svg>
+      </div>
+      <div class="intro__name">Vie</div>
+      <div class="intro__tag">A whole life, and you on it.</div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

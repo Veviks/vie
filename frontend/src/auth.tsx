@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { api, ApiError, getToken, setToken, type Me } from "./api";
+import { finishIntro } from "./intro";
 
 type AuthState =
   | { status: "loading" }
@@ -35,6 +36,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (getToken()) void loadMe();
   }, [loadMe]);
+
+  // The intro fades once we know whether to show the app, the login screen or "offline".
+  useEffect(() => {
+    if (state.status !== "loading") finishIntro();
+  }, [state.status]);
 
   const acceptToken = useCallback(
     async (token: string) => {

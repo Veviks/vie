@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { useMe } from "../auth";
+import { PageLoader } from "../components/Breath";
 import { BudgetsCard } from "../components/BudgetsCard";
 import { EditExpenseSheet } from "../components/EditExpenseSheet";
 import { ExpenseRow } from "../components/ExpenseRow";
@@ -67,6 +68,7 @@ export function Money() {
       </div>
 
       {pace.error && <p className="body-text">{pace.error}</p>}
+      {!pace.data && !pace.error && <PageLoader />}
       {pace.data && <PaceCard pace={pace.data} period={period} />}
 
       <MoneyPillar />
