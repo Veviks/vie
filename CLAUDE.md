@@ -273,7 +273,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 6. **Money screen:** pace, the daily line, budgets, edit budgets with pushback, the ahead-of-pace job.
 7. **Manifesto and pillars:** free writing, daily pillars, reminders drawn from pillars.
 8. **Google Calendar:** today's schedule, the before-workout trigger.
-8b. **Editable calendar (added Oct 6):** a calendar view in Vie where Eva can add and edit events, written back to Google Calendar. Tasks given a time are added to the calendar automatically. Needs Google's calendar write scope (`calendar.events`), so users approve access once more at sign-in. Design the screens on the canvas first.
+8b. ✅ **Editable calendar (added Oct 6, built Oct 7):** a calendar view in Vie where Eva can add and edit events, written back to Google Calendar. Tasks given a time are added to the calendar automatically. Needs Google's calendar write scope (`calendar.events`), so users approve access once more at sign-in. Design the screens on the canvas first.
 9. **Body:** routine, sessions, meals, the pre-workout tip.
 10. **Onboarding:** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this.
 11. **Insights:** the weekly insight and late-night pattern learning.

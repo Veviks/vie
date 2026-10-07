@@ -59,3 +59,28 @@ export function ordinal(n: number): string {
   const suffix = n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th";
   return `${n}${suffix}`;
 }
+
+/** "2026-10-07" for a Date in the given timezone. */
+export function isoDateIn(d: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(d);
+}
+
+/** Days between two "YYYY-MM-DD" dates. */
+export function addDays(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** "HH:MM" of an ISO time in the given timezone, for time inputs. */
+export function hhmm(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(new Date(iso));
+}
+
+/** A local date + "HH:MM" in a timezone -> ISO string with the right offset. */
+export function zonedIso(isoDate: string, time: string, timeZone: string): string {
+  const guess = new Date(`${isoDate}T${time}:00Z`);
+  const shown = new Date(guess.toLocaleString("en-US", { timeZone }));
+  const asUtc = new Date(guess.toLocaleString("en-US", { timeZone: "UTC" }));
+  return new Date(guess.getTime() - (shown.getTime() - asUtc.getTime())).toISOString();
+}
