@@ -12,6 +12,7 @@ import { AuthCallback } from "./screens/AuthCallback";
 import { Calendar } from "./screens/Calendar";
 import { Body } from "./screens/Body";
 import { EditBudgets } from "./screens/EditBudgets";
+import { EditRoutine } from "./screens/EditRoutine";
 import { History } from "./screens/History";
 import { Expenses } from "./screens/Expenses";
 import { Home } from "./screens/Home";
@@ -42,6 +43,7 @@ const router = createBrowserRouter([
           { path: "/alerts", element: <Alerts /> },
           { path: "/calendar", element: <Calendar /> },
           { path: "/body", element: <Body /> },
+          { path: "/body/routine", element: <EditRoutine /> },
           { path: "/manifesto", element: <Manifesto /> },
         ],
       },

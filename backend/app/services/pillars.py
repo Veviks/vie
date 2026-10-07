@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.db import engine
 from app.models import Manifesto, Pillar, User, UserSettings
-from app.services import agent, calendar, manifesto, money, pace, prompts, tasks
+from app.services import agent, body, calendar, manifesto, money, pace, prompts, tasks
 from app.services.money_format import format_shekels
 
 logger = logging.getLogger(__name__)
@@ -51,7 +51,7 @@ class Draft:
 
 
 def today_facts(db: DbSession, user: User, day: date) -> str:
-    """Context for today, all computed in code. Workouts from the routine join in milestone 9."""
+    """Context for today, all computed in code."""
     lines = [f"Today is {day.strftime('%A, %B')} {day.day}."]
     current = pace.compute(db, user, day)
     if current.spent_today:
@@ -71,6 +71,16 @@ def today_facts(db: DbSession, user: User, day: date) -> str:
             for e in events[:8]
         ]
         lines.append("On their calendar today: " + "; ".join(listed) + ".")
+    plan = body.plan_for(db, user, day)
+    if plan.item is not None and plan.status in ("planned", "done"):
+        when = f" at {plan.item.time.strftime('%-I:%M %p')}" if plan.item.time else ""
+        done = " (already done)" if plan.status == "done" else ""
+        lines.append(f"Workout today: {plan.item.workout_type}{when}{done}.")
+    elif plan.status == "rest" or plan.status == "skipped":
+        lines.append("Rest day: no workout planned.")
+    meals = body.meals_on(db, user, day)
+    if meals:
+        lines.append(f"Meals logged so far today: {len(meals)}.")
     open_tasks = [t for t in tasks.visible(db, user) if t.done_at is None]
     if open_tasks:
         lines.append(f"Things still on their to-do list: {len(open_tasks)}.")

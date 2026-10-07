@@ -1,5 +1,6 @@
 from app.models.ai import AIUsage
 from app.models.auth import OAuthToken, Session
+from app.models.body import Meal, MealType, RoutineItem, SessionStatus, WorkoutSession
 from app.models.manifesto import Manifesto, Pillar
 from app.models.money import Category, CategoryRule, Expense, ExpenseSource
 from app.models.notify import Feedback, Notification, NotificationType, PushSubscription
@@ -7,6 +8,11 @@ from app.models.tasks import Task
 from app.models.user import MoneyHarshness, ReminderTone, User, UserSettings
 
 __all__ = [
+    "Meal",
+    "MealType",
+    "RoutineItem",
+    "SessionStatus",
+    "WorkoutSession",
     "AIUsage",
     "Category",
     "CategoryRule",

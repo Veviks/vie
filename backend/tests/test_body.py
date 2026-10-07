@@ -1,0 +1,275 @@
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.config import get_settings
+from app.models import MealType, Notification, NotificationType, User
+from app.services import agent, body, calendar, pillars, push, workouts
+from tests.conftest import make_user
+from tests.test_calendar import FakeGoogle, connect, timed
+from tests.test_calendar import google as google  # noqa: F401  (fixture)
+
+IL = ZoneInfo("Asia/Jerusalem")
+MONDAY = date(2026, 10, 5)
+
+LOWER = {
+    "weekday": 0,
+    "workout_type": "Lower body",
+    "time": "18:00",
+    "duration_min": 45,
+    "exercises": [
+        {"name": "Squats", "sets": 3, "reps": "12"},
+        {"name": "Glute bridge", "sets": 3, "reps": "15"},
+    ],
+}
+
+
+def add(db: Any, user: User, weekday: int, name: str, at: time | None = time(18)) -> Any:
+    return body.save_item(
+        db,
+        user,
+        weekday=weekday,
+        workout_type=name,
+        at=at,
+        duration_min=45,
+        exercises=[{"name": "Squats", "sets": 3, "reps": "12"}],
+    )
+
+
+def test_routine_crud_and_validation(client: TestClient, db: Any) -> None:
+    make_user(db, "eva@example.com", "Eva")
+    _, headers = make_user(db, "eva2@example.com", "Eva")
+    made = client.post("/api/body/routine", headers=headers, json=LOWER)
+    assert made.status_code == 201
+    item = made.json()
+    assert item["time"] == "18:00:00" and len(item["exercises"]) == 2
+
+    changed = client.put(
+        f"/api/body/routine/{item['id']}",
+        headers=headers,
+        json={**LOWER, "workout_type": "  Legs   and glutes ", "exercises": []},
+    ).json()
+    assert changed["workout_type"] == "Legs and glutes" and changed["exercises"] == []
+
+    bad = [
+        {**LOWER, "weekday": 7},
+        {**LOWER, "duration_min": 2},
+        {**LOWER, "workout_type": "   "},
+        {**LOWER, "exercises": [{"name": "Squats", "sets": 50}]},
+    ]
+    for payload in bad:
+        assert client.post("/api/body/routine", headers=headers, json=payload).status_code == 422
+
+    taken = client.post("/api/body/routine", headers=headers, json={**LOWER, "workout_type": "Run"})
+    assert taken.status_code == 422
+    assert taken.json()["message"].startswith("Legs and glutes is already on Monday.")
+    assert len(client.get("/api/body/routine", headers=headers).json()) == 1
+    assert client.delete(f"/api/body/routine/{item['id']}", headers=headers).status_code == 204
+    assert client.get("/api/body/routine", headers=headers).json() == []
+
+
+def test_week_plan_and_sessions(db: Any) -> None:
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    lower = add(db, user, 0, "Lower body")
+    upper = add(db, user, 2, "Upper body")
+    add(db, user, 4, "Pilates")
+
+    week = body.week(db, user, MONDAY + timedelta(days=3))
+    assert [p.status for p in week] == ["planned", "rest", "planned", "rest", "planned"] + [
+        "rest"
+    ] * 2
+
+    assert body.finish(db, user, MONDAY).status == "done"
+    assert body.skip(db, user, MONDAY + timedelta(days=4)).status == "skipped"
+
+    # Swap Wednesday's upper body for Monday's lower body
+    swapped = body.swap(db, user, MONDAY + timedelta(days=2), lower.id)
+    assert (swapped.status, swapped.item.id, swapped.swapped) == ("planned", lower.id, True)
+    assert body.undo(db, user, MONDAY + timedelta(days=2)).item.id == upper.id
+
+    # Swap to rest, then a rest day can't be finished
+    assert body.swap(db, user, MONDAY + timedelta(days=2), None).status == "skipped"
+    with pytest.raises(body.Invalid):
+        body.finish(db, user, MONDAY + timedelta(days=1))
+
+    week = body.week(db, user, MONDAY)
+    assert [p.status for p in week][:5] == ["done", "rest", "skipped", "rest", "skipped"]
+
+
+def test_today_endpoint(client: TestClient, db: Any) -> None:
+    user, headers = make_user(db, "eva@example.com", "Eva")
+    today = datetime.now(IL).date()
+    add(db, user, today.weekday(), "Lower body", at=None)
+    data = client.get("/api/body/today", headers=headers).json()
+    assert data["today"]["status"] == "planned"
+    assert data["today"]["workout"]["workout_type"] == "Lower body"
+    assert (data["planned_this_week"], data["done_this_week"], data["session_number"]) == (1, 0, 1)
+    assert data["tip"] is None  # no time, so no "before your workout" tip
+
+    client.post("/api/body/sessions/finish", headers=headers)
+    assert client.get("/api/body/today", headers=headers).json()["done_this_week"] == 1
+    assert client.post("/api/body/sessions/undo", headers=headers).json()["status"] == "planned"
+
+
+def test_meals(client: TestClient, db: Any) -> None:
+    _, headers = make_user(db, "eva@example.com", "Eva")
+    breakfast = datetime(2026, 10, 7, 8, 30, tzinfo=IL).isoformat()
+    late = datetime(2026, 10, 7, 23, 0, tzinfo=IL).isoformat()
+    m = client.post(
+        "/api/body/meals",
+        headers=headers,
+        json={"description": "yogurt, granola", "eaten_at": breakfast, "feeling": "Energized"},
+    ).json()
+    assert (m["meal_type"], m["feeling"]) == ("breakfast", "energized")
+    snack = client.post(
+        "/api/body/meals", headers=headers, json={"description": "toast", "eaten_at": late}
+    ).json()
+    assert snack["meal_type"] == "snack"
+
+    bad = client.post(
+        "/api/body/meals", headers=headers, json={"description": "pasta", "feeling": "guilty"}
+    )
+    assert bad.status_code == 422
+
+    changed = client.patch(
+        f"/api/body/meals/{m['id']}",
+        headers=headers,
+        json={"meal_type": "lunch", "clear_feeling": True},
+    ).json()
+    assert (changed["meal_type"], changed["feeling"]) == ("lunch", None)
+    assert client.delete(f"/api/body/meals/{m['id']}", headers=headers).status_code == 204
+
+
+def test_meal_type_by_time() -> None:
+    assert body._infer_type(datetime(2026, 10, 7, 7, tzinfo=IL)) == MealType.breakfast
+    assert body._infer_type(datetime(2026, 10, 7, 13, tzinfo=IL)) == MealType.lunch
+    assert body._infer_type(datetime(2026, 10, 7, 19, tzinfo=IL)) == MealType.dinner
+    assert body._infer_type(datetime(2026, 10, 7, 23, tzinfo=IL)) == MealType.snack
+    lunch_done = {MealType.lunch}
+    assert body._infer_type(datetime(2026, 10, 7, 15, tzinfo=IL), lunch_done) == MealType.snack
+
+
+def _calls(monkeypatch: pytest.MonkeyPatch, reply: str = "Eat a banana at 4:30.") -> list[str]:
+    seen: list[str] = []
+
+    def fake_send(
+        model: str, system: str, content: str, max_tokens: int, schema: Any
+    ) -> agent.Reply:
+        seen.append(content)
+        return agent.Reply(reply, "end_turn", 100, 20)
+
+    monkeypatch.setattr(agent, "_send", fake_send)
+    monkeypatch.setattr(get_settings(), "anthropic_api_key", "test")
+    return seen
+
+
+def test_tip_is_cached_until_meals_change(db: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    add(db, user, MONDAY.weekday(), "Lower body")
+    seen = _calls(monkeypatch)
+    morning = datetime(2026, 10, 5, 9, tzinfo=IL).astimezone(UTC)
+
+    assert body.tip(db, user, MONDAY, morning) == "Eat a banana at 4:30."
+    assert body.tip(db, user, MONDAY, morning) == "Eat a banana at 4:30."
+    assert len(seen) == 1
+    assert "Lower body at 6:00 PM, 45 minutes" in seen[0]
+    assert "calor" not in seen[0].lower()
+
+    body.add_meal(db, user, "pasta", eaten_at=datetime(2026, 10, 5, 13, tzinfo=IL), feeling="heavy")
+    body.tip(db, user, MONDAY, morning)
+    assert len(seen) == 2
+    assert "Lunch at 1:00 PM, felt heavy." in seen[1]
+    assert "pasta" not in seen[1]  # only times and feelings go to Claude
+
+    # After it starts, no tip
+    assert body.tip(db, user, MONDAY, datetime(2026, 10, 5, 18, 5, tzinfo=IL)) is None
+
+
+def test_tip_without_claude_is_a_template(db: Any) -> None:
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    add(db, user, MONDAY.weekday(), "Lower body")
+    body.add_meal(db, user, "salad", eaten_at=datetime(2026, 10, 5, 12, tzinfo=IL))
+    text = body.tip(db, user, MONDAY, datetime(2026, 10, 5, 13, tzinfo=IL))
+    assert text == "Your last meal was at 12:00 PM. A small snack around 4:30 PM will help."
+
+
+@pytest.fixture
+def pushes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    sent: list[str] = []
+    monkeypatch.setattr(push, "_send_one", lambda sub, payload: sent.append(payload))
+    monkeypatch.setattr(get_settings(), "vapid_public_key", "pub")
+    monkeypatch.setattr(get_settings(), "vapid_private_key", "priv")
+    return sent
+
+
+def test_routine_workout_reminder(db: Any, pushes: list[str]) -> None:
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    push.subscribe(db, user, "https://push.test/eva", "k", "a", None)
+    add(db, user, MONDAY.weekday(), "Lower body")
+    start = datetime(2026, 10, 5, 18, tzinfo=IL)
+    assert workouts.run(db, (start - timedelta(minutes=45)).astimezone(UTC)) == 0
+    assert workouts.run(db, (start - timedelta(minutes=30)).astimezone(UTC)) == 1
+    assert workouts.run(db, (start - timedelta(minutes=27)).astimezone(UTC)) == 0
+    n = db.scalar(select(Notification).where(Notification.type == NotificationType.before_workout))
+    assert n.title == "Before your lower body"
+    assert n.deep_link == "/body"
+    assert len(pushes) == 1
+
+    # Skipped workouts don't get a reminder
+    next_monday = MONDAY + timedelta(days=7)
+    body.skip(db, user, next_monday)
+    later = datetime(2026, 10, 12, 17, 30, tzinfo=IL).astimezone(UTC)
+    assert workouts.run(db, later) == 0
+
+
+def test_calendar_and_routine_send_once(
+    db: Any,
+    google: FakeGoogle,  # noqa: F811
+    pushes: list[str],
+) -> None:
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    connect(db, user)
+    start = datetime.now(IL).replace(second=0, microsecond=0) + timedelta(hours=2)
+    add(db, user, start.weekday(), "Lower body", at=(start + timedelta(minutes=15)).time())
+    google.items = [timed("w1", "Gym", start)]
+    assert workouts.run(db, (start - timedelta(minutes=30)).astimezone(UTC)) == 1
+    assert workouts.run(db, (start - timedelta(minutes=15)).astimezone(UTC)) == 0
+    titles = list(db.scalars(select(Notification.title)))
+    assert titles == ["Before your gym"]
+
+
+def test_pillars_see_todays_workout(db: Any) -> None:
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    add(db, user, MONDAY.weekday(), "Lower body")
+    assert "Workout today: Lower body at 6:00 PM." in pillars.today_facts(db, user, MONDAY)
+    body.finish(db, user, MONDAY)
+    assert "(already done)" in pillars.today_facts(db, user, MONDAY)
+    assert "Rest day" in pillars.today_facts(db, user, MONDAY + timedelta(days=1))
+
+
+def test_users_never_touch_each_others_body(client: TestClient, db: Any) -> None:
+    calendar.clear_cache()
+    _, eva = make_user(db, "eva@example.com", "Eva")
+    _, noa = make_user(db, "noa@example.com", "Noa")
+    item = client.post("/api/body/routine", headers=noa, json=LOWER).json()
+    meal = client.post("/api/body/meals", headers=noa, json={"description": "shakshuka"}).json()
+
+    assert client.get("/api/body/routine", headers=eva).json() == []
+    assert client.get("/api/body/today", headers=eva).json()["meals"] == []
+    assert client.put(f"/api/body/routine/{item['id']}", headers=eva, json=LOWER).status_code == 404
+    assert client.delete(f"/api/body/routine/{item['id']}", headers=eva).status_code == 404
+    swap = client.post("/api/body/sessions/swap", headers=eva, json={"routine_item_id": item["id"]})
+    assert swap.status_code == 404
+    assert (
+        client.patch(
+            f"/api/body/meals/{meal['id']}", headers=eva, json={"description": "x"}
+        ).status_code
+        == 404
+    )
+    assert client.delete(f"/api/body/meals/{meal['id']}", headers=eva).status_code == 404
+    assert len(client.get("/api/body/routine", headers=noa).json()) == 1
+    assert len(client.get("/api/body/today", headers=noa).json()["meals"]) == 1

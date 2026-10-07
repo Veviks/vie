@@ -104,3 +104,14 @@ REMINDER_TONES = {
     "balanced": "balanced. Warm and clear.",
     "tough_love": "tough love. Direct and firm, never harsh about the person.",
 }
+
+TIP = (
+    """\
+You write the short "Before your workout" tip in Vie. Using only the facts given (today's \
+workout, meals so far with how they felt, and what's on the calendar), give one or two practical \
+sentences about timing and energy: when to eat or snack, when to leave, water, rest. Use their \
+times. No greeting, no emoji, no quotation marks.
+
+"""
+    + TONE_RULES
+)

@@ -1,0 +1,392 @@
+"""Routine, workout sessions, meals and the pre-workout tip. Every query is scoped to the user.
+
+Weeks run Monday to Sunday here, as in the Body design. No calories or weight, ever.
+"""
+
+import hashlib
+import logging
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Any, Literal
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session as DbSession
+
+from app.models import Meal, MealType, RoutineItem, SessionStatus, User, WorkoutSession
+from app.services import agent, calendar, money, prompts
+
+logger = logging.getLogger(__name__)
+
+FEELINGS = ("energized", "steady", "heavy", "tired", "hungry")
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+class NotFound(Exception):
+    pass
+
+
+class Invalid(ValueError):
+    pass
+
+
+# Routine
+
+
+def routine(db: DbSession, user: User) -> list[RoutineItem]:
+    return list(
+        db.scalars(
+            select(RoutineItem)
+            .where(RoutineItem.user_id == user.id)
+            .order_by(RoutineItem.weekday, RoutineItem.time.nulls_last(), RoutineItem.id)
+        )
+    )
+
+
+def _clean_exercises(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if len(raw) > 20:
+        raise Invalid("Keep it to 20 exercises or fewer.")
+    cleaned = []
+    for ex in raw:
+        name = " ".join(str(ex.get("name", "")).split())[:60]
+        if not name:
+            continue
+        try:
+            sets = int(ex.get("sets") or 1)
+        except (TypeError, ValueError) as exc:
+            raise Invalid(f"Sets for {name} should be a number.") from exc
+        if not 1 <= sets <= 20:
+            raise Invalid(f"Sets for {name} should be between 1 and 20.")
+        reps = " ".join(str(ex.get("reps") or "").split())[:20]
+        cleaned.append({"name": name, "sets": sets, "reps": reps})
+    return cleaned
+
+
+def _validate(weekday: int, workout_type: str, duration_min: int) -> str:
+    name = " ".join(workout_type.split())[:80]
+    if not name:
+        raise Invalid("Give the workout a name, like Lower body or Pilates.")
+    if not 0 <= weekday <= 6:
+        raise Invalid("Pick a day of the week.")
+    if not 5 <= duration_min <= 300:
+        raise Invalid("Length should be between 5 and 300 minutes.")
+    return name
+
+
+def get_item(db: DbSession, user: User, item_id: int) -> RoutineItem:
+    item = db.scalar(
+        select(RoutineItem).where(RoutineItem.id == item_id, RoutineItem.user_id == user.id)
+    )
+    if item is None:
+        raise NotFound("That workout isn't in your routine.")
+    return item
+
+
+def save_item(
+    db: DbSession,
+    user: User,
+    *,
+    weekday: int,
+    workout_type: str,
+    at: time | None,
+    duration_min: int,
+    exercises: list[dict[str, Any]],
+    item_id: int | None = None,
+) -> RoutineItem:
+    name = _validate(weekday, workout_type, duration_min)
+    item = get_item(db, user, item_id) if item_id else RoutineItem(user_id=user.id)
+    taken = next((i for i in routine(db, user) if i.weekday == weekday and i.id != item.id), None)
+    if taken:
+        day = WEEKDAYS[weekday]
+        raise Invalid(
+            f"{taken.workout_type} is already on {day}. Pick another day, or edit that one."
+        )
+    item.weekday, item.workout_type, item.time = weekday, name, at
+    item.duration_min, item.exercises = duration_min, _clean_exercises(exercises)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+def delete_item(db: DbSession, user: User, item_id: int) -> None:
+    db.delete(get_item(db, user, item_id))
+    db.commit()
+
+
+# Sessions
+
+
+def _session(db: DbSession, user: User, day: date) -> WorkoutSession | None:
+    return db.scalar(
+        select(WorkoutSession).where(WorkoutSession.user_id == user.id, WorkoutSession.date == day)
+    )
+
+
+def _routine_for(items: list[RoutineItem], day: date) -> RoutineItem | None:
+    return next((i for i in items if i.weekday == day.weekday()), None)
+
+
+@dataclass(frozen=True)
+class Plan:
+    day: date
+    item: RoutineItem | None  # what's planned (after any swap); None = rest
+    status: Literal["planned", "done", "skipped", "rest"]
+    swapped: bool
+
+
+def plan_for(db: DbSession, user: User, day: date, items: list[RoutineItem] | None = None) -> Plan:
+    items = routine(db, user) if items is None else items
+    session = _session(db, user, day)
+    if session is None:
+        item = _routine_for(items, day)
+        return Plan(day, item, "planned" if item else "rest", False)
+    item = next((i for i in items if i.id == session.routine_item_id), None)
+    status = session.status.value if session.status != SessionStatus.swapped else "planned"
+    if item is None and status == "planned":
+        status = "rest"
+    return Plan(day, item, status, session.swapped_from_id is not None)  # type: ignore[arg-type]
+
+
+def week(db: DbSession, user: User, day: date) -> list[Plan]:
+    monday = day - timedelta(days=day.weekday())
+    items = routine(db, user)
+    return [plan_for(db, user, monday + timedelta(days=i), items) for i in range(7)]
+
+
+def _ensure_session(db: DbSession, user: User, day: date) -> WorkoutSession:
+    session = _session(db, user, day)
+    if session is None:
+        item = _routine_for(routine(db, user), day)
+        session = WorkoutSession(
+            user_id=user.id,
+            date=day,
+            routine_item_id=item.id if item else None,
+            status=SessionStatus.planned,
+        )
+        db.add(session)
+        db.flush()
+    return session
+
+
+def finish(db: DbSession, user: User, day: date) -> Plan:
+    session = _ensure_session(db, user, day)
+    if session.routine_item_id is None:
+        raise Invalid("There's no workout planned that day.")
+    session.status = SessionStatus.done
+    session.finished_at = datetime.now(UTC)
+    db.commit()
+    logger.info("User %s finished a workout", user.id)
+    return plan_for(db, user, day)
+
+
+def skip(db: DbSession, user: User, day: date) -> Plan:
+    session = _ensure_session(db, user, day)
+    session.status = SessionStatus.skipped
+    db.commit()
+    return plan_for(db, user, day)
+
+
+def swap(db: DbSession, user: User, day: date, item_id: int | None) -> Plan:
+    """Do another workout from the routine today, or (item_id None) rest instead."""
+    session = _ensure_session(db, user, day)
+    original = _routine_for(routine(db, user), day)
+    if item_id is None:
+        session.status = SessionStatus.skipped
+    else:
+        item = get_item(db, user, item_id)
+        session.routine_item_id = item.id
+        session.status = SessionStatus.swapped
+        session.swapped_from_id = original.id if original else None
+    session.tip = session.tip_key = None
+    db.commit()
+    return plan_for(db, user, day)
+
+
+def undo(db: DbSession, user: User, day: date) -> Plan:
+    """Back to the routine's plan for that day."""
+    session = _session(db, user, day)
+    if session is not None:
+        db.delete(session)
+        db.commit()
+    return plan_for(db, user, day)
+
+
+def starts_at(user: User, plan: Plan) -> datetime | None:
+    if plan.item is None or plan.item.time is None:
+        return None
+    return datetime.combine(plan.day, plan.item.time, ZoneInfo(user.timezone))
+
+
+# Meals
+
+
+def _infer_type(
+    local: datetime, logged: set[MealType] | frozenset[MealType] = frozenset()
+) -> MealType:
+    """By the clock; a second meal in the same slot is a snack."""
+    if local.hour < 11:
+        guess = MealType.breakfast
+    elif local.hour < 16:
+        guess = MealType.lunch
+    elif local.hour < 22:
+        guess = MealType.dinner
+    else:
+        guess = MealType.snack
+    return MealType.snack if guess in logged else guess
+
+
+def meals_on(db: DbSession, user: User, day: date) -> list[Meal]:
+    window = money.day_window(user, day)
+    return list(
+        db.scalars(
+            select(Meal)
+            .where(
+                Meal.user_id == user.id, Meal.eaten_at >= window.start, Meal.eaten_at < window.end
+            )
+            .order_by(Meal.eaten_at)
+        )
+    )
+
+
+def _types_on(db: DbSession, user: User, day: date) -> set[MealType]:
+    return {m.meal_type for m in meals_on(db, user, day)}
+
+
+def get_meal(db: DbSession, user: User, meal_id: int) -> Meal:
+    meal = db.scalar(select(Meal).where(Meal.id == meal_id, Meal.user_id == user.id))
+    if meal is None:
+        raise NotFound("That meal doesn't exist.")
+    return meal
+
+
+def _feeling(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = value.strip().lower()
+    if value not in FEELINGS:
+        raise Invalid("Pick how it felt: energized, steady, heavy, tired or hungry.")
+    return value
+
+
+def add_meal(
+    db: DbSession,
+    user: User,
+    description: str,
+    *,
+    meal_type: MealType | None = None,
+    eaten_at: datetime | None = None,
+    feeling: str | None = None,
+) -> Meal:
+    text = " ".join(description.split())[:300]
+    if not text:
+        raise Invalid("Write what you ate.")
+    eaten_at = eaten_at or datetime.now(UTC)
+    local = eaten_at.astimezone(ZoneInfo(user.timezone))
+    meal = Meal(
+        user_id=user.id,
+        description=text,
+        meal_type=meal_type or _infer_type(local, _types_on(db, user, local.date())),
+        eaten_at=eaten_at,
+        feeling=_feeling(feeling),
+    )
+    db.add(meal)
+    db.commit()
+    db.refresh(meal)
+    logger.info("User %s logged a meal", user.id)  # never the description
+    return meal
+
+
+def update_meal(
+    db: DbSession,
+    user: User,
+    meal_id: int,
+    *,
+    description: str | None = None,
+    meal_type: MealType | None = None,
+    feeling: str | None = None,
+    clear_feeling: bool = False,
+) -> Meal:
+    meal = get_meal(db, user, meal_id)
+    if description is not None:
+        text = " ".join(description.split())[:300]
+        if not text:
+            raise Invalid("Write what you ate.")
+        meal.description = text
+    if meal_type is not None:
+        meal.meal_type = meal_type
+    if clear_feeling:
+        meal.feeling = None
+    elif feeling is not None:
+        meal.feeling = _feeling(feeling)
+    db.commit()
+    db.refresh(meal)
+    return meal
+
+
+def delete_meal(db: DbSession, user: User, meal_id: int) -> None:
+    db.delete(get_meal(db, user, meal_id))
+    db.commit()
+
+
+# The "Before your workout" tip
+
+
+def _fmt(dt: datetime) -> str:
+    return dt.strftime("%-I:%M %p")
+
+
+def tip_facts(db: DbSession, user: User, plan: Plan, starts: datetime) -> str:
+    tz = ZoneInfo(user.timezone)
+    assert plan.item is not None
+    lines = [
+        f"Workout: {plan.item.workout_type} at {_fmt(starts)}, {plan.item.duration_min} minutes."
+    ]
+    meals = meals_on(db, user, plan.day)
+    if meals:
+        for m in meals:
+            feel = f", felt {m.feeling}" if m.feeling else ""
+            lines.append(f"{m.meal_type.value.title()} at {_fmt(m.eaten_at.astimezone(tz))}{feel}.")
+    else:
+        lines.append("No meals logged yet today.")
+    events = calendar.safe_events_on(db, user, plan.day) or []
+    before = [e for e in events if e.start and e.start < starts and not e.is_workout]
+    if before:
+        listed = "; ".join(f"{_fmt(e.start)} {e.title}" for e in before[-3:] if e.start)
+        lines.append(f"Earlier on the calendar: {listed}.")
+    return "\n".join(lines)
+
+
+def _template(db: DbSession, user: User, plan: Plan, starts: datetime) -> str:
+    meals = meals_on(db, user, plan.day)
+    if not meals:
+        return f"Eat something light a couple of hours before {_fmt(starts)}, and bring water."
+    last = meals[-1].eaten_at.astimezone(ZoneInfo(user.timezone))
+    gap = starts - last
+    if gap > timedelta(hours=3):
+        snack = starts - timedelta(minutes=90)
+        return f"Your last meal was at {_fmt(last)}. A small snack around {_fmt(snack)} will help."
+    return f"You ate at {_fmt(last)}, so you're fueled for {_fmt(starts)}. Bring water."
+
+
+def tip(
+    db: DbSession, user: User, day: date | None = None, now: datetime | None = None
+) -> str | None:
+    """Only before today's workout starts. Remade when meals or the calendar change."""
+    now = now or datetime.now(UTC)
+    day = day or money.local_today(user, now)
+    plan = plan_for(db, user, day)
+    starts = starts_at(user, plan)
+    if plan.status != "planned" or starts is None or starts <= now:
+        return None
+    facts = tip_facts(db, user, plan, starts)
+    key = hashlib.sha256(facts.encode()).hexdigest()
+    session = _ensure_session(db, user, day)
+    if session.tip and session.tip_key == key:
+        db.commit()
+        return session.tip
+    text = agent.ask(db, user, "tip", system=prompts.TIP, content=facts, max_tokens=1500)
+    session.tip = text or _template(db, user, plan, starts)
+    session.tip_key = key
+    db.commit()
+    return session.tip
