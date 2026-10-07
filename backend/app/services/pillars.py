@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.db import engine
 from app.models import Manifesto, Pillar, User, UserSettings
-from app.services import agent, manifesto, money, pace, prompts, tasks
+from app.services import agent, calendar, manifesto, money, pace, prompts, tasks
 from app.services.money_format import format_shekels
 
 logger = logging.getLogger(__name__)
@@ -51,7 +51,7 @@ class Draft:
 
 
 def today_facts(db: DbSession, user: User, day: date) -> str:
-    """Context for today, all computed in code. Calendar and workouts join in later milestones."""
+    """Context for today, all computed in code. Workouts from the routine join in milestone 9."""
     lines = [f"Today is {day.strftime('%A, %B')} {day.day}."]
     current = pace.compute(db, user, day)
     if current.spent_today:
@@ -64,6 +64,13 @@ def today_facts(db: DbSession, user: User, day: date) -> str:
         if ahead:
             names = ", ".join(c.name for c in ahead)
             lines.append(f"Ahead of pace this month: {names}.")
+    events = calendar.safe_events_on(db, user, day)
+    if events:
+        listed = [
+            f"{e.start.strftime('%-I:%M %p')} {e.title}" if e.start else f"all day: {e.title}"
+            for e in events[:8]
+        ]
+        lines.append("On their calendar today: " + "; ".join(listed) + ".")
     open_tasks = [t for t in tasks.visible(db, user) if t.done_at is None]
     if open_tasks:
         lines.append(f"Things still on their to-do list: {len(open_tasks)}.")

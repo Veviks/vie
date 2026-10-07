@@ -5,7 +5,7 @@ import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.db import SessionLocal
-from app.services import ahead, pillars, reminders
+from app.services import ahead, pillars, reminders, workouts
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +34,14 @@ def run_morning_pillars() -> None:
         logger.exception("Morning pillars job failed")
 
 
+def run_before_workouts() -> None:
+    try:
+        with SessionLocal() as db:
+            workouts.run(db)
+    except Exception:
+        logger.exception("Before-workout job failed")
+
+
 def start() -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone="UTC")
     # Every minute, a few seconds in. Duplicates are impossible: each reminder has a dedupe key.
@@ -47,6 +55,16 @@ def start() -> BackgroundScheduler:
     # Hourly; each user's pillars are made during their local 6 AM hour, before reminders.
     scheduler.add_job(
         run_morning_pillars, "cron", minute=1, id="morning_pillars", max_instances=1, coalesce=True
+    )
+    # Every 5 minutes: reminders about 30 minutes before a calendar workout.
+    scheduler.add_job(
+        run_before_workouts,
+        "cron",
+        minute="*/5",
+        second=20,
+        id="before_workouts",
+        max_instances=1,
+        coalesce=True,
     )
     scheduler.start()
     logger.info("Scheduler started")
