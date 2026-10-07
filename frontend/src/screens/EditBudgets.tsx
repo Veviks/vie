@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { ApiError } from "../api";
+import { PageLoader } from "../components/Breath";
 import { alertsApi } from "../alerts";
 import { amountInput, ordinal, shekels } from "../format";
 import { moneyApi, type Budgets } from "../money";
@@ -48,7 +49,7 @@ export function EditBudgets() {
     }
   };
 
-  if (!data) return error ? <p className="body-text">{error}</p> : null;
+  if (!data) return error ? <p className="body-text">{error}</p> : <PageLoader />;
 
   const amounts = data.rows.map((r) => ({ row: r, amount: toAgorot(values[r.id] ?? "") }));
   const total = amounts.reduce((sum, a) => sum + a.amount, 0);

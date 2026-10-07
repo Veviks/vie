@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { useMe } from "../auth";
+import { PageLoader } from "../components/Breath";
 import { EditExpenseSheet } from "../components/EditExpenseSheet";
 import { ExpenseRow } from "../components/ExpenseRow";
 import { cycleLabel, dayLabel, monthName, shekels } from "../format";
@@ -98,6 +99,7 @@ export function Expenses() {
       </div>
 
       {month.error && <p className="body-text">{month.error}</p>}
+      {!month.data && !month.error && <PageLoader />}
       {month.data && month.data.days.length === 0 && (
         <section className="card">
           <p className="body-text">{filtered ? "Nothing matches that this month." : "No expenses yet this month. Log one from Home or Money."}</p>

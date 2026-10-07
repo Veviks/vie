@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { useMe } from "../auth";
+import { PageLoader } from "../components/Breath";
 import { calendarApi, type AgendaItem } from "../calendar";
 import { CalendarPermission } from "../components/CalendarPermission";
 import { EventSheet } from "../components/EventSheet";
@@ -109,9 +110,10 @@ export function Calendar() {
       </div>
 
       {week.error && <p className="body-text">{week.error}</p>}
+      {!week.data && !week.error && <PageLoader />}
       {week.data && !week.data.available && <p className="body-text">Can't reach Google Calendar right now.</p>}
 
-      <section className="card">
+      <section className={"card" + (week.data ? "" : " is-hidden")}>
         {day && day.items.length === 0 && <p className="body-text">Nothing planned. {week.data?.can_edit ? "Tap + to add something." : ""}</p>}
         <div className="schedule">
           {day?.items.map((item) => {

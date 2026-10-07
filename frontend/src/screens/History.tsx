@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { PageLoader } from "../components/Breath";
 
 import { change, cycleLabel, shekels } from "../format";
 import { moneyApi } from "../money";
@@ -34,6 +35,7 @@ export function History() {
       </div>
 
       {history.error && <p className="body-text">{history.error}</p>}
+      {!history.data && !history.error && <PageLoader />}
       {history.data && history.data.months.length === 0 && (
         <section className="card">
           <p className="body-text">Nothing to compare yet. Once you've logged expenses for a whole month, it shows up here.</p>

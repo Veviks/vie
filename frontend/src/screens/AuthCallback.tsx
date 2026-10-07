@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 
 import { useAuth } from "../auth";
+import { Breath } from "../components/Breath";
 
 /** Google sends the browser here with the session token in the URL fragment. */
 export function AuthCallback() {
@@ -19,5 +20,9 @@ export function AuthCallback() {
   }, [token, acceptToken, navigate]);
 
   if (!token) return <Navigate to="/login" replace />;
-  return <div className="splash" aria-busy="true" />;
+  return (
+    <div className="splash">
+      <Breath size={64} label="Signing you in" />
+    </div>
+  );
 }

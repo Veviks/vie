@@ -159,6 +159,10 @@ textarea::placeholder {
   height: 48px;
   min-width: 48px;
   padding: 0 14px;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    padding var(--dur) var(--ease);
   border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
@@ -389,6 +393,9 @@ textarea::placeholder {
 .splash {
   min-height: 100dvh;
   background: var(--background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Shared bits */
@@ -1759,4 +1766,171 @@ a.avatar {
 .filter-chip--soft.filter-chip--on {
   background: var(--text);
   color: var(--cards);
+}
+
+
+/* Motion. Everything here is off with Reduce Motion (bottom of this section). */
+
+/* The loader: the Vie icon, breathing. */
+.breath {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--textOnAccent);
+  animation: fade-in var(--dur-slow) var(--ease) both;
+}
+
+.breath__ring {
+  transform-origin: 24px 24px;
+  animation: breath var(--breath) ease-in-out infinite;
+}
+
+.breath__dot {
+  transform-origin: 34.6px 13.4px;
+  animation: breath-dot var(--breath) ease-in-out infinite;
+}
+
+.page-loader {
+  min-height: 40vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Each screen fades in with a slight rise; its first sections follow just after. */
+.page {
+  animation: page-in var(--dur) var(--ease) both;
+}
+
+.page > * {
+  animation: rise var(--dur) var(--ease) both;
+}
+
+.page > :nth-child(2) { animation-delay: 30ms; }
+.page > :nth-child(3) { animation-delay: 60ms; }
+.page > :nth-child(4) { animation-delay: 90ms; }
+.page > :nth-child(5) { animation-delay: 120ms; }
+.page > :nth-child(n + 6) { animation-delay: 150ms; }
+
+/* Cards that arrive later (when their data loads) fade in instead of popping. */
+.card,
+.pillar,
+.alert,
+.confirmation,
+.notice,
+.todo-time,
+.pushback,
+.confirm-box {
+  animation: rise var(--dur) var(--ease) both;
+}
+
+/* The nav pill glides open and closed. */
+.bottom-nav__label {
+  display: inline-block;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    max-width var(--dur) var(--ease),
+    opacity var(--dur-fast) var(--ease);
+}
+
+.bottom-nav__tab--active .bottom-nav__label {
+  max-width: 120px;
+  opacity: 1;
+}
+
+.bottom-nav__tab:not(.bottom-nav__tab--active) {
+  gap: 0;
+}
+
+/* Bottom sheets slide up over a fading backdrop. */
+.sheet[open] {
+  animation: sheet-up var(--dur) var(--ease) both;
+}
+
+.sheet[open]::backdrop {
+  animation: fade-in var(--dur) var(--ease) both;
+}
+
+/* A small press response on anything tappable. */
+.button,
+.icon-button,
+.filter-chip,
+.time-chip,
+.category-option,
+.segmented__option,
+.week-day,
+.todo__check,
+.expense-row,
+.schedule__row--button {
+  transition:
+    transform var(--dur-fast) var(--ease),
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.button:active,
+.icon-button:active,
+.filter-chip:active,
+.time-chip:active,
+.category-option:active,
+.week-day:active,
+.schedule__row--button:active {
+  transform: scale(0.97);
+}
+
+.switch__knob {
+  transition: transform var(--dur) var(--ease);
+}
+
+.progress__fill {
+  transition: width var(--dur-slow) var(--ease);
+}
+
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes breath {
+  0%, 100% { transform: scale(0.9); }
+  50% { transform: scale(1.05); }
+}
+
+@keyframes breath-dot {
+  0%, 100% { transform: scale(0.8); opacity: 0.6; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.is-hidden {
+  display: none;
 }

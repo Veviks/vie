@@ -29,10 +29,10 @@ export function BottomNav() {
     <nav aria-label="Main" className="bottom-nav">
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={tab.to === "/"} aria-label={tab.label} className={({ isActive }) => "bottom-nav__tab" + (isActive ? " bottom-nav__tab--active" : "")}>
-          {({ isActive }) => (
+          {() => (
             <>
               {tab.icon}
-              {isActive && <span>{tab.label}</span>}
+              <span className="bottom-nav__label">{tab.label}</span>
             </>
           )}
         </NavLink>

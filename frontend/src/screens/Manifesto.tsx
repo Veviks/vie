@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { alertsApi } from "../alerts";
 import { ApiError } from "../api";
+import { PageLoader } from "../components/Breath";
 import { PillarCard } from "../components/PillarCard";
 import { RemindersCard, timeLabel } from "../components/RemindersCard";
 import { manifestoApi, type Manifesto as ManifestoData, type Pillar } from "../manifesto";
@@ -61,7 +62,8 @@ export function Manifesto() {
         <h1 className="title">My manifesto</h1>
       </div>
 
-      <section className="card card--roomy">
+      {!manifesto && !error && <PageLoader />}
+      <section className={"card card--roomy" + (manifesto ? "" : " is-hidden")}>
         <div className="card__header">
           <label htmlFor="manifesto-text" className="section-title">
             Write it your way

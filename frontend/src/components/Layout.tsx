@@ -1,14 +1,17 @@
-import { Outlet } from "react-router";
+import { Outlet, ScrollRestoration, useLocation } from "react-router";
 
 import { BottomNav } from "./BottomNav";
 
 export function Layout() {
+  const { pathname } = useLocation();
   return (
     <>
-      <main className="screen">
+      {/* Keyed by path, so each screen mounts fresh and fades in. */}
+      <main key={pathname} className="screen page">
         <Outlet />
       </main>
       <BottomNav />
+      <ScrollRestoration />
     </>
   );
 }
