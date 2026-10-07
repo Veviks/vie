@@ -19,45 +19,55 @@
     />
     <title>Vie</title>
     <style>
-      /* Paints before the app loads, so there's no white flash. Colors mirror tokens.css. */
+      /* Paints before the app loads, so there's no white flash. Colors mirror tokens.css.
+         One background color: the icon is drawn straight onto it. */
       html, body { margin: 0; background: #f4f1f0; }
       #intro {
         position: fixed; inset: 0; z-index: 100;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-        background: #f4f1f0; color: #2c2627;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        background: #f4f1f0; color: #3e1525;
         font-family: "Albert Sans", "Heebo", "Avenir Next", "Helvetica Neue", sans-serif; font-weight: 300;
-        transition: opacity 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+        transition: opacity 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
       }
       #intro.intro--out { opacity: 0; pointer-events: none; }
-      .intro__icon {
-        width: 96px; height: 96px; border-radius: 22px; background: #f8e4e8; color: #3e1525;
-        display: flex; align-items: center; justify-content: center;
-        animation: intro-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      .intro__mark { width: 112px; height: 112px; overflow: visible; }
+      .intro__breath { transform-origin: 24px 24px; animation: breath 3.2s 1.3s ease-in-out infinite; }
+      /* The circle draws itself from the top, clockwise. */
+      .intro__ring {
+        stroke-dasharray: 95; stroke-dashoffset: 95;
+        transform-origin: 24px 24px; transform: rotate(-90deg);
+        animation: draw 1100ms 150ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
       }
-      .intro__name { font-size: 44px; font-weight: 200; letter-spacing: -0.02em; line-height: 1;
-        animation: intro-up 700ms 250ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+      /* Then the dot pops in. */
+      .intro__dot {
+        transform-origin: 34.6px 13.4px; transform: scale(0);
+        animation: pop 600ms 1050ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      }
+      .intro__name { font-size: 44px; font-weight: 200; letter-spacing: -0.02em; line-height: 1; color: #2c2627;
+        opacity: 0; animation: intro-up 700ms 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
       .intro__tag { font-family: "Noto Serif Display", Didot, Georgia, serif; font-weight: 200; font-size: 15px;
         letter-spacing: 0.08em; text-transform: uppercase; color: #6e6366;
-        animation: intro-up 700ms 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-      .breath__ring { transform-origin: 24px 24px; animation: breath 3.2s ease-in-out infinite; }
-      .breath__dot { transform-origin: 34.6px 13.4px; animation: breath-dot 3.2s ease-in-out infinite; }
-      @keyframes intro-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
-      @keyframes intro-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-      @keyframes breath { 0%, 100% { transform: scale(0.9); } 50% { transform: scale(1.05); } }
-      @keyframes breath-dot { 0%, 100% { transform: scale(0.8); opacity: 0.6; } 50% { transform: scale(1.15); opacity: 1; } }
+        opacity: 0; animation: intro-up 700ms 1450ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+      @keyframes draw { to { stroke-dashoffset: 0; } }
+      @keyframes pop { to { transform: scale(1); } }
+      @keyframes intro-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      @keyframes breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
       @media (prefers-reduced-motion: reduce) {
-        .intro__icon, .intro__name, .intro__tag, .breath__ring, .breath__dot { animation: none; }
+        .intro__ring, .intro__dot, .intro__name, .intro__tag, .intro__breath { animation: none; }
+        .intro__ring { stroke-dashoffset: 0; }
+        .intro__dot { transform: none; }
+        .intro__name, .intro__tag { opacity: 1; }
       }
     </style>
   </head>
   <body>
     <div id="intro" aria-hidden="true">
-      <div class="intro__icon">
-        <svg width="60" height="60" viewBox="0 0 48 48" fill="none">
-          <circle class="breath__ring" cx="24" cy="24" r="15" stroke="currentColor" stroke-width="1.4" />
-          <circle class="breath__dot" cx="34.6" cy="13.4" r="3.2" fill="currentColor" />
-        </svg>
-      </div>
+      <svg class="intro__mark" viewBox="0 0 48 48" fill="none">
+        <g class="intro__breath">
+          <circle class="intro__ring" cx="24" cy="24" r="15" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+          <circle class="intro__dot" cx="34.6" cy="13.4" r="3.1" fill="currentColor" />
+        </g>
+      </svg>
       <div class="intro__name">Vie</div>
       <div class="intro__tag">A whole life, and you on it.</div>
     </div>

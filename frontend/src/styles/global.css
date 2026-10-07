@@ -1776,7 +1776,6 @@ a.avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
   color: var(--textOnAccent);
   animation: fade-in var(--dur-slow) var(--ease) both;
 }
