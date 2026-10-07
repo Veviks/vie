@@ -9,6 +9,7 @@ import { QuickLog } from "../components/QuickLog";
 import { ScheduleCard } from "../components/ScheduleCard";
 import { TodoCard } from "../components/TodoCard";
 import { shekels } from "../format";
+import { bodyApi, clock, mealLabel, type BodyToday, type MealType } from "../body";
 import { calendarApi } from "../calendar";
 import { moneyApi } from "../money";
 import { useAsync } from "../useAsync";
@@ -20,6 +21,8 @@ export function Home() {
   const quickLog = useRef<HTMLInputElement>(null);
   const money = useAsync(() => moneyApi.today(), []);
   const schedule = useAsync(() => calendarApi.today(), []);
+  const body = useAsync(() => bodyApi.today(), []);
+  const workoutsToday = body.data && body.data.today.workout && body.data.today.status !== "skipped" ? 1 : 0;
   const eventCount = schedule.data?.events.filter((e) => !e.all_day).length;
   const firstName = me.name.split(" ")[0] || "there";
 
@@ -50,6 +53,12 @@ export function Home() {
             <span className="stat-pill">
               <span className="stat-pill__value">{eventCount}</span>
               <span className="stat-pill__label">{eventCount === 1 ? "event" : "events"}</span>
+            </span>
+          )}
+          {body.data && (
+            <span className="stat-pill">
+              <span className="stat-pill__value">{workoutsToday}</span>
+              <span className="stat-pill__label">{workoutsToday === 1 ? "workout" : "workouts"}</span>
             </span>
           )}
           <span className="stat-pill">
@@ -83,9 +92,57 @@ export function Home() {
         <QuickLog ref={quickLog} label="Log an expense" onLogged={money.reload} />
       </section>
 
+      {body.data && <BodyTiles data={body.data} />}
+
       <TodoCard />
 
       {schedule.data && <ScheduleCard data={schedule.data} timeZone={me.timezone} />}
     </>
+  );
+}
+
+const MAIN_MEALS: MealType[] = ["breakfast", "lunch", "dinner"];
+
+function BodyTiles({ data }: { data: BodyToday }) {
+  const { today, week } = data;
+  const workouts = week.filter((p) => p.workout && p.status !== "rest");
+  const logged = new Set(data.meals.map((m) => m.meal_type));
+  const resting = !today.workout || today.status === "skipped" || today.status === "rest";
+  return (
+    <div className="tiles">
+      <Link to="/body" className="tile tile--soft">
+        <span className="tile__label">Workout</span>
+        <span className="tile__value">{resting ? "Rest day" : today.workout!.workout_type}</span>
+        <span className="tile__foot">
+          <span>{today.status === "done" ? "Done" : !resting && today.workout!.time ? clock(today.workout!.time) : resting ? "Recover well" : "Any time today"}</span>
+          {workouts.length > 0 && (
+            <>
+              <span className="tile__bars" aria-hidden="true">
+                {workouts.map((p) => (
+                  <span key={p.date} className={"tile__bar" + (p.status === "done" ? " tile__bar--on" : "")} />
+                ))}
+              </span>
+              <span className="tile__detail">
+                {data.done_this_week} of {data.planned_this_week} this week
+              </span>
+            </>
+          )}
+        </span>
+      </Link>
+      <Link to="/body" className="tile">
+        <span className="tile__label">Meals</span>
+        <span className="tile__count">
+          <strong>{MAIN_MEALS.filter((t) => logged.has(t)).length}</strong> of 3
+        </span>
+        <span className="tile__foot">
+          {MAIN_MEALS.map((t) => (
+            <span key={t} className={"tile__meal" + (logged.has(t) ? "" : " tile__meal--missing")}>
+              <span className="tile__meal-dot" />
+              {mealLabel(t)}
+            </span>
+          ))}
+        </span>
+      </Link>
+    </div>
   );
 }

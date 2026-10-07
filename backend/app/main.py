@@ -14,6 +14,7 @@ from app.jobs import scheduler
 from app.routers import (
     alerts,
     auth,
+    body,
     budgets,
     calendar,
     health,
@@ -65,6 +66,7 @@ app.include_router(tasks.router)
 app.include_router(budgets.router)
 app.include_router(manifesto.router)
 app.include_router(calendar.router)
+app.include_router(body.router)
 app.include_router(pages.router)
 
 

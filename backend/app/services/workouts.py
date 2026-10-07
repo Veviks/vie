@@ -1,6 +1,7 @@
-"""The before-workout reminder, about 30 minutes before a workout in the calendar.
+"""The before-workout reminder, about 30 minutes before a workout.
 
-Workouts from the routine join in milestone 9.
+Workouts come from the calendar (by name) and from the routine. When both describe the same
+session (within 45 minutes of each other), only the calendar one sends.
 """
 
 import logging
@@ -11,13 +12,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import NotificationType, Pillar, User, UserSettings
-from app.services import calendar, notifications
+from app.services import body, calendar, notifications
 
 logger = logging.getLogger(__name__)
 
 # The job runs every 5 minutes, so a 10-minute window catches each workout once.
 LEAD_FROM = timedelta(minutes=25)
 LEAD_TO = timedelta(minutes=35)
+SAME_SESSION = timedelta(minutes=45)
 
 
 def _time(dt: datetime) -> str:
@@ -41,9 +43,7 @@ def body_for(db: DbSession, user: User, event: calendar.Event) -> str:
 
 def check_user(db: DbSession, user: User, now: datetime) -> int:
     local_now = now.astimezone(ZoneInfo(user.timezone))
-    events = calendar.safe_events_on(db, user, local_now.date())
-    if not events:
-        return 0
+    events = calendar.safe_events_on(db, user, local_now.date()) or []
     sent = 0
     for event in events:
         if not event.is_workout or event.start is None:
@@ -63,7 +63,43 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
         if created:
             notifications.deliver(db, user, created, now)
             sent += 1
+
+    plan = body.plan_for(db, user, local_now.date())
+    starts = body.starts_at(user, plan)
+    if (
+        plan.status == "planned"
+        and plan.item
+        and starts
+        and LEAD_FROM <= starts - local_now <= LEAD_TO
+    ):
+        covered = any(
+            e.is_workout and e.start and abs(e.start - starts) <= SAME_SESSION for e in events
+        )
+        if not covered:
+            created = notifications.create(
+                db,
+                user,
+                NotificationType.before_workout,
+                title=f"Before your {plan.item.workout_type[:60].lower()}",
+                body=body.tip(db, user, plan.day, now)
+                or _pillar_or_default(db, user, plan, starts),
+                dedupe_key=f"before_workout:routine:{plan.item.id}:{plan.day.isoformat()}",
+                deep_link="/body",
+                scheduled_for=now,
+            )
+            if created:
+                notifications.deliver(db, user, created, now)
+                sent += 1
     return sent
+
+
+def _pillar_or_default(db: DbSession, user: User, plan: body.Plan, starts: datetime) -> str:
+    line = db.scalar(
+        select(Pillar.today_line).where(
+            Pillar.user_id == user.id, Pillar.date == plan.day, Pillar.name.ilike("body")
+        )
+    )
+    return line or f"Starts at {_time(starts)}. Water, shoes, go."
 
 
 def run(db: DbSession, now: datetime | None = None) -> int:
@@ -75,8 +111,6 @@ def run(db: DbSession, now: datetime | None = None) -> int:
     ).all()
     sent = 0
     for user in users:
-        if not calendar.is_connected(db, user):
-            continue
         try:
             sent += check_user(db, user, now)
         except Exception:

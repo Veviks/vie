@@ -1,0 +1,81 @@
+from datetime import date, datetime
+from datetime import time as Time
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models import MealType
+
+
+class ExerciseIn(BaseModel):
+    name: str = Field(max_length=60)
+    sets: int = Field(default=3, ge=1, le=20)
+    reps: str = Field(default="", max_length=20)
+
+
+class RoutineItemOut(BaseModel):
+    id: int
+    weekday: int  # 0 = Monday
+    workout_type: str
+    time: Time | None
+    duration_min: int
+    exercises: list[ExerciseIn]
+
+
+class RoutineItemIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    weekday: int = Field(ge=0, le=6)
+    workout_type: str = Field(min_length=1, max_length=80)
+    time: Time | None = None
+    duration_min: int = Field(default=45, ge=5, le=300)
+    exercises: list[ExerciseIn] = Field(default_factory=list, max_length=20)
+
+
+class PlanOut(BaseModel):
+    date: date
+    status: str  # planned, done, skipped, rest
+    swapped: bool
+    workout: RoutineItemOut | None
+
+
+class MealOut(BaseModel):
+    id: int
+    meal_type: MealType
+    description: str
+    eaten_at: datetime
+    feeling: str | None
+
+
+class MealIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    description: str = Field(min_length=1, max_length=300)
+    meal_type: MealType | None = None
+    eaten_at: datetime | None = None
+    feeling: str | None = None
+
+
+class MealUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    description: str | None = Field(default=None, min_length=1, max_length=300)
+    meal_type: MealType | None = None
+    feeling: str | None = None
+    clear_feeling: bool = False
+
+
+class BodyToday(BaseModel):
+    today: PlanOut
+    week: list[PlanOut]
+    done_this_week: int
+    planned_this_week: int
+    session_number: int | None  # "Session 4 of 4"
+    body_line: str | None  # today's Body pillar line
+    meals: list[MealOut]
+    tip: str | None
+
+
+class SwapIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    routine_item_id: int | None = None  # None = rest today

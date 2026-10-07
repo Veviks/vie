@@ -181,7 +181,7 @@ The questionnaire uses a **fixed checklist of required fields** in code. Claude 
 Fields to collect: name, focus areas, wake and sleep times, work schedule; fixed bills, where money goes, impulse triggers (late night, bored, stressed, after payday), savings goal, harshness, and income (optional; without it, budgets come from spending); fitness goal, level, days and times, location, equipment, what they enjoy, and injuries or limitations; meals pattern, likes and avoids, what they want to change; what's hard right now, what they want more of, who they want more time with, how they want to talk to themselves.
 
 ### Not designed yet (design during the build)
-Workout mode (sets, rest timer), Edit routine, Settings (reminder times, harshness, quiet hours, connected accounts), and empty states for every screen.
+Settings (reminder times, harshness, quiet hours, connected accounts), and empty states for every screen.
 
 ---
 
@@ -274,7 +274,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 7. **Manifesto and pillars:** free writing, daily pillars, reminders drawn from pillars.
 8. **Google Calendar:** today's schedule, the before-workout trigger.
 8b. ✅ **Editable calendar (added Oct 6, built Oct 7):** a calendar view in Vie where Eva can add and edit events, written back to Google Calendar. Tasks given a time are added to the calendar automatically. Needs Google's calendar write scope (`calendar.events`), so users approve access once more at sign-in. Design the screens on the canvas first.
-9. **Body:** routine, sessions, meals, the pre-workout tip.
+9. ✅ **Body (built Oct 7):** routine, sessions, meals, the pre-workout tip. One routine workout per weekday; a second meal in the same slot counts as a snack.
 10. **Onboarding:** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this.
 11. **Insights:** the weekly insight and late-night pattern learning.
 
