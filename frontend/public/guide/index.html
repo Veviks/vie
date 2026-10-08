@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Getting into Vie</title>
+<meta name="description" content="How to sign in to Vie and add it to your Home Screen.">
+<meta property="og:title" content="You're invited to Vie">
+<meta property="og:description" content="How to sign in and add Vie to your Home Screen.">
+<meta name="theme-color" content="#F4F1F0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@200;300;400;500&family=Noto+Serif+Display:wght@200;300&family=Heebo:wght@200;300;400&display=swap">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; -webkit-text-size-adjust: 100%; }
+  [hidden] { display: none !important; }
+  /* Layout: one narrow phone-width column, like the app itself; steps are a real sequence, so they're numbered. */
+  :root {
+    --background: #F4F1F0;
+    --cards: #FDFCFB;
+    --softTone: #E3DBD9;
+    --accent: #F8E4E8;
+    --text: #2C2627;
+    --subtleText: #6E6366;
+    --textOnAccent: #3E1525;
+    --rose: #6B2A3D;
+    --font-ui: "Albert Sans", "Heebo", "Avenir Next", "Helvetica Neue", sans-serif;
+    --font-manifesto: "Noto Serif Display", Didot, Georgia, serif;
+    --radius-card: 28px;
+    --radius-row: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --background: #1C1819; --cards: #262122; --softTone: #3A3233; --accent: #4A2632;
+      --text: #F2ECEB; --subtleText: #B3A7AA; --textOnAccent: #F8E4E8; --rose: #E9A9BA;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --background: #1C1819; --cards: #262122; --softTone: #3A3233; --accent: #4A2632;
+    --text: #F2ECEB; --subtleText: #B3A7AA; --textOnAccent: #F8E4E8; --rose: #E9A9BA;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-weight: 300;
+    font-size: 16px;
+    line-height: 1.55;
+    padding-inline: 20px;
+    padding-block: calc(28px + env(safe-area-inset-top)) calc(48px + env(safe-area-inset-bottom));
+  }
+  .page { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  h1, h2, h3, p, ol, ul { margin: 0; }
+  strong { font-weight: 500; }
+
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 20px; letter-spacing: 0.02em; }
+  .icon { width: 48px; height: 48px; border-radius: 11px; background: var(--accent); display: grid; place-items: center; color: var(--textOnAccent); flex-shrink: 0; }
+
+  .hero { display: flex; flex-direction: column; gap: 14px; padding-top: 24px; }
+  .hero h1 { font-size: 42px; font-weight: 200; letter-spacing: -0.03em; line-height: 1.05; text-wrap: balance; }
+  .tagline { font-family: var(--font-manifesto); font-weight: 200; text-transform: uppercase; letter-spacing: 0.08em; line-height: 1.35; font-size: 20px; }
+  .lede { color: var(--subtleText); }
+
+  .card { background: var(--cards); border-radius: var(--radius-card); padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .card--accent { background: var(--accent); color: var(--textOnAccent); }
+  .card--accent .eyebrow { color: var(--textOnAccent); opacity: 0.8; }
+  .eyebrow { font-size: 13px; color: var(--subtleText); }
+  h2 { font-size: 22px; font-weight: 300; line-height: 1.2; text-wrap: balance; }
+
+  .link-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .link { flex: 1 1 200px; min-width: 0; padding: 14px 18px; border-radius: 999px; background: var(--background); font-size: 17px; font-weight: 400; overflow-wrap: anywhere; user-select: all; color: var(--text); text-decoration: none; }
+  .card--accent .link { background: var(--cards); }
+  button.copy { height: 48px; padding: 0 20px; border-radius: 999px; border: none; background: var(--text); color: var(--cards); font: inherit; font-size: 15px; cursor: pointer; }
+  button.copy:focus-visible, a:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+
+  .steps { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; counter-reset: step; }
+  .steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: start; counter-increment: step; }
+  .steps li::before { content: counter(step); width: 32px; height: 32px; border-radius: 50%; background: var(--background); display: grid; place-items: center; font-size: 14px; font-weight: 400; }
+  .card--accent .steps li::before { background: var(--cards); color: var(--text); }
+  .steps .detail { display: block; font-size: 14px; color: var(--subtleText); margin-top: 2px; }
+  .card--accent .steps .detail { color: var(--textOnAccent); opacity: 0.8; }
+  .glyph { display: inline-flex; vertical-align: -4px; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 6px; background: var(--background); margin: 0 2px; }
+  .card--accent .glyph { background: var(--cards); }
+
+  .note { display: flex; gap: 12px; padding: 14px 16px; border-radius: var(--radius-row); background: var(--cards); font-size: 14px; line-height: 1.5; }
+  .note svg { flex-shrink: 0; margin-top: 2px; }
+
+  .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 999px; background: var(--background); }
+  .tab { height: 44px; border: none; border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--text); color: var(--cards); }
+  .tab:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+
+  .faq { display: flex; flex-direction: column; gap: 0; }
+  .faq div { padding: 14px 0; border-top: 1px solid var(--softTone); display: flex; flex-direction: column; gap: 4px; }
+  .faq div:first-child { border-top: none; padding-top: 0; }
+  .faq h3 { font-size: 16px; font-weight: 400; }
+  .faq p { font-size: 15px; color: var(--subtleText); }
+
+  .sign { font-family: var(--font-manifesto); font-weight: 200; text-transform: uppercase; letter-spacing: 0.08em; text-align: center; font-size: 14px; color: var(--subtleText); padding-top: 8px; }
+</style>
+</head>
+<body>
+
+<main class="page">
+  <div class="brand">
+    <span class="icon" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="15" stroke="currentColor" stroke-width="1.8"/><circle cx="34.6" cy="13.4" r="3.2" fill="currentColor"/></svg>
+    </span>
+    <span>Vie</span>
+  </div>
+
+  <header class="hero">
+    <h1>You're invited to Vie</h1>
+    <p class="tagline">A whole life, and you on it.</p>
+    <p class="lede">Vie keeps you on track with money, your body, your mind and the people you love. It's a private app, so here's how to get in and put it on your phone. It takes about 15 minutes, most of it answering questions.</p>
+  </header>
+
+  <section class="card card--accent" aria-labelledby="where">
+    <span class="eyebrow">Where to go</span>
+    <h2 id="where">Open this link on your phone</h2>
+    <div class="link-row">
+      <a class="link" id="app-link" href="https://vie-taupe.vercel.app" target="_blank" rel="noopener">vie-taupe.vercel.app</a>
+      <button class="copy" id="copy" type="button">Copy</button>
+    </div>
+    <p style="font-size:14px">On iPhone, open it in <strong>Safari</strong>. If you tapped it inside WhatsApp or Instagram, use their menu to open it in Safari first.</p>
+  </section>
+
+  <section class="card" aria-labelledby="signin">
+    <span class="eyebrow">Step 1</span>
+    <h2 id="signin">Sign in with Google</h2>
+    <ol class="steps">
+      <li><span>Tap <strong>Continue with Google</strong>.<span class="detail">Use the exact Google account you gave Eva. Vie is invite-only, and any other account sees "You're not on the list yet".</span></span></li>
+      <li><span>Google says the app isn't verified. That's expected for a private app.<span class="detail">Tap <strong>Advanced</strong>, then <strong>Go to Vie</strong>.</span></span></li>
+      <li><span>Allow access to your calendar.<span class="detail">Vie shows today's schedule and plans reminders around it. You can choose which calendars it reads later.</span></span></li>
+    </ol>
+  </section>
+
+  <section class="card" aria-labelledby="setup">
+    <span class="eyebrow">Step 2</span>
+    <h2 id="setup">Answer Vie's questions</h2>
+    <ol class="steps">
+      <li><span>Vie asks about you, money, your body, food, and the people you love.<span class="detail">Tap the chips or write your own words. Skip anything you'd rather not share.</span></span></li>
+      <li><span>Vie drafts your manifesto, budgets, workouts and reminders.<span class="detail">Nothing is saved until you approve it. You can change everything later.</span></span></li>
+      <li><span>No time now? Tap <strong>Finish later</strong>.<span class="detail">Your answers are saved, and Vie picks up where you stopped.</span></span></li>
+    </ol>
+  </section>
+
+  <section class="card card--accent" aria-labelledby="home">
+    <span class="eyebrow">Step 3, the important one</span>
+    <h2 id="home">Put Vie on your Home Screen</h2>
+    <div class="tabs" role="tablist" aria-label="Your phone">
+      <button class="tab" role="tab" id="tab-iphone" aria-controls="panel-iphone" aria-selected="true" type="button">iPhone</button>
+      <button class="tab" role="tab" id="tab-android" aria-controls="panel-android" aria-selected="false" type="button">Android</button>
+    </div>
+
+    <ol class="steps" id="panel-iphone" role="tabpanel" aria-labelledby="tab-iphone">
+      <li><span>In Safari, tap Share
+        <span class="glyph" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>.
+        <span class="detail">It's in the bar at the bottom. Don't see it? Tap ••• first, then Share.</span></span></li>
+      <li><span>Scroll down and tap <strong>Add to Home Screen</strong>
+        <span class="glyph" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>,
+        then <strong>Add</strong>.</span></li>
+      <li><span>Close Safari and open Vie from its new icon.<span class="detail">The pink square with the circle and dot.</span></span></li>
+      <li><span>Tap <strong>Allow</strong> when Vie asks to send notifications.<span class="detail">Missed it? Tap your initial at the top of Home, then turn on Notifications.</span></span></li>
+    </ol>
+
+    <ol class="steps" id="panel-android" role="tabpanel" aria-labelledby="tab-android" hidden>
+      <li><span>Open the link in <strong>Chrome</strong>.</span></li>
+      <li><span>Tap the menu <span class="glyph" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></span> at the top right.</span></li>
+      <li><span>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>, then confirm.</span></li>
+      <li><span>Open Vie from its new icon and tap <strong>Allow</strong> for notifications.</span></li>
+    </ol>
+
+    <p style="font-size:14px">This matters: on iPhone, reminders and money alerts only arrive when Vie is opened from the Home Screen, not from a Safari tab. You'll need iOS 16.4 or newer.</p>
+  </section>
+
+  <section class="card" aria-labelledby="help">
+    <span class="eyebrow">If something's off</span>
+    <h2 id="help">Quick fixes</h2>
+    <div class="faq">
+      <div><h3>"You're not on the list yet"</h3><p>You signed in with a different Google account. Tap Try another account, or send Eva the email you want to use.</p></div>
+      <div><h3>No notifications</h3><p>Make sure you opened Vie from the Home Screen icon. Then check iPhone Settings → Notifications → Vie.</p></div>
+      <div><h3>No Add to Home Screen option</h3><p>You're probably in another app's browser. Open the link in Safari (iPhone) or Chrome (Android).</p></div>
+      <div><h3>Looks like an old version</h3><p>Close Vie fully and open it again. It updates itself.</p></div>
+    </div>
+  </section>
+
+  <div class="note">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <span>Your data is only used to run your app and is kept separate from everyone else's. Eva runs Vie and can technically see what's stored, so share only what you're comfortable with.</span>
+  </div>
+
+  <p class="sign">See you inside</p>
+</main>
+
+<script>
+  (function () {
+    var btn = document.getElementById("copy");
+    var link = document.getElementById("app-link");
+    btn.addEventListener("click", function () {
+      var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1800); };
+      var select = function () {
+        var range = document.createRange(); range.selectNodeContents(link);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        btn.textContent = "Selected";
+      };
+      try {
+        navigator.clipboard.writeText("https://vie-taupe.vercel.app").then(done, select);
+      } catch (e) { select(); }
+    });
+
+    var tabs = [["tab-iphone", "panel-iphone"], ["tab-android", "panel-android"]];
+    function show(id) {
+      tabs.forEach(function (t) {
+        var on = t[0] === id;
+        document.getElementById(t[0]).setAttribute("aria-selected", on ? "true" : "false");
+        document.getElementById(t[1]).hidden = !on;
+      });
+    }
+    tabs.forEach(function (t) { document.getElementById(t[0]).addEventListener("click", function () { show(t[0]); }); });
+    if (/Android/i.test(navigator.userAgent)) show("tab-android");
+  })();
+</script>
+</body>
+</html>
