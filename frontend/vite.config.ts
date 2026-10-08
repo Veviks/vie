@@ -13,7 +13,7 @@ export default defineConfig({
       // Push handling lives in a plain script the generated service worker imports.
       workbox: {
         importScripts: ["push-handler.js"],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/guide/],
         // A new version takes over open pages right away; main.tsx then reloads.
         skipWaiting: true,
         clientsClaim: true,
