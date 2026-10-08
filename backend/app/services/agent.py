@@ -22,7 +22,7 @@ from app.models import AIUsage, User
 
 logger = logging.getLogger(__name__)
 
-Job = Literal["categorize", "reaction", "pillars", "reminder", "tip"]
+Job = Literal["categorize", "reaction", "pillars", "reminder", "tip", "onboarding", "draft"]
 
 # Models that take output_config.effort and the server-side refusal fallback.
 _EFFORT_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-5"}
@@ -53,6 +53,8 @@ def model_for(job: Job) -> str:
         "pillars": settings.ai_model_pillars,
         "reminder": settings.ai_model_reminder,
         "tip": settings.ai_model_tip,
+        "onboarding": settings.ai_model_onboarding,
+        "draft": settings.ai_model_draft,
     }[job]
 
 

@@ -21,6 +21,7 @@ from app.routers import (
     manifesto,
     me,
     money,
+    onboarding,
     pages,
     tasks,
 )
@@ -60,6 +61,7 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(me.router)
+app.include_router(onboarding.router)
 app.include_router(money.router)
 app.include_router(alerts.router)
 app.include_router(tasks.router)
