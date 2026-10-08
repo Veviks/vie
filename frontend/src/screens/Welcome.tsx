@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useMe } from "../auth";
@@ -15,20 +14,19 @@ export function onboardingDeferred(): boolean {
   }
 }
 
-/** Onboarding step 1. The questionnaire itself arrives in milestone 10. */
+/** "Finish later": use the app for now; onboarding picks up again on the next visit. */
+export function deferOnboarding(): void {
+  try {
+    sessionStorage.setItem(DEFER_KEY, "1");
+  } catch {
+    // Without storage the user is asked again next visit, which is fine.
+  }
+}
+
+/** Onboarding step 1: what's coming, and the privacy note. */
 export function Welcome() {
   const me = useMe();
   const navigate = useNavigate();
-  const [soon, setSoon] = useState(false);
-
-  const skip = () => {
-    try {
-      sessionStorage.setItem(DEFER_KEY, "1");
-    } catch {
-      // Without storage the user is asked again next visit, which is fine.
-    }
-    navigate("/", { replace: true });
-  };
 
   return (
     <main className="screen screen--welcome">
@@ -58,12 +56,22 @@ export function Welcome() {
           <rect x="5" y="11" width="14" height="10" rx="2" />
           <path d="M8 11V7a4 4 0 0 1 8 0v4" />
         </svg>
-        <span>Your answers are only used to build your app. Skip anything you'd rather not share.</span>
+        <span>
+          Your answers are only used to build your app. Vie is run by Eva, who can technically see what's stored, so skip anything you'd rather not share.
+        </span>
       </div>
       <div className="welcome__actions">
-        {soon && <p className="notice" role="status">The questionnaire is coming soon. You can use the app in the meantime.</p>}
-        <button className="button button--primary" onClick={() => (soon ? skip() : setSoon(true))}>
-          {soon ? "Go to the app for now" : "Let's start"}
+        <button className="button button--primary" onClick={() => navigate("/onboarding")}>
+          Let's start
+        </button>
+        <button
+          className="text-button"
+          onClick={() => {
+            deferOnboarding();
+            navigate("/", { replace: true });
+          }}
+        >
+          Not now
         </button>
       </div>
     </main>

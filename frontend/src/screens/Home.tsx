@@ -68,6 +68,14 @@ export function Home() {
         </div>
       )}
 
+      {me.needs_onboarding && (
+        <Link to="/onboarding" className="card card--accent finish-setup">
+          <span className="eyebrow">About 10 minutes</span>
+          <span className="finish-setup__title">Finish setting up Vie</span>
+          <span className="body-text body-text--on-accent">A few questions, and Vie drafts your manifesto, budgets, routine and reminders. You approve every part.</span>
+        </Link>
+      )}
+
       <ManifestoCard />
 
       <section className="card card--roomy">

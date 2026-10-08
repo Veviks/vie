@@ -275,7 +275,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 8. **Google Calendar:** today's schedule, the before-workout trigger.
 8b. ✅ **Editable calendar (added Oct 6, built Oct 7):** a calendar view in Vie where Eva can add and edit events, written back to Google Calendar. Tasks given a time are added to the calendar automatically. Needs Google's calendar write scope (`calendar.events`), so users approve access once more at sign-in. Design the screens on the canvas first.
 9. ✅ **Body (built Oct 7):** routine, sessions, meals, the pre-workout tip. One routine workout per weekday; a second meal in the same slot counts as a snack.
-10. **Onboarding:** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this.
+10. ✅ **Onboarding (built Oct 8):** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this. Claude may ask one follow-up only on questions the setup depends on (workout days, fixed bills, savings).
 11. **Insights:** the weekly insight and late-night pattern learning.
 
 ### Backlog (ideas from Eva, placed but not yet built)

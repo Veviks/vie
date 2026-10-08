@@ -12,6 +12,8 @@ type AuthState =
 type AuthContextValue = {
   state: AuthState;
   retry: () => Promise<void>;
+  /** Reload the signed-in user without showing the splash. */
+  refresh: () => Promise<void>;
   acceptToken: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -62,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await loadMe();
   }, [loadMe]);
 
-  return <AuthContext.Provider value={{ state, acceptToken, signOut, retry }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ state, acceptToken, signOut, retry, refresh: loadMe }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

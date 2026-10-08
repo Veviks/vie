@@ -32,7 +32,7 @@ export function RequireAuth() {
     );
   }
   if (state.status === "signedOut") return <Navigate to="/login" replace />;
-  if (state.me.needs_onboarding && !onboardingDeferred() && location.pathname !== "/welcome") {
+  if (state.me.needs_onboarding && !onboardingDeferred() && !["/welcome", "/onboarding"].includes(location.pathname)) {
     return <Navigate to="/welcome" replace />;
   }
   return <Outlet />;

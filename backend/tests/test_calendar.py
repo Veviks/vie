@@ -89,8 +89,8 @@ def test_todays_events_in_order_with_the_next_one(
         {
             "id": "a",
             "summary": "Mom's birthday",
-            "start": {"date": "2026-10-07"},
-            "end": {"date": "2026-10-08"},
+            "start": {"date": datetime.now(IL).date().isoformat()},
+            "end": {"date": (datetime.now(IL).date() + timedelta(days=1)).isoformat()},
         },
         timed("c", "Team sync", at(0, 10)),  # early, already over
         timed("d", "Late dinner", at(23, 50), minutes=5),

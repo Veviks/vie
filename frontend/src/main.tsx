@@ -20,6 +20,7 @@ import { Login } from "./screens/Login";
 import { Manifesto } from "./screens/Manifesto";
 import { Money } from "./screens/Money";
 import { NotInvited } from "./screens/NotInvited";
+import { Onboarding } from "./screens/Onboarding";
 import { Welcome } from "./screens/Welcome";
 import "./styles/global.css";
 
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       { path: "/welcome", element: <Welcome /> },
+      { path: "/onboarding", element: <Onboarding /> },
       {
         element: <Layout />,
         children: [
