@@ -4,13 +4,17 @@ python -m app.admin create-user <email> "<name>" [--admin]
 python -m app.admin list-users
 python -m app.admin disable-user <email>
 python -m app.admin enable-user <email>
+python -m app.admin rotate-token-key
 """
 
 import argparse
 import sys
 
+from sqlalchemy import select
+
 from app.db import SessionLocal
-from app.services import money, users
+from app.models import OAuthToken
+from app.services import crypto, money, users
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -23,6 +27,9 @@ def main(argv: list[str] | None = None) -> int:
     create.add_argument("--admin", action="store_true", help="Make them an admin")
 
     commands.add_parser("list-users", help="Show everyone on the list")
+    commands.add_parser(
+        "rotate-token-key", help="Re-encrypt stored Google tokens with the newest key"
+    )
 
     for name, help_text in (
         ("disable-user", "Block sign-in"),
@@ -48,6 +55,12 @@ def main(argv: list[str] | None = None) -> int:
                         f for f, on in (("admin", u.is_admin), ("disabled", not u.is_active)) if on
                     )
                     print(f"{u.id:>4}  {u.email:<36} {u.name}" + (f"  [{flags}]" if flags else ""))
+            elif args.command == "rotate-token-key":
+                rows = db.scalars(select(OAuthToken)).all()
+                for row in rows:
+                    row.encrypted_refresh_token = crypto.rotate(row.encrypted_refresh_token)
+                db.commit()
+                print(f"Re-encrypted {len(rows)} stored Google tokens with the newest key.")
             elif args.command == "seed-categories":
                 user = users.get_by_email(db, args.email)
                 if user is None:
