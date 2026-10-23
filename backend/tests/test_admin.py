@@ -1,6 +1,7 @@
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 
 from app.admin import main
 from app.services import users
@@ -35,3 +36,36 @@ def test_seed_categories(capsys: pytest.CaptureFixture[str], db: Any) -> None:
     main(["seed-categories", "eva@example.com"])
     assert "nothing new" in capsys.readouterr().out
     assert main(["seed-categories", "nobody@example.com"]) == 1
+
+
+def test_rotate_token_key(db: Any, monkeypatch: pytest.MonkeyPatch, capsys: Any) -> None:
+    from cryptography.fernet import Fernet
+
+    from app.config import get_settings
+    from app.models import OAuthToken
+    from app.services import crypto
+    from tests.conftest import make_user
+
+    old, new = Fernet.generate_key().decode(), Fernet.generate_key().decode()
+    monkeypatch.setattr(get_settings(), "token_encryption_key", old)
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    db.add(
+        OAuthToken(
+            user_id=user.id,
+            provider="google",
+            encrypted_refresh_token=crypto.encrypt("refresh-eva"),
+            scopes="openid",
+        )
+    )
+    db.commit()
+
+    # During the swap both keys are set, newest first; old tokens still decrypt.
+    monkeypatch.setattr(get_settings(), "token_encryption_key", f"{new}, {old}")
+    assert main(["rotate-token-key"]) == 0
+    assert "Re-encrypted 1 stored Google tokens" in capsys.readouterr().out
+
+    # After the old key is removed, the token still works.
+    monkeypatch.setattr(get_settings(), "token_encryption_key", new)
+    db.expire_all()
+    token = db.scalar(select(OAuthToken.encrypted_refresh_token))
+    assert crypto.decrypt(token) == "refresh-eva"
