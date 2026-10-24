@@ -42,6 +42,21 @@ _EFFORT_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", "c
 _FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-5"}
 
 
+# Jobs whose words go straight to the user, so they must be in English (the app's language).
+# Not categorize (expense names keep the user's language) and not food (dish names).
+ENGLISH_ONLY = {"reaction", "reminder", "tip", "onboarding", "food_alert"}
+
+
+def looks_english(text: str) -> bool:
+    """Mostly plain Latin letters. A few accents (cafés) are fine; another script or a language
+    written with many diacritics is not."""
+    letters = [c for c in text if c.isalpha()]
+    if not letters:
+        return True
+    other = sum(1 for c in letters if not c.isascii())
+    return other / len(letters) <= 0.1
+
+
 @dataclass(frozen=True)
 class Reply:
     text: str
@@ -164,6 +179,12 @@ def ask(
     _record(db, user, today, reply)
     if reply.stop_reason != "end_turn" or not reply.text.strip():
         logger.info("Claude %s call for user %s stopped: %s", job, user.id, reply.stop_reason)
+        return None
+    if job in ENGLISH_ONLY and not looks_english(reply.text):
+        # Rare, but it happened once: a whole alert in another language. Use the fallback text.
+        logger.warning(
+            "Claude %s reply for user %s wasn't in English; using the fallback", job, user.id
+        )
         return None
     return reply.text.strip()
 
