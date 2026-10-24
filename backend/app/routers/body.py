@@ -261,3 +261,12 @@ def preview_plan(payload: CaloriePlanIn, user: CurrentUser, db: DbSession) -> Ca
         )
     except calorie_plan.Missing as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+
+
+@router.post("/meals/{meal_id}/estimate", response_model=MealOut)
+def estimate_meal(meal_id: int, user: CurrentUser, db: DbSession) -> MealOut:
+    """Ask for a calorie estimate for one meal (for meals logged before tracking was on)."""
+    try:
+        return _meal(food.estimate_one(db, user, meal_id))
+    except (body.NotFound, food.Invalid) as exc:
+        raise _errors(exc) from exc

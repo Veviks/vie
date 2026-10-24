@@ -64,6 +64,7 @@ export const bodyApi = {
     api<Meal>(`/api/body/meals/${id}`, { method: "PATCH", ...json(changes) }),
   addMealPhoto: (image: string, mediaType: string, eatenAt?: string) =>
     api<Meal>("/api/body/meals/photo", { method: "POST", ...json({ image, media_type: mediaType, ...(eatenAt ? { eaten_at: eatenAt } : {}) }) }),
+  estimateMeal: (id: number) => api<Meal>(`/api/body/meals/${id}/estimate`, { method: "POST" }),
   removeMeal: (id: number) => api<void>(`/api/body/meals/${id}`, { method: "DELETE" }),
 };
 

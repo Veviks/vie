@@ -241,14 +241,19 @@ export function CaloriesSheet({ onClose, onSaved }: Props) {
                 )}
 
                 <div className="switch-list">
-                  <span className="field__label">Food alerts</span>
-                  <SwitchRow label="Time to eat" hint="When you haven't eaten for about 5 hours of your day" checked={s.food_gap_alerts} onToggle={() => set({ food_gap_alerts: !s.food_gap_alerts })} />
+                  <span className="field__label">Calorie alerts</span>
                   <SwitchRow label="Evening summary" hint="Around 8:30 PM: today against your target" checked={s.food_summary_alerts} onToggle={() => set({ food_summary_alerts: !s.food_summary_alerts })} />
                   <SwitchRow label="Over target" hint="Once a day, when a meal takes you well over" checked={s.food_over_alerts} onToggle={() => set({ food_over_alerts: !s.food_over_alerts })} />
                 </div>
                 <p className="fine-print">This is a standard estimate (Mifflin–St Jeor), not medical advice. A dietitian can tailor it to you. Vie never calls food good or bad.</p>
               </>
             )}
+            <SwitchRow
+              label="Meal reminders"
+              hint="Around 10:30, 1:15 and 7:30 if you haven't logged a real meal yet. A coffee doesn't count."
+              checked={s.food_gap_alerts}
+              onToggle={() => set({ food_gap_alerts: !s.food_gap_alerts })}
+            />
           </>
         )}
 

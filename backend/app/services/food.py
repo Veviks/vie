@@ -23,7 +23,6 @@ logger = logging.getLogger(__name__)
 MAX_MEAL_KCAL = 5000
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp", "image/heic"}
-GAP = timedelta(hours=5)  # no food for this long during the day gets a nudge
 OVER = 1.10  # 10% over the target
 SUMMARY_AT = time(20, 30)
 TONES = prompts.REMINDER_TONES
@@ -238,45 +237,22 @@ def _awake(settings: UserSettings) -> tuple[time, time]:
 
 def check_user(db: DbSession, user: User, now: datetime) -> int:
     settings = user_settings.get_for_user(db, user)
-    if not tracking(settings):
-        return 0
     tz = ZoneInfo(user.timezone)
     local = now.astimezone(tz)
     today = day(db, user, local.date())
     wake, sleep = _awake(settings)
     sent = 0
 
-    # No food for a long stretch of the day
     if settings.food_gap_alerts:
-        since = today.last_meal_at or datetime.combine(local.date(), wake, tz)
-        earliest = max(time(11), (datetime.combine(local.date(), wake) + timedelta(hours=3)).time())
-        latest = time(21) if sleep < time(4) else min(time(21), sleep)
-        if earliest <= local.time() <= latest and now - since >= GAP:
-            last = since.astimezone(tz).strftime("%-I:%M %p")
-            ate = (
-                "Your last meal was at"
-                if today.last_meal_at
-                else "Nothing logged since you woke at"
-            )
-            facts = f"{ate} {last}. Now: {local.strftime('%-I:%M %p')}."
-            next_workout = body.plan_for(db, user, local.date())
-            starts = body.starts_at(user, next_workout)
-            if next_workout.status == "planned" and starts and starts > local:
-                facts += f" Workout at {starts.strftime('%-I:%M %p')}."
-            if _alert(
-                db,
-                user,
-                NotificationType.food_gap,
-                title="Time to eat something",
-                facts=facts,
-                fallback=f"{ate} {last}. Have a real meal or a snack soon.",
-                dedupe_key=f"food_gap:{local.date().isoformat()}:{since.isoformat()}",
-                now=now,
-            ):
-                sent += 1
+        sent += meal_reminders(db, user, now)
 
-    # Evening summary
-    if settings.food_summary_alerts and local.time() >= SUMMARY_AT and local.time() < time(23, 30):
+    # Evening summary (calorie tracking only)
+    if (
+        tracking(settings)
+        and settings.food_summary_alerts
+        and local.time() >= SUMMARY_AT
+        and local.time() < time(23, 30)
+    ):
         if today.eaten or today.unknown:
             target = today.target
             facts = f"Eaten today: {_fmt(today.eaten)}."
@@ -307,12 +283,84 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
     return sent
 
 
+@dataclass(frozen=True)
+class Slot:
+    key: str
+    title: str
+    start: time  # remind from
+    end: time  # until
+    since: time  # a real meal after this counts
+
+
+SLOTS = (
+    Slot("breakfast", "Breakfast time", time(10, 30), time(11, 30), time(4)),
+    Slot("lunch", "Lunch time", time(13, 15), time(15), time(11)),
+    Slot("dinner", "Dinner time", time(19, 30), time(20, 30), time(16, 30)),  # then the summary
+)
+REAL_MEAL_KCAL = 250  # a coffee or a small snack isn't the meal
+
+
+def _real_meal(meal: Meal) -> bool:
+    if meal.calories is not None:
+        return meal.calories >= REAL_MEAL_KCAL
+    return meal.meal_type.value != "snack"
+
+
+def meal_reminders(db: DbSession, user: User, now: datetime) -> int:
+    """At breakfast, lunch and dinner time: a nudge to eat (or log it) if no real meal yet."""
+    tz = ZoneInfo(user.timezone)
+    local = now.astimezone(tz)
+    settings = user_settings.get_for_user(db, user)
+    wake = settings.wake_time
+    meals = body.meals_on(db, user, local.date())
+    for slot in SLOTS:
+        start = slot.start
+        if slot.key == "breakfast" and wake:  # about three hours after they wake
+            start = max(
+                time(9, 30), (datetime.combine(local.date(), wake) + timedelta(hours=3)).time()
+            )
+        if not (start <= local.time() < slot.end):
+            continue
+        since = datetime.combine(local.date(), slot.since, tz)
+        if any(m.eaten_at >= since and _real_meal(m) for m in meals):
+            continue
+        last = max((m.eaten_at for m in meals), default=None)
+        last_text = (
+            f"Last thing logged: {last.astimezone(tz).strftime('%-I:%M %p')}."
+            if last
+            else "Nothing logged yet today."
+        )
+        facts = f"It's {local.strftime('%-I:%M %p')}, {slot.key} time. {last_text}"
+        plan = body.plan_for(db, user, local.date())
+        starts = body.starts_at(user, plan)
+        if plan.status == "planned" and starts and starts > local:
+            facts += f" Workout at {starts.strftime('%-I:%M %p')}."
+        sent = _alert(
+            db,
+            user,
+            NotificationType.food_gap,
+            title=slot.title,
+            facts=facts + " Ask them to eat something, or to log it if they already ate.",
+            fallback=f"{last_text} Eat something, or log it if you already did.",
+            dedupe_key=f"food_meal:{local.date().isoformat()}:{slot.key}",
+            now=now,
+        )
+        return 1 if sent else 0
+    return 0
+
+
 def run(db: DbSession, now: datetime | None = None) -> int:
     now = now or datetime.now(UTC)
+    # Calorie trackers, and anyone who logged a meal in the last three days.
+    recent = select(Meal.user_id).where(Meal.eaten_at >= now - timedelta(days=3))
     users = db.scalars(
         select(User)
         .join(UserSettings, UserSettings.user_id == User.id)
-        .where(User.is_active.is_(True), UserSettings.track_calories.is_(True))
+        .where(
+            User.is_active.is_(True),
+            (UserSettings.track_calories.is_(True))
+            | (UserSettings.food_gap_alerts.is_(True) & User.id.in_(recent)),
+        )
     ).all()
     sent = 0
     for user in users:
@@ -389,6 +437,32 @@ def reestimate(db: DbSession, user: User, meal: Meal) -> Meal:
     kcal = estimate(db, user, meal.description)
     meal.calories = kcal
     meal.calories_source = "estimate" if kcal is not None else None
+    db.commit()
+    db.refresh(meal)
+    return meal
+
+
+def estimate_missing(db: DbSession, user: User, on: date | None = None) -> int:
+    """Estimate the day's meals that have no calories yet (say, logged before tracking was on)."""
+    if not tracking(user_settings.get_for_user(db, user)):
+        return 0
+    done = 0
+    for meal in body.meals_on(db, user, on or money.local_today(user)):
+        if meal.calories is None and meal.calories_source is None:
+            kcal = estimate(db, user, meal.description)
+            if kcal is not None:
+                meal.calories, meal.calories_source = kcal, "estimate"
+                done += 1
+    db.commit()
+    return done
+
+
+def estimate_one(db: DbSession, user: User, meal_id: int) -> Meal:
+    meal = body.get_meal(db, user, meal_id)
+    kcal = estimate(db, user, meal.description)
+    if kcal is None:
+        raise Invalid("Couldn't estimate that one right now. Enter the calories yourself.")
+    meal.calories, meal.calories_source = kcal, "estimate"
     db.commit()
     db.refresh(meal)
     return meal
