@@ -13,6 +13,8 @@
   --mauve: #8e5a6b;
   --placeholder: #8f8385;
   --overlay: rgba(44, 38, 39, 0.32);
+  /* Rows, inputs and chips inside a card: a step darker in light themes, lighter in dark ones. */
+  --inset: var(--background);
   /* The logo is black and white in every theme. */
   --iconBg: #ffffff;
   --iconInk: #111111;
@@ -76,6 +78,7 @@
   --mauve: #7c7c7a;
   --placeholder: #7c7c7a;
   --overlay: rgba(0, 0, 0, 0.6);
+  --inset: #262626;
   color-scheme: dark;
 }
 
@@ -133,5 +136,6 @@
   --mauve: #b88a99;
   --placeholder: #8c8284;
   --overlay: rgba(0, 0, 0, 0.6);
+  --inset: #2b2627;
   color-scheme: dark;
 }

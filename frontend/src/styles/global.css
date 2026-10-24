@@ -414,7 +414,7 @@ textarea::placeholder {
 }
 
 .icon-button--muted {
-  background: var(--background);
+  background: var(--inset);
 }
 
 a.avatar {
@@ -590,7 +590,7 @@ a.avatar {
   height: 48px;
   border: none;
   border-radius: var(--radius-pill);
-  background: var(--background);
+  background: var(--inset);
   padding: 0 18px;
   font-size: 16px;
 }
@@ -605,7 +605,7 @@ a.avatar {
   gap: 10px;
   padding: 12px 14px;
   border-radius: var(--radius-input);
-  background: var(--background);
+  background: var(--inset);
   font-size: 14px;
   line-height: 1.4;
 }
@@ -797,7 +797,7 @@ a.avatar {
   height: 48px;
   border: none;
   border-radius: var(--radius-input);
-  background: var(--background);
+  background: var(--inset);
   padding: 0 14px;
   font-size: 16px;
 }
@@ -829,7 +829,7 @@ a.avatar {
   padding: 0 10px;
   border-radius: var(--radius-input);
   border: 1.5px solid transparent;
-  background: var(--background);
+  background: var(--inset);
   font-size: 14px;
   display: flex;
   align-items: center;
@@ -940,7 +940,7 @@ a.avatar {
   gap: 4px;
   padding: 4px;
   border-radius: var(--radius-pill);
-  background: var(--background);
+  background: var(--inset);
 }
 
 .segmented__option {
@@ -1095,7 +1095,7 @@ a.avatar {
   padding: 0 16px;
   border-radius: var(--radius-pill);
   border: none;
-  background: var(--background);
+  background: var(--inset);
   color: var(--subtleText);
   font-size: 14px;
 }
@@ -1109,7 +1109,7 @@ a.avatar {
   height: 40px;
   border: none;
   border-radius: var(--radius-pill);
-  background: var(--background);
+  background: var(--inset);
   padding: 0 14px;
   font-size: 16px;
 }
@@ -1145,7 +1145,7 @@ a.avatar {
   gap: 14px;
   padding: 14px 16px;
   border-radius: var(--radius-row);
-  background: var(--background);
+  background: var(--inset);
 }
 
 .schedule__row--next {
@@ -1255,7 +1255,7 @@ a.avatar {
 .progress {
   height: 8px;
   border-radius: var(--radius-pill);
-  background: var(--background);
+  background: var(--inset);
   overflow: hidden;
 }
 
@@ -1283,7 +1283,7 @@ a.avatar {
 .daily-line {
   padding: 12px 14px;
   border-radius: var(--radius-input);
-  background: var(--background);
+  background: var(--inset);
   font-size: 14px;
   line-height: 1.4;
 }
@@ -1294,7 +1294,7 @@ a.avatar {
   gap: 10px;
   padding: 14px 16px;
   border-radius: var(--radius-row);
-  background: var(--background);
+  background: var(--inset);
   color: var(--text);
   text-decoration: none;
 }
@@ -1485,7 +1485,7 @@ a.avatar {
   gap: 10px;
   padding: 14px;
   border-radius: 18px;
-  background: var(--background);
+  background: var(--inset);
   font-size: 14px;
   line-height: 1.45;
 }
@@ -1501,7 +1501,7 @@ a.avatar {
   min-height: 250px;
   border: none;
   border-radius: var(--radius-row);
-  background: var(--background);
+  background: var(--inset);
   padding: 16px;
   font-size: 16px;
   font-weight: var(--weight-base);
@@ -1745,7 +1745,7 @@ a.avatar {
   gap: 10px;
   padding: 14px;
   border-radius: var(--radius-row);
-  background: var(--background);
+  background: var(--inset);
 }
 
 .todo-time .time-input {
@@ -2233,7 +2233,7 @@ a.avatar {
   padding: 14px 18px;
   border: none;
   border-radius: var(--radius-row);
-  background: var(--background);
+  background: var(--inset);
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -2323,7 +2323,7 @@ a.avatar {
   padding: 14px 16px;
   border: none;
   border-radius: var(--radius-row);
-  background: var(--background);
+  background: var(--inset);
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -2384,7 +2384,7 @@ a.avatar {
   height: var(--touch);
   border: none;
   border-radius: var(--radius-pill);
-  background: var(--background);
+  background: var(--inset);
   color: var(--text);
   font: inherit;
   font-size: 14px;
@@ -2984,7 +2984,7 @@ a.avatar {
 }
 
 .chip--plain {
-  background: var(--background);
+  background: var(--inset);
 }
 
 .install-card {
@@ -3103,7 +3103,7 @@ a.avatar {
 
 .wish {
   border-radius: var(--radius-row);
-  background: var(--background);
+  background: var(--inset);
   overflow: hidden;
 }
 
