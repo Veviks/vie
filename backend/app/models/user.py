@@ -100,5 +100,7 @@ class UserSettings(Base):
     weight_kg: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))
     goal: Mapped[str | None] = mapped_column(String(10))  # lose, maintain, gain
     goal_pace: Mapped[str | None] = mapped_column(String(10))  # gentle, steady
+    # The color theme the user picked (frontend palettes: pearl, paper, ink, pop, ocean, ...).
+    palette: Mapped[str] = mapped_column(String(12), server_default="pearl")
 
     user: Mapped[User] = relationship(back_populates="settings")

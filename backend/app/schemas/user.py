@@ -44,6 +44,7 @@ class SettingsResponse(BaseModel):
     weight_kg: float | None
     goal: str | None
     goal_pace: str | None
+    palette: str
 
 
 class SettingsUpdate(BaseModel):
@@ -74,3 +75,4 @@ class SettingsUpdate(BaseModel):
     weight_kg: float | None = Field(default=None, ge=35, le=250)
     goal: Literal["lose", "maintain", "gain"] | None = None
     goal_pace: Literal["gentle", "steady"] | None = None
+    palette: Literal["pearl", "paper", "ink", "pop", "ocean", "sage", "night"] | None = None

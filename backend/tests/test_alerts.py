@@ -211,3 +211,12 @@ def test_users_never_see_each_others_alerts(client: TestClient, db: Any, pushes:
         "https://push.test/eva@example.com",
         "https://push.test/noa@example.com",
     ]
+
+
+def test_color_theme_is_saved(client: TestClient, db: Any) -> None:
+    _, headers = make_user(db, "eva@example.com", "Eva")
+    assert client.get("/api/settings", headers=headers).json()["palette"] == "pearl"
+    saved = client.patch("/api/settings", headers=headers, json={"palette": "ink"}).json()
+    assert saved["palette"] == "ink"
+    bad = client.patch("/api/settings", headers=headers, json={"palette": "rainbow"})
+    assert bad.status_code == 422

@@ -45,6 +45,7 @@ export type Settings = {
   weight_kg: number | null;
   goal: "lose" | "maintain" | "gain" | null;
   goal_pace: "gentle" | "steady" | null;
+  palette: import("./theme").Palette;
 };
 
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
