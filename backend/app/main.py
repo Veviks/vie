@@ -24,6 +24,7 @@ from app.routers import (
     onboarding,
     pages,
     tasks,
+    wishes,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -66,6 +67,7 @@ app.include_router(money.router)
 app.include_router(alerts.router)
 app.include_router(tasks.router)
 app.include_router(tasks.lists_router)
+app.include_router(wishes.router)
 app.include_router(budgets.router)
 app.include_router(manifesto.router)
 app.include_router(calendar.router)
