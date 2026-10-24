@@ -1,4 +1,8 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
+
+import { alertsApi } from "../alerts";
+import { applyPalette } from "../theme";
 
 import { useAuth } from "../auth";
 import { Brand } from "./Brand";
@@ -8,6 +12,16 @@ import { onboardingDeferred } from "../screens/Welcome";
 export function RequireAuth() {
   const { state, retry } = useAuth();
   const location = useLocation();
+  const signedIn = state.status === "signedIn";
+
+  // The theme lives on the account: pick it up on every device after sign-in.
+  useEffect(() => {
+    if (signedIn)
+      alertsApi
+        .settings()
+        .then((s) => applyPalette(s.palette))
+        .catch(() => undefined);
+  }, [signedIn]);
 
   if (state.status === "loading") {
     return (

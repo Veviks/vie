@@ -256,7 +256,9 @@ The source is the design canvas. The colors are exposed as tokens there, and the
 - Corner radius: cards 28–32px, inner rows 20px, inputs 16px, pills and buttons 999px.
 - Primary buttons are 52px tall, dark fill, light text. Secondary buttons are outlined. Switches are 52×32. Touch targets are at least 44px.
 
-**Icon:** the circle and dot. A thin circle with a small solid dot at the top right, in `textOnAccent` on `accent`. The stroke gets bolder at small sizes; see the "Vie icon" board for 180, 120, 60, 40 and 22px.
+**Themes (added Oct 24):** users pick a palette in Settings → Theme, saved on their account (`user_settings.palette`) and mirrored on the device so the intro paints in it. Palettes in `tokens.css`: Pearl (default, the table above), Paper (black on white), Ink (white on black), Mono pop (black and white with cobalt), Ocean, Sage, Night (dark with rose). Each redefines only the color tokens, at Pearl's contrast. Vie is for everyone, not only pink.
+
+**Icon:** the circle and dot, **black on a white tile in every theme** (changed Oct 24; was `textOnAccent` on `accent`). The stroke gets bolder at small sizes; see the "Vie icon" board for 180, 120, 60, 40 and 22px.
 
 **Copy:** sentence case, short and warm. Brutal mode is blunt. Currency is "₪1,200", with no space and a thousands comma.
 

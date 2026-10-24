@@ -1,4 +1,5 @@
-/* Design tokens: Pearl and rose. The only place colors, fonts and radii are defined. */
+/* Design tokens. The only place colors, fonts and radii are defined.
+   Colors come in palettes (themes) the user picks in Settings: Pearl is the default. */
 :root {
   /* Colors */
   --background: #f4f1f0;
@@ -12,6 +13,10 @@
   --mauve: #8e5a6b;
   --placeholder: #8f8385;
   --overlay: rgba(44, 38, 39, 0.32);
+  /* The logo is black and white in every theme. */
+  --iconBg: #ffffff;
+  --iconInk: #111111;
+  color-scheme: light;
 
   /* Type */
   --font-ui: "Albert Sans", "Heebo", "Avenir Next", "Helvetica Neue", sans-serif;
@@ -42,4 +47,91 @@
   --dur: 280ms;
   --dur-slow: 600ms;
   --breath: 3.2s;
+}
+
+/* Palettes. Each redefines only colors; contrast matches Pearl's. */
+:root[data-palette="paper"] {
+  --background: #f4f4f3;
+  --cards: #ffffff;
+  --softTone: #e2e2e0;
+  --accent: #ececea;
+  --text: #141414;
+  --subtleText: #5e5e5c;
+  --textOnAccent: #141414;
+  --deepRose: #141414;
+  --mauve: #8a8a88;
+  --placeholder: #8a8a88;
+  --overlay: rgba(20, 20, 20, 0.32);
+}
+
+:root[data-palette="ink"] {
+  --background: #0f0f0f;
+  --cards: #1b1b1b;
+  --softTone: #2c2c2c;
+  --accent: #262626;
+  --text: #f4f4f3;
+  --subtleText: #a3a3a1;
+  --textOnAccent: #ffffff;
+  --deepRose: #f4f4f3;
+  --mauve: #7c7c7a;
+  --placeholder: #7c7c7a;
+  --overlay: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+:root[data-palette="pop"] {
+  --background: #f5f5f4;
+  --cards: #ffffff;
+  --softTone: #e3e3e1;
+  --accent: #2f5bff;
+  --text: #121212;
+  --subtleText: #5c5c5a;
+  --textOnAccent: #ffffff;
+  --deepRose: #2f5bff;
+  --mauve: #8c8c8a;
+  --placeholder: #8c8c8a;
+  --overlay: rgba(18, 18, 18, 0.32);
+}
+
+:root[data-palette="ocean"] {
+  --background: #eef3f6;
+  --cards: #fbfcfd;
+  --softTone: #d7e2e9;
+  --accent: #dcebf5;
+  --text: #1d2a33;
+  --subtleText: #586a77;
+  --textOnAccent: #0f2e45;
+  --deepRose: #1e4e79;
+  --mauve: #5a7fa0;
+  --placeholder: #7d8d99;
+  --overlay: rgba(29, 42, 51, 0.32);
+}
+
+:root[data-palette="sage"] {
+  --background: #f1f3ee;
+  --cards: #fcfdfb;
+  --softTone: #dce3d5;
+  --accent: #e2ecd8;
+  --text: #252a23;
+  --subtleText: #606a5b;
+  --textOnAccent: #22361a;
+  --deepRose: #3e5e2d;
+  --mauve: #7b8f6a;
+  --placeholder: #838b7e;
+  --overlay: rgba(37, 42, 35, 0.32);
+}
+
+:root[data-palette="night"] {
+  --background: #141213;
+  --cards: #1f1c1d;
+  --softTone: #2f2a2b;
+  --accent: #3b222a;
+  --text: #f2eceb;
+  --subtleText: #a99fa1;
+  --textOnAccent: #f8e4e8;
+  --deepRose: #e9a9ba;
+  --mauve: #b88a99;
+  --placeholder: #8c8284;
+  --overlay: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
 }

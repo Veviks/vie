@@ -131,8 +131,8 @@ textarea::placeholder {
 }
 
 .vie-icon {
-  background: var(--accent);
-  color: var(--textOnAccent);
+  background: var(--iconBg);
+  color: var(--iconInk);
   box-shadow: inset 0 0 0 0.5px var(--softTone);
   display: flex;
   align-items: center;
@@ -3274,4 +3274,73 @@ a.avatar {
   font-size: 12px;
   opacity: 0.8;
   line-height: 1.4;
+}
+
+/* Theme picker */
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.theme {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 8px 12px;
+  border-radius: var(--radius-row);
+  border: 1.5px solid var(--softTone);
+  background: var(--cards);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme--on {
+  border-color: var(--text);
+}
+
+.theme__preview {
+  display: flex;
+  align-items: flex-end;
+  height: 64px;
+  padding: 8px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--softTone);
+}
+
+.theme__card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 9px;
+}
+
+.theme__line {
+  width: 40%;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.theme__chip {
+  width: 30%;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.theme__name {
+  padding: 0 4px;
+  font-size: 15px;
+}
+
+.theme__hint {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--subtleText);
 }

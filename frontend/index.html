@@ -18,14 +18,28 @@
       href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@100;200;300;400&family=Noto+Serif+Display:wght@100;200;300;400&family=Heebo:wght@100;200;300;400&display=swap"
     />
     <title>Vie</title>
+    <script>
+      // The user's theme, before anything paints (saved on this device by theme.ts).
+      try {
+        var palette = localStorage.getItem("vie.palette");
+        if (palette && palette !== "pearl") document.documentElement.setAttribute("data-palette", palette);
+      } catch (e) {}
+    </script>
     <style>
       /* Paints before the app loads, so there's no white flash. Colors mirror tokens.css.
          One background color: the icon is drawn straight onto it. */
-      html, body { margin: 0; background: #f4f1f0; }
+      :root { --intro-bg: #f4f1f0; --intro-mark: #3e1525; --intro-name: #2c2627; --intro-tag: #6e6366; }
+      :root[data-palette="paper"] { --intro-bg: #f4f4f3; --intro-mark: #141414; --intro-name: #141414; --intro-tag: #5e5e5c; }
+      :root[data-palette="ink"] { --intro-bg: #0f0f0f; --intro-mark: #ffffff; --intro-name: #f4f4f3; --intro-tag: #a3a3a1; }
+      :root[data-palette="pop"] { --intro-bg: #f5f5f4; --intro-mark: #2f5bff; --intro-name: #121212; --intro-tag: #5c5c5a; }
+      :root[data-palette="ocean"] { --intro-bg: #eef3f6; --intro-mark: #0f2e45; --intro-name: #1d2a33; --intro-tag: #586a77; }
+      :root[data-palette="sage"] { --intro-bg: #f1f3ee; --intro-mark: #22361a; --intro-name: #252a23; --intro-tag: #606a5b; }
+      :root[data-palette="night"] { --intro-bg: #141213; --intro-mark: #f8e4e8; --intro-name: #f2eceb; --intro-tag: #a99fa1; }
+      html, body { margin: 0; background: var(--intro-bg); }
       #intro {
         position: fixed; inset: 0; z-index: 100;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-        background: #f4f1f0; color: #3e1525;
+        background: var(--intro-bg); color: var(--intro-mark);
         font-family: "Albert Sans", "Heebo", "Avenir Next", "Helvetica Neue", sans-serif; font-weight: 300;
         transition: opacity 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
       }
@@ -43,10 +57,10 @@
         transform-origin: 34.6px 13.4px; transform: scale(0);
         animation: pop 600ms 1050ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
       }
-      .intro__name { font-size: 44px; font-weight: 200; letter-spacing: -0.02em; line-height: 1; color: #2c2627;
+      .intro__name { font-size: 44px; font-weight: 200; letter-spacing: -0.02em; line-height: 1; color: var(--intro-name);
         opacity: 0; animation: intro-up 700ms 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
       .intro__tag { font-family: "Noto Serif Display", Didot, Georgia, serif; font-weight: 200; font-size: 15px;
-        letter-spacing: 0.08em; text-transform: uppercase; color: #6e6366;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--intro-tag);
         opacity: 0; animation: intro-up 700ms 1450ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
       @keyframes draw { to { stroke-dashoffset: 0; } }
       @keyframes pop { to { transform: scale(1); } }
