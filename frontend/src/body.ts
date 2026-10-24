@@ -40,8 +40,9 @@ export const bodyApi = {
   skip: () => api<Plan>("/api/body/sessions/skip", { method: "POST" }),
   swap: (routineItemId: number | null) => api<Plan>("/api/body/sessions/swap", { method: "POST", ...json({ routine_item_id: routineItemId }) }),
   undo: () => api<Plan>("/api/body/sessions/undo", { method: "POST" }),
-  addMeal: (description: string) => api<Meal>("/api/body/meals", { method: "POST", ...json({ description }) }),
-  changeMeal: (id: number, changes: { description?: string; meal_type?: MealType; feeling?: string; clear_feeling?: boolean }) =>
+  addMeal: (description: string, eatenAt?: string) =>
+    api<Meal>("/api/body/meals", { method: "POST", ...json(eatenAt ? { description, eaten_at: eatenAt } : { description }) }),
+  changeMeal: (id: number, changes: { description?: string; meal_type?: MealType; eaten_at?: string; feeling?: string; clear_feeling?: boolean }) =>
     api<Meal>(`/api/body/meals/${id}`, { method: "PATCH", ...json(changes) }),
   removeMeal: (id: number) => api<void>(`/api/body/meals/${id}`, { method: "DELETE" }),
 };

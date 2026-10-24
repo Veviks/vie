@@ -2,14 +2,16 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ApiError } from "../api";
 import { bodyApi, FEELINGS, feelingLabel, mealLabel, type Meal, type MealType } from "../body";
+import { hhmm, isoDateIn, zonedIso } from "../format";
 
 const TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 
-type Props = { meal: Meal; onClose: () => void; onSaved: () => void };
+type Props = { meal: Meal; timeZone: string; onClose: () => void; onSaved: () => void };
 
-/** Edit a meal: what it was, which meal, how it felt. No calories, ever. */
-export function MealSheet({ meal, onClose, onSaved }: Props) {
+/** Edit a meal: what it was, when, which meal, how it felt. */
+export function MealSheet({ meal, timeZone, onClose, onSaved }: Props) {
   const [description, setDescription] = useState(meal.description);
+  const [at, setAt] = useState(hhmm(meal.eaten_at, timeZone));
   const [type, setType] = useState<MealType>(meal.meal_type);
   const [feeling, setFeeling] = useState<string | null>(meal.feeling);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -41,6 +43,8 @@ export function MealSheet({ meal, onClose, onSaved }: Props) {
       bodyApi.changeMeal(meal.id, {
         description,
         meal_type: type,
+        // Same day as before, at the new time.
+        ...(at && at !== hhmm(meal.eaten_at, timeZone) ? { eaten_at: zonedIso(isoDateIn(new Date(meal.eaten_at), timeZone), at, timeZone) } : {}),
         ...(feeling ? { feeling } : { clear_feeling: true }),
       }),
     );
@@ -58,6 +62,10 @@ export function MealSheet({ meal, onClose, onSaved }: Props) {
         <label className="field">
           <span className="field__label">What you ate</span>
           <input className="field__input" type="text" required maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="field__label">When you ate it</span>
+          <input className="field__input" type="time" required value={at} onChange={(e) => setAt(e.target.value)} />
         </label>
         <div className="field">
           <span className="field__label" id="meal-type-label">

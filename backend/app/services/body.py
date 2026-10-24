@@ -5,6 +5,7 @@ Weeks run Monday to Sunday here, as in the Body design. No calories or weight, e
 
 import hashlib
 import logging
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.models import Meal, MealType, RoutineItem, SessionStatus, User, WorkoutSession
 from app.services import agent, calendar, money, prompts
+from app.services.questionnaire import parse_time
 
 logger = logging.getLogger(__name__)
 
@@ -236,6 +238,41 @@ def _infer_type(
     return MealType.snack if guess in logged else guess
 
 
+_TIME = r"(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)?)"
+_LEADING_AT = re.compile(rf"^\s*at\s+{_TIME}(?![\d])[\s,:-]*", re.I)
+_LEADING_CLOCK = re.compile(r"^\s*(\d{1,2}[:.]\d{2}\s*(?:am|pm)?)(?![\d])[\s,:-]*", re.I)
+_TRAILING_AT = re.compile(rf"[\s,]+at\s+{_TIME}\s*$", re.I)
+
+
+def meal_time(text: str, user: User, now: datetime | None = None) -> tuple[str, datetime]:
+    """'at 10 eggs', '10:30 yogurt', 'pasta at 21' -> the food, and when it was eaten.
+
+    No time means now. A time later than now means last night ('at 22 pasta' typed at 1 AM).
+    """
+    now = now or datetime.now(UTC)
+    for pattern in (_LEADING_AT, _LEADING_CLOCK, _TRAILING_AT):
+        match = pattern.search(text)
+        if not match:
+            continue
+        try:
+            at = parse_time(match.group(1))
+        except ValueError:
+            continue
+        tz = ZoneInfo(user.timezone)
+        local_now = now.astimezone(tz)
+        when = datetime.combine(local_now.date(), at, tz)
+        if when > local_now + timedelta(minutes=5):
+            when -= timedelta(days=1)
+        rest = (text[: match.start()] + " " + text[match.end() :]).strip(" ,-")
+        return " ".join(rest.split()), when.astimezone(UTC)
+    return text, now
+
+
+def _not_future(eaten_at: datetime) -> None:
+    if eaten_at > datetime.now(UTC) + timedelta(minutes=5):
+        raise Invalid("That time hasn't happened yet. Log meals after you eat them.")
+
+
 def meals_on(db: DbSession, user: User, day: date) -> list[Meal]:
     window = money.day_window(user, day)
     return list(
@@ -279,9 +316,11 @@ def add_meal(
     feeling: str | None = None,
 ) -> Meal:
     text = " ".join(description.split())[:300]
+    if eaten_at is None:
+        text, eaten_at = meal_time(text, user)
     if not text:
         raise Invalid("Write what you ate.")
-    eaten_at = eaten_at or datetime.now(UTC)
+    _not_future(eaten_at)
     local = eaten_at.astimezone(ZoneInfo(user.timezone))
     meal = Meal(
         user_id=user.id,
@@ -302,6 +341,7 @@ def update_meal(
     user: User,
     meal_id: int,
     *,
+    eaten_at: datetime | None = None,
     description: str | None = None,
     meal_type: MealType | None = None,
     feeling: str | None = None,
@@ -313,6 +353,9 @@ def update_meal(
         if not text:
             raise Invalid("Write what you ate.")
         meal.description = text
+    if eaten_at is not None:
+        _not_future(eaten_at)
+        meal.eaten_at = eaten_at
     if meal_type is not None:
         meal.meal_type = meal_type
     if clear_feeling:
