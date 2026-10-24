@@ -5,7 +5,7 @@ import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.db import SessionLocal
-from app.services import ahead, pillars, reminders, workouts
+from app.services import ahead, food, pillars, reminders, workouts
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,14 @@ def run_morning_pillars() -> None:
             pillars.run_morning(db)
     except Exception:
         logger.exception("Morning pillars job failed")
+
+
+def run_food() -> None:
+    try:
+        with SessionLocal() as db:
+            food.run(db)
+    except Exception:
+        logger.exception("Food job failed")
 
 
 def run_before_workouts() -> None:
@@ -65,6 +73,9 @@ def start() -> BackgroundScheduler:
         id="before_workouts",
         max_instances=1,
         coalesce=True,
+    )
+    scheduler.add_job(
+        run_food, "cron", minute="*/15", second=40, id="food", max_instances=1, coalesce=True
     )
     scheduler.start()
     logger.info("Scheduler started")

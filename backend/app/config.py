@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     ai_model_tip: str = "claude-opus-5-5"
     ai_model_onboarding: str = "claude-sonnet-5-5"
     ai_model_draft: str = "claude-opus-5-5"
+    ai_model_food: str = "claude-sonnet-5-5"
+    ai_model_food_photo: str = "claude-opus-5-5"
 
     vapid_public_key: str = ""
     vapid_private_key: str = ""

@@ -22,7 +22,20 @@ from app.models import AIUsage, User
 
 logger = logging.getLogger(__name__)
 
-Job = Literal["categorize", "reaction", "pillars", "reminder", "tip", "onboarding", "draft"]
+Job = Literal[
+    "categorize",
+    "reaction",
+    "pillars",
+    "reminder",
+    "tip",
+    "onboarding",
+    "draft",
+    "food",
+    "food_photo",
+    "food_alert",
+]
+# A user message: plain text, or content blocks (for example an image and a note).
+Content = str | list[dict[str, Any]]
 
 # Models that take output_config.effort and the server-side refusal fallback.
 _EFFORT_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-opus-5"}
@@ -55,11 +68,14 @@ def model_for(job: Job) -> str:
         "tip": settings.ai_model_tip,
         "onboarding": settings.ai_model_onboarding,
         "draft": settings.ai_model_draft,
+        "food": settings.ai_model_food,
+        "food_photo": settings.ai_model_food_photo,
+        "food_alert": settings.ai_model_reminder,
     }[job]
 
 
 def _send(
-    model: str, system: str, content: str, max_tokens: int, schema: dict[str, Any] | None
+    model: str, system: str, content: Content, max_tokens: int, schema: dict[str, Any] | None
 ) -> Reply:
     output_config: dict[str, Any] = {}
     if model in _EFFORT_MODELS:
@@ -122,7 +138,7 @@ def ask(
     job: Job,
     *,
     system: str,
-    content: str,
+    content: Content,
     max_tokens: int,
     schema: dict[str, Any] | None = None,
 ) -> str | None:

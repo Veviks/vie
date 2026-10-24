@@ -6,12 +6,13 @@ import { hhmm, isoDateIn, zonedIso } from "../format";
 
 const TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 
-type Props = { meal: Meal; timeZone: string; onClose: () => void; onSaved: () => void };
+type Props = { meal: Meal; timeZone: string; tracking?: boolean; onClose: () => void; onSaved: () => void };
 
 /** Edit a meal: what it was, when, which meal, how it felt. */
-export function MealSheet({ meal, timeZone, onClose, onSaved }: Props) {
+export function MealSheet({ meal, timeZone, tracking = false, onClose, onSaved }: Props) {
   const [description, setDescription] = useState(meal.description);
   const [at, setAt] = useState(hhmm(meal.eaten_at, timeZone));
+  const [calories, setCalories] = useState(meal.calories === null ? "" : String(meal.calories));
   const [type, setType] = useState<MealType>(meal.meal_type);
   const [feeling, setFeeling] = useState<string | null>(meal.feeling);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -45,6 +46,12 @@ export function MealSheet({ meal, timeZone, onClose, onSaved }: Props) {
         meal_type: type,
         // Same day as before, at the new time.
         ...(at && at !== hhmm(meal.eaten_at, timeZone) ? { eaten_at: zonedIso(isoDateIn(new Date(meal.eaten_at), timeZone), at, timeZone) } : {}),
+        // Only send calories when the user changed the number themselves.
+        ...(tracking && calories.trim() !== (meal.calories === null ? "" : String(meal.calories))
+          ? calories.trim()
+            ? { calories: Math.round(Number(calories.replace(/[,\s]/g, ""))) }
+            : { clear_calories: true }
+          : {}),
         ...(feeling ? { feeling } : { clear_feeling: true }),
       }),
     );
@@ -63,10 +70,18 @@ export function MealSheet({ meal, timeZone, onClose, onSaved }: Props) {
           <span className="field__label">What you ate</span>
           <input className="field__input" type="text" required maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
-        <label className="field">
-          <span className="field__label">When you ate it</span>
-          <input className="field__input" type="time" required value={at} onChange={(e) => setAt(e.target.value)} />
-        </label>
+        <div className={tracking ? "field-grid field-grid--even" : undefined}>
+          <label className="field">
+            <span className="field__label">When you ate it</span>
+            <input className="field__input" type="time" required value={at} onChange={(e) => setAt(e.target.value)} />
+          </label>
+          {tracking && (
+            <label className="field">
+              <span className="field__label">{meal.calories_source === "manual" ? "Calories" : "Calories (estimate)"}</span>
+              <input className="field__input" inputMode="numeric" placeholder="kcal" value={calories} onChange={(e) => setCalories(e.target.value)} />
+            </label>
+          )}
+        </div>
         <div className="field">
           <span className="field__label" id="meal-type-label">
             Meal

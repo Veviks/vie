@@ -87,5 +87,8 @@ class Meal(Base):
     meal_type: Mapped[MealType] = mapped_column(Enum(MealType, name="meal_type"))
     description: Mapped[str] = mapped_column(String(300))
     eaten_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Only when the user tracks calories. source: estimate (from the text), photo, or manual.
+    calories: Mapped[int | None] = mapped_column(Integer)
+    calories_source: Mapped[str | None] = mapped_column(String(10))
     feeling: Mapped[str | None] = mapped_column(String(30))  # energized, steady, heavy, tired...
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

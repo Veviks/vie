@@ -163,7 +163,8 @@ All screens are on the design canvas. The UI is in English, mobile-first at 390p
 - **This week strip:** done, planned or rest per day.
 - **Today's workout card:** the Body pillar line, the exercise list with sets × reps, "Start workout" and "Swap".
 - **My routine,** with "Edit routine".
-- **Food today:** meals in free text, each with a feeling tag. **No calorie or weight tracking by default.**
+- **Food today:** meals in free text, each with a feeling tag and the time eaten ("at 10 eggs" works too). **No calorie or weight tracking by default.**
+- **Calories (opt-in, added Oct 24 at Eva's request):** "Calories and food alerts" turns on tracking. Claude estimates each meal from its text or a plate photo (the photo is never stored); the user can correct it. The daily target is either the user's own number or calculated in code (`services/calorie_plan.py`: Mifflin-St Jeor x an activity factor from the routine's workouts a week, plus the goal; safety floors 1,200/1,500 kcal and never below resting when losing). Food alerts, each switchable and on by default once tracking is on: time to eat (5-hour gap), evening summary, over target (once a day). Food prompts never shame, never suggest restricting or compensating, and point to a dietitian for goals.
 - **"Before your workout" tip,** combining meals and calendar.
 
 ### Login, and Not invited
@@ -282,6 +283,8 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 
 | Idea | Placement | Notes |
 |---|---|---|
+| **Several named to-do lists** (added Oct 24) | ✅ Built Oct 24: list tabs on the Home To do card | Create, rename, delete; existing tasks moved into "To do". |
+| **Wish list with saving toward items** (added Oct 24) | ✅ Built Oct 24: a card on Money | Put money aside (not a transfer; budgets unaffected), price in days of the daily line, Bought it logs the expense. |
 | **To-do checklist** (added Oct 6) | ✅ Built Oct 6: a To do card on Home | Small tasks with no time or date: add, tick off. Every task gets `user_id`. Later: pillars can point at tasks (milestone 7), and tasks with a time go to the calendar (8b). |
 
 ---

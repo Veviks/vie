@@ -13,6 +13,7 @@ const filters: { value: "all" | AlertKind; label: string }[] = [
   { value: "all", label: "All" },
   { value: "money", label: "Money" },
   { value: "reminders", label: "Reminders" },
+  { value: "food", label: "Food" },
   { value: "insights", label: "Insights" },
 ];
 

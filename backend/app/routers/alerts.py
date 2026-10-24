@@ -26,7 +26,7 @@ from app.services import notifications, push, reminders
 router = APIRouter(prefix="/api", tags=["alerts"])
 
 
-def _kind(n: Notification) -> Literal["money", "reminders", "insights"]:
+def _kind(n: Notification) -> Literal["money", "reminders", "insights", "food"]:
     for kind, types in notifications.FILTERS.items():
         if n.type in types:
             return kind  # type: ignore[return-value]
@@ -50,7 +50,9 @@ def _out(n: Notification) -> AlertOut:
 
 @router.get("/alerts", response_model=Inbox)
 def inbox(
-    user: CurrentUser, db: DbSession, kind: Literal["all", "money", "reminders", "insights"] = "all"
+    user: CurrentUser,
+    db: DbSession,
+    kind: Literal["all", "money", "reminders", "insights", "food"] = "all",
 ) -> Inbox:
     tz = ZoneInfo(user.timezone)
     items = notifications.inbox(db, user, kind)

@@ -54,7 +54,7 @@ export function Body() {
             </section>
           )}
 
-          <FoodCard meals={data.data.meals} timeZone={me.timezone} onChange={data.reload} />
+          <FoodCard meals={data.data.meals} calories={data.data.calories} timeZone={me.timezone} onChange={data.reload} />
 
           {data.data.tip && data.data.today.workout && (
             <section className="card card--accent tip-card">

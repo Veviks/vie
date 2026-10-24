@@ -1,5 +1,6 @@
 import enum
 from datetime import datetime, time
+from decimal import Decimal
 
 from sqlalchemy import (
     ARRAY,
@@ -8,6 +9,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
+    Numeric,
     String,
     Time,
     func,
@@ -84,5 +86,19 @@ class UserSettings(Base):
         ARRAY(String(300)), default=list, server_default="{}"
     )
     write_calendar_id: Mapped[str | None] = mapped_column(String(300))
+    # Calories are opt-in (Vie's default is no calorie talk). The target is the user's own number.
+    track_calories: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    calorie_target: Mapped[int | None] = mapped_column(Integer)
+    food_gap_alerts: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    food_summary_alerts: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    food_over_alerts: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    # A calculated target (calorie_mode "calculated") comes from these, the goal and the routine.
+    calorie_mode: Mapped[str] = mapped_column(String(10), server_default="manual")
+    sex: Mapped[str | None] = mapped_column(String(10))  # female, male
+    age: Mapped[int | None] = mapped_column(Integer)
+    height_cm: Mapped[int | None] = mapped_column(Integer)
+    weight_kg: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))
+    goal: Mapped[str | None] = mapped_column(String(10))  # lose, maintain, gain
+    goal_pace: Mapped[str | None] = mapped_column(String(10))  # gentle, steady
 
     user: Mapped[User] = relationship(back_populates="settings")

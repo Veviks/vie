@@ -11,7 +11,7 @@ class AlertOut(BaseModel):
 
     id: int
     type: NotificationType
-    kind: Literal["money", "reminders", "insights"]
+    kind: Literal["money", "reminders", "insights", "food"]
     title: str
     body: str
     deep_link: str | None
