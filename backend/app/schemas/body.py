@@ -44,6 +44,8 @@ class MealOut(BaseModel):
     description: str
     eaten_at: datetime
     feeling: str | None
+    calories: int | None
+    calories_source: str | None  # estimate, photo, manual
 
 
 class MealIn(BaseModel):
@@ -63,6 +65,24 @@ class MealUpdate(BaseModel):
     eaten_at: datetime | None = None
     feeling: str | None = None
     clear_feeling: bool = False
+    calories: int | None = Field(default=None, ge=0, le=5000)
+    clear_calories: bool = False
+
+
+class CaloriesToday(BaseModel):
+    tracking: bool
+    target: int | None
+    eaten: int
+    unknown: int  # meals without an estimate
+
+
+class MealPhotoIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    image: str = Field(max_length=7_500_000)  # base64, about 5 MB
+    media_type: str = Field(max_length=20)
+    note: str | None = Field(default=None, max_length=200)
+    eaten_at: datetime | None = None
 
 
 class BodyToday(BaseModel):
@@ -74,9 +94,32 @@ class BodyToday(BaseModel):
     body_line: str | None  # today's Body pillar line
     meals: list[MealOut]
     tip: str | None
+    calories: CaloriesToday
 
 
 class SwapIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     routine_item_id: int | None = None  # None = rest today
+
+
+class CaloriePlanIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sex: str
+    age: int
+    height_cm: int
+    weight_kg: float
+    goal: str
+    goal_pace: str | None = None
+
+
+class CaloriePlanOut(BaseModel):
+    resting: int
+    workouts_per_week: int
+    activity_factor: float
+    activity_label: str
+    maintenance: int
+    adjustment: int
+    target: int
+    floored: bool

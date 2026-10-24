@@ -14,6 +14,9 @@ class NotificationType(enum.StrEnum):
     ahead_of_pace = "ahead_of_pace"
     late_night = "late_night"
     weekly_insight = "weekly_insight"
+    food_gap = "food_gap"
+    food_summary = "food_summary"
+    food_over = "food_over"
     test = "test"
 
 

@@ -3220,3 +3220,58 @@ a.avatar {
 .wish .confirm-delete .text-button {
   white-space: nowrap;
 }
+
+/* Calories (opt-in) */
+
+.meal__kcal {
+  white-space: nowrap;
+}
+
+.food-settings {
+  align-self: flex-start;
+  font-size: 13px;
+  color: var(--subtleText);
+  min-height: var(--touch);
+}
+
+.meal-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calorie-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.calorie-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-row);
+  background: var(--accent);
+  color: var(--textOnAccent);
+}
+
+.calorie-plan__target {
+  font-size: 24px;
+  font-weight: var(--weight-thin);
+  letter-spacing: var(--number-tracking);
+}
+
+.calorie-plan__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.calorie-plan__note {
+  font-size: 12px;
+  opacity: 0.8;
+  line-height: 1.4;
+}

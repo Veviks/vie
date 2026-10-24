@@ -1,6 +1,6 @@
 import { api } from "./api";
 
-export type AlertKind = "money" | "reminders" | "insights";
+export type AlertKind = "money" | "reminders" | "insights" | "food";
 
 export type Alert = {
   id: number;
@@ -33,6 +33,18 @@ export type Settings = {
   budget_cycle_day: number;
   quiet_hours_start: string | null;
   quiet_hours_end: string | null;
+  track_calories: boolean;
+  calorie_target: number | null;
+  food_gap_alerts: boolean;
+  food_summary_alerts: boolean;
+  food_over_alerts: boolean;
+  calorie_mode: "manual" | "calculated";
+  sex: "female" | "male" | null;
+  age: number | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  goal: "lose" | "maintain" | "gain" | null;
+  goal_pace: "gentle" | "steady" | null;
 };
 
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });

@@ -19,6 +19,7 @@ FILTERS: dict[str, set[NotificationType]] = {
     "money": {T.after_purchase, T.ahead_of_pace, T.late_night},
     "reminders": {T.scheduled_reminder, T.before_workout, T.test},
     "insights": {T.weekly_insight},
+    "food": {T.food_gap, T.food_summary, T.food_over},
 }
 MONEY = FILTERS["money"]
 

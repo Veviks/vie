@@ -1,4 +1,5 @@
 from datetime import time
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -31,6 +32,18 @@ class SettingsResponse(BaseModel):
     smart_late_night: bool
     smart_weekly_insight: bool
     budget_cycle_day: int
+    track_calories: bool
+    calorie_target: int | None
+    food_gap_alerts: bool
+    food_summary_alerts: bool
+    food_over_alerts: bool
+    calorie_mode: str
+    sex: str | None
+    age: int | None
+    height_cm: int | None
+    weight_kg: float | None
+    goal: str | None
+    goal_pace: str | None
 
 
 class SettingsUpdate(BaseModel):
@@ -49,3 +62,15 @@ class SettingsUpdate(BaseModel):
     smart_late_night: bool | None = None
     smart_weekly_insight: bool | None = None
     budget_cycle_day: int | None = Field(default=None, ge=1, le=28)
+    track_calories: bool | None = None
+    calorie_target: int | None = Field(default=None, ge=800, le=6000)
+    food_gap_alerts: bool | None = None
+    food_summary_alerts: bool | None = None
+    food_over_alerts: bool | None = None
+    calorie_mode: Literal["manual", "calculated"] | None = None
+    sex: Literal["female", "male"] | None = None
+    age: int | None = Field(default=None, ge=16, le=100)
+    height_cm: int | None = Field(default=None, ge=120, le=230)
+    weight_kg: float | None = Field(default=None, ge=35, le=250)
+    goal: Literal["lose", "maintain", "gain"] | None = None
+    goal_pace: Literal["gentle", "steady"] | None = None
