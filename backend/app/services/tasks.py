@@ -1,4 +1,6 @@
-"""The to-do checklist. Every query filters on the current user's id.
+"""To-do lists. Every query filters on the current user's id.
+
+A user has one or more named lists (Work, Personal...). Each task belongs to one list.
 
 A task can have a time. Then it also gets a 30-minute event in the user's Google Calendar
 (when Vie may edit it). Ticking it off keeps the event; deleting the task removes it.
@@ -9,10 +11,10 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session as DbSession
 
-from app.models import Task, User
+from app.models import Task, TaskList, User
 from app.services import calendar, money
 
 logger = logging.getLogger(__name__)
@@ -20,19 +22,121 @@ logger = logging.getLogger(__name__)
 EVENT_MINUTES = 30
 
 
+DEFAULT_LIST = "To do"
+MAX_LISTS = 12
+
+
 class NotFound(Exception):
     pass
 
 
-def visible(db: DbSession, user: User) -> list[Task]:
+class Invalid(ValueError):
+    pass
+
+
+# Lists
+
+
+def lists(db: DbSession, user: User) -> list[TaskList]:
+    """The user's lists in order. A first "To do" list is made if they have none."""
+    rows = list(
+        db.scalars(
+            select(TaskList)
+            .where(TaskList.user_id == user.id)
+            .order_by(TaskList.sort_order, TaskList.id)
+        )
+    )
+    if not rows:
+        first = TaskList(user_id=user.id, name=DEFAULT_LIST, sort_order=0)
+        db.add(first)
+        db.commit()
+        db.refresh(first)
+        rows = [first]
+    return rows
+
+
+def open_counts(db: DbSession, user: User) -> dict[int, int]:
+    return dict(
+        db.execute(
+            select(Task.list_id, func.count())
+            .where(Task.user_id == user.id, Task.done_at.is_(None))
+            .group_by(Task.list_id)
+        ).all()
+    )
+
+
+def get_list(db: DbSession, user: User, list_id: int) -> TaskList:
+    row = db.scalar(select(TaskList).where(TaskList.id == list_id, TaskList.user_id == user.id))
+    if row is None:
+        raise NotFound("That list doesn't exist.")
+    return row
+
+
+def _list_name(db: DbSession, user: User, name: str, keep_id: int | None = None) -> str:
+    name = " ".join(name.split())[:40]
+    if not name:
+        raise Invalid("Give the list a name, like Work or Personal.")
+    taken = db.scalar(
+        select(TaskList).where(
+            TaskList.user_id == user.id,
+            func.lower(TaskList.name) == name.lower(),
+            TaskList.id != (keep_id or 0),
+        )
+    )
+    if taken:
+        raise Invalid(f'You already have a list called "{taken.name}".')
+    return name
+
+
+def create_list(db: DbSession, user: User, name: str) -> TaskList:
+    existing = lists(db, user)
+    if len(existing) >= MAX_LISTS:
+        raise Invalid(f"That's {MAX_LISTS} lists. Remove one before adding another.")
+    row = TaskList(
+        user_id=user.id,
+        name=_list_name(db, user, name),
+        sort_order=max(r.sort_order for r in existing) + 1,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def rename_list(db: DbSession, user: User, list_id: int, name: str) -> TaskList:
+    row = get_list(db, user, list_id)
+    row.name = _list_name(db, user, name, keep_id=row.id)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def delete_list(db: DbSession, user: User, list_id: int) -> None:
+    """Delete a list and its tasks (and their calendar events). The last list stays."""
+    row = get_list(db, user, list_id)
+    if len(lists(db, user)) == 1:
+        raise Invalid("Keep at least one list. You can rename this one instead.")
+    for task in db.scalars(select(Task).where(Task.list_id == row.id)).all():
+        if task.calendar_event_id:
+            task.due_at = None
+            _sync_event(db, user, task)
+    db.delete(row)
+    db.commit()
+
+
+# Tasks
+
+
+def visible(db: DbSession, user: User, list_id: int | None = None) -> list[Task]:
     """Open tasks, oldest first, then the ones finished today (local time)."""
     today = money.day_window(user, money.local_today(user))
-    tasks = db.scalars(
-        select(Task).where(
-            Task.user_id == user.id,
-            or_(Task.done_at.is_(None), Task.done_at >= today.start),
-        )
-    ).all()
+    query = select(Task).where(
+        Task.user_id == user.id,
+        or_(Task.done_at.is_(None), Task.done_at >= today.start),
+    )
+    if list_id is not None:
+        query = query.where(Task.list_id == get_list(db, user, list_id).id)
+    tasks = db.scalars(query).all()
     return sorted(tasks, key=lambda t: (t.done_at is not None, t.done_at or t.created_at, t.id))
 
 
@@ -68,8 +172,15 @@ def _sync_event(db: DbSession, user: User, task: Task) -> None:
         logger.warning("Couldn't sync task %s to the calendar: %s", task.id, type(exc).__name__)
 
 
-def add(db: DbSession, user: User, text: str, due_at: datetime | None = None) -> Task:
-    task = Task(user_id=user.id, text=" ".join(text.split()), due_at=due_at)
+def add(
+    db: DbSession,
+    user: User,
+    text: str,
+    due_at: datetime | None = None,
+    list_id: int | None = None,
+) -> Task:
+    target = get_list(db, user, list_id) if list_id is not None else lists(db, user)[0]
+    task = Task(user_id=user.id, list_id=target.id, text=" ".join(text.split()), due_at=due_at)
     db.add(task)
     db.commit()
     if due_at is not None:
@@ -97,9 +208,12 @@ def update(
     text: str | None = None,
     done: bool | None = None,
     due_at: datetime | None | object = _KEEP,
+    list_id: int | None = None,
 ) -> Task:
     task = get(db, user, task_id)
     resync = False
+    if list_id is not None:
+        task.list_id = get_list(db, user, list_id).id
     if text is not None:
         task.text = " ".join(text.split())
         resync = task.due_at is not None

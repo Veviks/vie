@@ -3046,3 +3046,49 @@ a.avatar {
   font-size: 22px;
   font-weight: var(--weight-thin);
 }
+
+/* To-do lists */
+
+.todo-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.todo-lists {
+  margin-top: -4px;
+}
+
+.todo-lists .filter-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.todo-lists__count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--textOnAccent);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.todo-lists__new {
+  color: var(--subtleText);
+}
+
+.list-manage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.list-manage .pill-input {
+  flex: 1 1 160px;
+}

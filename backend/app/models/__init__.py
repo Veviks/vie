@@ -5,7 +5,7 @@ from app.models.manifesto import Manifesto, Pillar
 from app.models.money import Category, CategoryRule, Expense, ExpenseSource
 from app.models.notify import Feedback, Notification, NotificationType, PushSubscription
 from app.models.onboarding import OnboardingState
-from app.models.tasks import Task
+from app.models.tasks import Task, TaskList
 from app.models.user import MoneyHarshness, ReminderTone, User, UserSettings
 
 __all__ = [
@@ -31,6 +31,7 @@ __all__ = [
     "ReminderTone",
     "Session",
     "Task",
+    "TaskList",
     "User",
     "UserSettings",
 ]
