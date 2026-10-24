@@ -1,11 +1,12 @@
 """Scheduled reminders at the user's chosen times.
 
-With a manifesto, each reminder comes from the pillar the user needs most right now (Claude
-picks and phrases it; without Claude, the pillars take turns). Without a manifesto it's a
-short template in the user's tone. Numbers come from code.
+With a manifesto, each reminder is an inspiring line in the spirit of the whole manifesto,
+themed by a pillar (Claude writes it; without Claude, one of the manifesto's own sentences).
+Without a manifesto it's a short template in the user's tone. Numbers come from code.
 """
 
 import logging
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -14,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import Notification, NotificationType, ReminderTone, User, UserSettings
-from app.services import agent, money, notifications, pillars, prompts
+from app.services import agent, manifesto, money, notifications, pillars, prompts
 from app.services.money_format import format_shekels
 
 logger = logging.getLogger(__name__)
@@ -63,34 +64,44 @@ REMINDER_SCHEMA_BASE = {
 }
 
 
-def _used_today(db: DbSession, user: User, day: str) -> list[str]:
-    """Pillar names already used by today's reminders, from their titles."""
-    titles = db.scalars(
-        select(Notification.title).where(
-            Notification.user_id == user.id,
-            Notification.type == NotificationType.scheduled_reminder,
-            Notification.dedupe_key.like(f"reminder:{day}:%"),
+def _sent_today(db: DbSession, user: User, day: str) -> list[Notification]:
+    return list(
+        db.scalars(
+            select(Notification)
+            .where(
+                Notification.user_id == user.id,
+                Notification.type == NotificationType.scheduled_reminder,
+                Notification.dedupe_key.like(f"reminder:{day}:%"),
+            )
+            .order_by(Notification.id)
         )
-    ).all()
-    return [t.removeprefix("From your ").removesuffix(" pillar") for t in titles]
+    )
+
+
+def _manifesto_lines(text: str) -> list[str]:
+    """Their own sentences, short enough for a notification."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
+    return [s for s in sentences if 3 <= len(s.split()) <= 30]
 
 
 def pillar_text(
     db: DbSession, user: User, tone: ReminderTone, at: time, slot: int
 ) -> tuple[str, str] | None:
-    """A reminder drawn from today's pillars, or None if there's no manifesto yet."""
+    """An inspiring line from the manifesto's spirit, or None if there's no manifesto yet."""
     today_pillars = pillars.today(db, user)
-    if not today_pillars:
+    current = manifesto.current(db, user)
+    if not today_pillars or current is None:
         return None
     day = money.local_today(user)
-    used = _used_today(db, user, day.isoformat())
+    sent = _sent_today(db, user, day.isoformat())
+    used = [n.title.removeprefix("From your ").removesuffix(" pillar") for n in sent]
     names = [p.name for p in today_pillars]
     content = (
-        f"Time: {at.strftime('%-I:%M %p')}\n"
-        + "Today's pillars:\n"
-        + "\n".join(f"- {p.name}: {p.today_line}" for p in today_pillars)
-        + f"\nAlready used in reminders today: {', '.join(used) or 'none'}\n\n"
-        + pillars.today_facts(db, user, day)
+        f"Their manifesto:\n{current.text}\n\n"
+        f"Themes (pillars): {', '.join(names)}\n"
+        f"Time: {at.strftime('%-I:%M %p')} ({_part_of_day(at)})\n"
+        + "Reminders already sent today:\n"
+        + ("\n".join(f"- {n.body}" for n in sent) or "- none")
     )
     schema = {
         **REMINDER_SCHEMA_BASE,
@@ -107,9 +118,12 @@ def pillar_text(
     )
     if data and data.get("pillar") in names and str(data.get("body", "")).strip():
         return f"From your {data['pillar']} pillar", " ".join(str(data["body"]).split())
-    # Without Claude: take turns through the pillars, using their own lines.
+    # Without Claude: their own words, a different sentence each time.
+    lines = [line for line in _manifesto_lines(current.text) if line not in {n.body for n in sent}]
     unused = [p for p in today_pillars if p.name not in used] or today_pillars
     chosen = unused[slot % len(unused)]
+    if lines:
+        return f"From your {chosen.name} pillar", lines[slot % len(lines)]
     return f"From your {chosen.name} pillar", chosen.today_line
 
 
