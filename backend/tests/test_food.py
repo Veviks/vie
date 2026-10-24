@@ -203,11 +203,11 @@ def test_gap_and_summary_alerts(client: TestClient, db: Any, claude: FakeClaude)
     meal.calories = 500
     db.commit()
 
-    assert food.check_user(db, user, _at(12).astimezone(UTC)) == 0  # 4 hours: fine
-    assert food.check_user(db, user, _at(13, 30).astimezone(UTC)) == 1  # 5.5 hours
-    assert food.check_user(db, user, _at(14).astimezone(UTC)) == 0  # once per gap
+    assert food.check_user(db, user, _at(12).astimezone(UTC)) == 0  # not lunch time yet
+    assert food.check_user(db, user, _at(13, 30).astimezone(UTC)) == 1  # lunch time, no lunch
+    assert food.check_user(db, user, _at(14).astimezone(UTC)) == 0  # once per meal
     gap = db.scalar(select(Notification).where(Notification.type == NotificationType.food_gap))
-    assert gap.title == "Time to eat something"
+    assert gap.title == "Lunch time"
 
     assert food.check_user(db, user, _at(20, 45).astimezone(UTC)) == 1  # the summary
     assert food.check_user(db, user, _at(21).astimezone(UTC)) == 0
@@ -330,3 +330,47 @@ def test_calculated_target_follows_the_routine(
 
     bad = client.post("/api/body/calorie-plan/preview", headers=headers, json={**details, "age": 5})
     assert bad.status_code == 422
+
+
+def test_a_coffee_is_not_lunch(client: TestClient, db: Any, claude: FakeClaude) -> None:
+    user, _ = tracker(client, db)
+    coffee = body.add_meal(db, user, "coffee", eaten_at=_at(10, 51).astimezone(UTC))
+    coffee.calories = 90
+    db.commit()
+    assert food.check_user(db, user, _at(13, 20).astimezone(UTC)) == 1
+    alert = db.scalar(select(Notification).where(Notification.type == NotificationType.food_gap))
+    call = [c for c in claude.calls if "one food notification" in c["system"]][-1]
+    assert alert.title == "Lunch time"
+    assert "Last thing logged: 10:51 AM." in call["content"]
+    # A real lunch at 1:30 means no dinner nag until dinner time, and none at all after dinner
+    lunch = body.add_meal(db, user, "chicken and rice", eaten_at=_at(13, 30).astimezone(UTC))
+    lunch.calories = 650
+    db.commit()
+    assert food.check_user(db, user, _at(14, 30).astimezone(UTC)) == 0
+    assert food.check_user(db, user, _at(19, 50).astimezone(UTC)) == 1  # dinner time
+
+
+def test_meal_reminders_without_calorie_tracking(db: Any, claude: FakeClaude) -> None:
+    logger, _ = make_user(db, "eva@example.com", "Eva")
+    quiet, _ = make_user(db, "noa@example.com", "Noa")
+    body.add_meal(db, logger, "toast", eaten_at=_at(8).astimezone(UTC))
+    # Eva logs meals, so she gets the lunch nudge; Noa never logs, so she gets nothing.
+    assert food.run(db, _at(13, 20).astimezone(UTC)) == 1
+    to = db.scalars(select(Notification.user_id)).all()
+    assert to == [logger.id]
+
+
+def test_estimates_for_meals_logged_before_tracking(
+    client: TestClient, db: Any, claude: FakeClaude
+) -> None:
+    _, headers = make_user(db, "eva@example.com", "Eva")
+    early = client.post("/api/body/meals", headers=headers, json={"description": "coffee"}).json()
+    assert early["calories"] is None
+    claude.estimate = {"items": [], "total": 90, "confidence": 0.8}
+    client.patch("/api/settings", headers=headers, json={"track_calories": True})
+    meals = client.get("/api/body/today", headers=headers).json()["meals"]
+    assert meals[0]["calories"] == 90
+    # And one at a time
+    client.patch(f"/api/body/meals/{early['id']}", headers=headers, json={"clear_calories": True})
+    again = client.post(f"/api/body/meals/{early['id']}/estimate", headers=headers).json()
+    assert (again["calories"], again["calories_source"]) == (90, "estimate")

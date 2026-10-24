@@ -82,6 +82,21 @@ export function MealSheet({ meal, timeZone, tracking = false, onClose, onSaved }
             </label>
           )}
         </div>
+        {tracking && !calories.trim() && (
+          <button
+            type="button"
+            className="button button--outline button--small"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const estimated = await bodyApi.estimateMeal(meal.id);
+                setCalories(String(estimated.calories ?? ""));
+              })
+            }
+          >
+            Estimate calories
+          </button>
+        )}
         <div className="field">
           <span className="field__label" id="meal-type-label">
             Meal
