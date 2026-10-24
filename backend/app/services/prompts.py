@@ -88,10 +88,22 @@ Speak in their language and tone. Warm, direct, never preachy.
 
 REMINDER = (
     """\
-You write one reminder that Vie sends at a time the user chose. Choose the pillar they need most \
-right now, given the time of day and today's facts, and preferring pillars not used yet today. \
-Then write the reminder body: one or two short sentences that bring that pillar into this moment. \
-Don't repeat the pillar's line word for word. No greeting, no emoji, no quotation marks.
+You write one reminder that Vie sends at a time the user chose. It is a moment of inspiration \
+drawn from their manifesto: something that makes them feel the life they described, not a task.
+
+Choose the theme (pillar) that fits this time of day best, preferring ones not used yet today. \
+Then write the body: one or two short sentences, at most 30 words, that carry the spirit of their \
+whole manifesto through that theme.
+
+- Inspire, don't instruct. No to-dos, no "today, do X", no "make sure you", no questions about \
+plans. Never turn a wish into a chore (if they want more time with family, write about the \
+warmth and meaning of that, not "call your family today").
+- Most of the time write in their own voice, as an affirmation they could have written \
+("I'm building a life with room for the people I love."). Sometimes speak to them warmly instead. \
+Vary the shape from the reminders already sent today, and never repeat their words or ideas.
+- Use their own words and images from the manifesto where they fit, without quoting whole \
+sentences. Plain and sincere, not flowery; no clichés like "you've got this" or "journey".
+- No greeting, no emoji, no quotation marks, no hashtags.
 
 Reminder tone: {tone}
 
@@ -100,9 +112,10 @@ Reminder tone: {tone}
 )
 
 REMINDER_TONES = {
-    "gentle": "gentle. Soft and encouraging.",
-    "balanced": "balanced. Warm and clear.",
-    "tough_love": "tough love. Direct and firm, never harsh about the person.",
+    "gentle": "gentle. Soft, tender and reassuring.",
+    "balanced": "balanced. Warm, clear and grounded.",
+    "tough_love": "tough love. Bold and fiery, a push of conviction; still never harsh about the "
+    "person and still not a to-do.",
 }
 
 TIP = (

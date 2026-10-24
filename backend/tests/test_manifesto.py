@@ -201,7 +201,9 @@ def test_claude_picks_the_pillar_for_a_reminder(
     assert (title, body) == ("From your Money pillar", "One question before any purchase today.")
     sent = claude.calls[-1]
     assert sent["schema"]["properties"]["pillar"]["enum"] == ["Love", "Money", "Body"]
-    assert "Already used in reminders today: none" in sent["content"]
+    assert f"Their manifesto:\n{TEXT}" in sent["content"]
+    assert "Reminders already sent today:\n- none" in sent["content"]
+    assert "Inspire, don't instruct" in sent["system"]
 
 
 def test_without_claude_reminders_take_turns(
@@ -215,7 +217,9 @@ def test_without_claude_reminders_take_turns(
         pytest.skip("needs 8 AM to have passed today")
     reminders.send_due(db, eight)
     n = db.scalar(select(Notification))
-    assert (n.title, n.body) == ("From your Love pillar", GOOD["pillars"][0]["today_line"])
+    # Without Claude, the body is one of their own manifesto sentences, not a task-like line.
+    assert n.title == "From your Love pillar"
+    assert n.body in reminders._manifesto_lines(TEXT)
 
 
 def test_morning_job_makes_pillars_at_six(client: TestClient, db: Any, claude: FakeClaude) -> None:
