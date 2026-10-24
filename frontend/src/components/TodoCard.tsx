@@ -3,9 +3,19 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../api";
 import { useMe } from "../auth";
 import { addDays, isoDateIn, time, zonedIso } from "../format";
-import { tasksApi, type Task } from "../tasks";
+import { listsApi, tasksApi, type Task, type TaskList } from "../tasks";
 
-/** Small tasks with no time: add, tick off. Finished ones disappear the next day. */
+const ACTIVE_KEY = "vie.todoList";
+
+function savedList(): number | null {
+  try {
+    return Number(localStorage.getItem(ACTIVE_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Named to-do lists: add, tick off, switch lists. Finished tasks disappear the next day. */
 export function TodoCard() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [text, setText] = useState("");
@@ -17,9 +27,73 @@ export function TodoCard() {
   const me = useMe();
   const today = isoDateIn(new Date(), me.timezone);
 
+  const [lists, setLists] = useState<TaskList[] | null>(null);
+  const [activeId, setActiveId] = useState<number | null>(savedList);
+  const [managing, setManaging] = useState<"new" | "rename" | "delete" | null>(null);
+  const [listName, setListName] = useState("");
+
   useEffect(() => {
-    tasksApi.list().then(setTasks).catch(() => setError("Couldn't load your tasks."));
+    listsApi
+      .all()
+      .then(setLists)
+      .catch(() => setError("Couldn't load your lists."));
   }, []);
+
+  // The list on screen: the last one used, if it still exists.
+  const active = lists?.find((l) => l.id === activeId) ?? lists?.[0] ?? null;
+
+  useEffect(() => {
+    if (!active) return;
+    setTasks(null);
+    tasksApi
+      .list(active.id)
+      .then(setTasks)
+      .catch(() => setError("Couldn't load your tasks."));
+  }, [active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const choose = (id: number) => {
+    setActiveId(id);
+    setManaging(null);
+    try {
+      localStorage.setItem(ACTIVE_KEY, String(id));
+    } catch {
+      /* private mode */
+    }
+  };
+
+  const saveList = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!listName.trim() || !active) return;
+    setError(null);
+    try {
+      if (managing === "new") {
+        const next = await listsApi.create(listName);
+        setLists(next);
+        const created = next.find((l) => l.name.toLowerCase() === listName.trim().replace(/\s+/g, " ").toLowerCase());
+        if (created) choose(created.id);
+      } else {
+        setLists(await listsApi.rename(active.id, listName));
+      }
+      setManaging(null);
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const deleteList = async () => {
+    if (!active) return;
+    setError(null);
+    try {
+      const next = await listsApi.remove(active.id);
+      setLists(next);
+      choose(next[0].id);
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  // Keep the counts on the list chips in step with ticks and new tasks.
+  const bump = (by: number) => setLists((all) => all?.map((l) => (l.id === active?.id ? { ...l, open_count: Math.max(0, l.open_count + by) } : l)) ?? null);
 
   const fail = (err: unknown) => setError(err instanceof ApiError ? err.message : "Couldn't save that. Try again.");
 
@@ -30,10 +104,11 @@ export function TodoCard() {
     try {
       const day = dayChoice === "today" ? today : dayChoice === "tomorrow" ? addDays(today, 1) : pickedDay;
       const due = timing && day && at ? zonedIso(day, at, me.timezone) : null;
-      const task = await tasksApi.add(text, due);
+      const task = await tasksApi.add(text, due, active?.id);
       setText("");
       setTiming(false);
       setTasks((list) => [...(list ?? []), task]);
+      bump(1);
     } catch (err) {
       fail(err);
     }
@@ -42,6 +117,7 @@ export function TodoCard() {
   const toggle = (task: Task) => {
     const done = !task.done_at;
     const previous = tasks;
+    bump(done ? -1 : 1);
     setTasks((list) => list?.map((t) => (t.id === task.id ? { ...t, done_at: done ? new Date().toISOString() : null } : t)) ?? null);
     tasksApi
       .setDone(task.id, done)
@@ -54,6 +130,7 @@ export function TodoCard() {
 
   const remove = (task: Task) => {
     const previous = tasks;
+    if (!task.done_at) bump(-1);
     setTasks((list) => list?.filter((t) => t.id !== task.id) ?? null);
     tasksApi.remove(task.id).catch((err) => {
       setTasks(previous);
@@ -68,9 +145,77 @@ export function TodoCard() {
   return (
     <section className="card card--roomy">
       <div className="card__header">
-        <h2 className="section-title">To do</h2>
-        {tasks && tasks.length > 0 && <span className="eyebrow">{open === 0 ? "All done" : `${open} left`}</span>}
+        <h2 className="section-title">{active?.name ?? "To do"}</h2>
+        <span className="todo-head">
+          {tasks && tasks.length > 0 && <span className="eyebrow">{open === 0 ? "All done" : `${open} left`}</span>}
+          {active && (
+            <button
+              type="button"
+              className="icon-button icon-button--muted icon-button--small"
+              aria-label={`Rename or delete ${active.name}`}
+              aria-pressed={managing === "rename" || managing === "delete"}
+              onClick={() => {
+                setListName(active.name);
+                setManaging(managing === "rename" || managing === "delete" ? null : "rename");
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </button>
+          )}
+        </span>
       </div>
+
+      {lists && (
+        <div className="chip-scroller todo-lists" role="tablist" aria-label="Your lists">
+          {lists.map((l) => (
+            <button key={l.id} type="button" role="tab" aria-selected={l.id === active?.id} className={"filter-chip filter-chip--soft" + (l.id === active?.id ? " filter-chip--on" : "")} onClick={() => choose(l.id)}>
+              {l.name}
+              {l.open_count > 0 && <span className="todo-lists__count">{l.open_count}</span>}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="filter-chip filter-chip--soft todo-lists__new"
+            aria-pressed={managing === "new"}
+            onClick={() => {
+              setListName("");
+              setManaging(managing === "new" ? null : "new");
+            }}
+          >
+            + New list
+          </button>
+        </div>
+      )}
+
+      {(managing === "new" || managing === "rename") && (
+        <form className="list-manage" onSubmit={saveList}>
+          <input className="pill-input" type="text" autoFocus maxLength={40} placeholder={managing === "new" ? "Work, Personal, Groceries…" : "List name"} aria-label="List name" value={listName} onChange={(e) => setListName(e.target.value)} />
+          <button className="button button--dark button--compact" type="submit" disabled={!listName.trim()}>
+            {managing === "new" ? "Create" : "Save"}
+          </button>
+          {managing === "rename" && lists && lists.length > 1 && (
+            <button type="button" className="text-button text-button--danger" onClick={() => setManaging("delete")}>
+              Delete list
+            </button>
+          )}
+        </form>
+      )}
+      {managing === "delete" && active && (
+        <div className="confirm-delete" role="group" aria-label="Confirm delete">
+          <span>
+            Delete "{active.name}"{active.open_count ? ` and its ${active.open_count} open ${active.open_count === 1 ? "task" : "tasks"}` : ""}?
+          </span>
+          <button type="button" className="text-button" onClick={() => setManaging(null)}>
+            Keep it
+          </button>
+          <button type="button" className="text-button text-button--danger" onClick={() => void deleteList()}>
+            Delete
+          </button>
+        </div>
+      )}
 
       {ordered && ordered.length > 0 && (
         <ul className="todo-list">
