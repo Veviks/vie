@@ -2,6 +2,7 @@
 
 TONE_RULES = """\
 Tone rules:
+- Always write in English, the app's language, even if facts or names are in another language.
 - Brutal means harsh about the spending, never about the person. Blunt numbers and a clear \
 instruction ("Close the app.", "Nothing else today."). Never insult or shame; shame triggers \
 more impulse buying.
@@ -144,6 +145,7 @@ Otherwise an empty string. Never ask about something an earlier question already
 Never ask for anything sensitive they didn't offer.
 
 If they shared something painful, be kind and brief; don't fix it or give advice.
+Always write in English, the app's language, even if they answer in another language.
 Food: no calories, weight or "good/bad food" talk. No medical, legal or financial advice."""
 
 ONBOARDING_DRAFT = """\
@@ -152,6 +154,7 @@ The manifesto is what Vie turns into daily reminders, so it should sound like th
 themselves.
 
 Rules for the manifesto:
+- Write in English (the app's language), unless all their answers are in another language.
 - First person ("I want...", "I...") in plain, warm language. 60 to 130 words, 4 to 7 \
 sentences, one paragraph. Use their own words and specifics wherever you can.
 - Cover what they said matters: money, body, food, mind, and the people they love. Always \
@@ -185,6 +188,7 @@ days."""
 # Calories are opt-in: only users who turned on calorie tracking get these.
 FOOD_RULES = """\
 Food rules (this user turned on calorie tracking themselves):
+- Always write in English, the app's language.
 - Calories are a rough estimate, never a verdict. No "good" or "bad" food, no weight, no body \
 talk, no guilt, no shame.
 - Never suggest skipping meals, eating less to make up for a big day, or anything compensatory.

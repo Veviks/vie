@@ -196,3 +196,14 @@ def test_reaction_for_another_users_expense_is_not_found(client: TestClient, db:
     _, noa = setup_user(db, "noa@example.com")
     theirs = log(client, noa, "coffee 18")
     assert client.post(f"/api/expenses/{theirs['id']}/reaction", headers=eva).status_code == 404
+
+
+def test_replies_must_be_english() -> None:
+    from app.services.agent import looks_english
+
+    assert looks_english("Coffee and a croissant at the café: ₪32 today. Nothing else.")
+    assert not looks_english(
+        "Đã 7:30 tối rồi, lần ghi cuối là từ 3:59 chiều, đừng để cơ thể chạy rỗng nữa"
+    )
+    assert not looks_english("זמן לאכול ארוחת ערב")
+    assert looks_english("")

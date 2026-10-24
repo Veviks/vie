@@ -374,3 +374,27 @@ def test_estimates_for_meals_logged_before_tracking(
     client.patch(f"/api/body/meals/{early['id']}", headers=headers, json={"clear_calories": True})
     again = client.post(f"/api/body/meals/{early['id']}/estimate", headers=headers).json()
     assert (again["calories"], again["calories_source"]) == (90, "estimate")
+
+
+def test_a_non_english_reply_falls_back_to_english(
+    client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user, _ = tracker(client, db)
+    original = claude.__call__
+
+    def vietnamese(
+        model: str, system: str, content: Any, max_tokens: int, schema: Any
+    ) -> agent.Reply:
+        if "one food notification" in system:
+            return agent.Reply(
+                "Đã 7:30 tối rồi, đi ăn một bữa tối ra trò ngay!", "end_turn", 10, 10
+            )
+        return original(model, system, content, max_tokens, schema)
+
+    monkeypatch.setattr(agent, "_send", vietnamese)
+    assert (
+        "Always write in English" in __import__("app.services.prompts", fromlist=["x"]).FOOD_ALERT
+    )
+    assert food.check_user(db, user, _at(13, 20).astimezone(UTC)) == 1
+    body_text = db.scalar(select(Notification.body))
+    assert body_text == "Nothing logged yet today. Eat something, or log it if you already did."
