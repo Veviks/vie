@@ -10,6 +10,7 @@ import { MoneyAlertsCard } from "../components/MoneyAlertsCard";
 import { MoneyPillar } from "../components/MoneyPillar";
 import { PaceCard, type Period } from "../components/PaceCard";
 import { QuickLog } from "../components/QuickLog";
+import { WishListCard } from "../components/WishListCard";
 import { cycleLabel, monthName, shekels } from "../format";
 import { moneyApi, type Expense } from "../money";
 import { useAsync } from "../useAsync";
@@ -78,6 +79,8 @@ export function Money() {
       </section>
 
       {pace.data && <BudgetsCard pace={pace.data} />}
+
+      <WishListCard onBought={refresh} />
 
       <MoneyAlertsCard />
 

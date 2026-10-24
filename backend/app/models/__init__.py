@@ -7,6 +7,7 @@ from app.models.notify import Feedback, Notification, NotificationType, PushSubs
 from app.models.onboarding import OnboardingState
 from app.models.tasks import Task, TaskList
 from app.models.user import MoneyHarshness, ReminderTone, User, UserSettings
+from app.models.wishes import WishItem
 
 __all__ = [
     "Meal",
@@ -34,4 +35,5 @@ __all__ = [
     "TaskList",
     "User",
     "UserSettings",
+    "WishItem",
 ]

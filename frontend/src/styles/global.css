@@ -3092,3 +3092,131 @@ a.avatar {
 .list-manage .pill-input {
   flex: 1 1 160px;
 }
+
+/* Wish list */
+
+.wish-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wish {
+  border-radius: var(--radius-row);
+  background: var(--background);
+  overflow: hidden;
+}
+
+.wish__head {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wish__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.wish__name {
+  font-size: 15px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wish__price {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wish .progress {
+  display: block;
+  background: var(--cards);
+  height: 6px;
+}
+
+.wish .progress__fill {
+  display: block;
+  transition: width var(--dur) var(--ease);
+}
+
+.progress__fill--done {
+  background: var(--deepRose);
+}
+
+.wish__meta {
+  font-size: 13px;
+  color: var(--subtleText);
+  line-height: 1.4;
+}
+
+.wish__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.wish__aside {
+  display: flex;
+  gap: 8px;
+}
+
+.wish__aside .pill-input {
+  background: var(--cards);
+}
+
+.wish__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.wish__buttons .text-button {
+  min-height: var(--touch);
+  text-decoration: none;
+}
+
+.wish .confirm-delete,
+.wish .wish-form {
+  padding: 0 16px 14px;
+}
+
+.wish-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wish-form .field-grid {
+  grid-template-columns: minmax(0, 1fr) 110px;
+}
+
+.wish .field__input {
+  background: var(--cards);
+}
+
+.wish .confirm-delete {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.wish .confirm-delete > span {
+  flex-basis: 100%;
+}
+
+.wish .confirm-delete .text-button {
+  white-space: nowrap;
+}
