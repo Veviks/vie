@@ -176,6 +176,7 @@ def change_meal(meal_id: int, payload: MealUpdate, user: CurrentUser, db: DbSess
                 db,
                 user,
                 meal_id,
+                eaten_at=payload.eaten_at,
                 description=payload.description,
                 meal_type=payload.meal_type,
                 feeling=payload.feeling,

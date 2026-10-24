@@ -60,6 +60,7 @@ class MealUpdate(BaseModel):
 
     description: str | None = Field(default=None, min_length=1, max_length=300)
     meal_type: MealType | None = None
+    eaten_at: datetime | None = None
     feeling: str | None = None
     clear_feeling: bool = False
 

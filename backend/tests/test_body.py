@@ -273,3 +273,38 @@ def test_users_never_touch_each_others_body(client: TestClient, db: Any) -> None
     assert client.delete(f"/api/body/meals/{meal['id']}", headers=eva).status_code == 404
     assert len(client.get("/api/body/routine", headers=noa).json()) == 1
     assert len(client.get("/api/body/today", headers=noa).json()["meals"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "food", "local"),
+    [
+        ("at 10 eggs and toast", "eggs and toast", datetime(2026, 10, 24, 10, 0)),
+        ("10:30 yogurt", "yogurt", datetime(2026, 10, 24, 10, 30)),
+        ("pasta at 21", "pasta", datetime(2026, 10, 23, 21, 0)),  # later than now -> last night
+        ("At 7:15am, coffee", "coffee", datetime(2026, 10, 24, 7, 15)),
+        ("2 eggs", "2 eggs", datetime(2026, 10, 24, 14, 0)),  # no time -> now
+        ("rice bowl", "rice bowl", datetime(2026, 10, 24, 14, 0)),
+    ],
+)
+def test_meal_time_from_text(db: Any, text: str, food: str, local: datetime) -> None:
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    now = datetime(2026, 10, 24, 14, 0, tzinfo=IL).astimezone(UTC)
+    got_food, when = body.meal_time(text, user, now)
+    assert got_food == food
+    assert when.astimezone(IL).replace(tzinfo=None) == local
+
+
+def test_meal_time_can_be_set_and_changed(client: TestClient, db: Any) -> None:
+    _, headers = make_user(db, "eva@example.com", "Eva")
+    m = client.post("/api/body/meals", headers=headers, json={"description": "at 8 oatmeal"}).json()
+    assert m["description"] == "oatmeal"
+    assert m["meal_type"] == "breakfast"
+    later = datetime.now(IL).replace(hour=0, minute=5, second=0, microsecond=0)
+    changed = client.patch(
+        f"/api/body/meals/{m['id']}", headers=headers, json={"eaten_at": later.isoformat()}
+    ).json()
+    assert datetime.fromisoformat(changed["eaten_at"]) == later
+    future = (datetime.now(UTC) + timedelta(hours=2)).isoformat()
+    res = client.patch(f"/api/body/meals/{m['id']}", headers=headers, json={"eaten_at": future})
+    assert res.status_code == 422
+    assert res.json()["message"].startswith("That time hasn't happened yet")
