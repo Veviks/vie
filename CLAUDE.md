@@ -12,7 +12,7 @@ Designs: https://claude.ai/artifact/BxixYHaAkHz8YFmUutvSxm (Eva's design canvas:
 |---|---|
 | GitHub | ✅ `Veviks/vie`, private and **empty** (no README, .gitignore or license). Push the local project into it as the first commit. |
 | Railway | ✅ Project `vie`, environment `production`, with a **Postgres** service already **online**. The backend service doesn't exist yet. Create it from the GitHub repo in milestone 1 and set its `DATABASE_URL` to the Postgres service's variable (Railway reference variable `${{Postgres.DATABASE_URL}}`). |
-| Railway plan | ⚠️ Trial: 30 days or $5 of usage. Eva chooses a paid plan before it runs out, or services go offline. |
+| Railway plan | ✅ Hobby ($5 a month, includes $5 of usage), since Nov 1. |
 | Google Cloud (OAuth) | ⏳ Not set up. This happens after milestone 1, once the backend has its Railway URL for the redirect. Needs: a project, the consent screen in **production** status, a web OAuth client, and redirect URLs for local and Railway. |
 | Frontend hosting | ⏳ Not set up. A Vercel or Netlify account is needed. |
 | Anthropic API key | ⏳ Not created yet. Needed in milestone 4. |
