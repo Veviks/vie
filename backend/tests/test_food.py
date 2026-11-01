@@ -1,6 +1,6 @@
 import base64
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.models import Meal, Notification, NotificationType, User
+from app.models import Meal, MealType, Notification, NotificationType, User
 from app.services import agent, body, food, push
 from tests.conftest import make_user
 
@@ -211,9 +211,162 @@ def test_gap_and_summary_alerts(client: TestClient, db: Any, claude: FakeClaude)
 
     assert food.check_user(db, user, _at(20, 45).astimezone(UTC)) == 1  # the summary
     assert food.check_user(db, user, _at(21).astimezone(UTC)) == 0
-    summary_call = [c for c in claude.calls if "one food notification" in c["system"]][-1]
-    assert "Eaten today: 500 kcal." in summary_call["content"]
-    assert "well under target" in summary_call["content"]
+    # The evening summary is the day's food read, with the numbers in the title.
+    summary = db.scalar(
+        select(Notification).where(Notification.type == NotificationType.food_summary)
+    )
+    assert (summary.title, summary.body) == ("500 kcal of 1,800 kcal", "Plain note from Claude.")
+    read_call = [c for c in claude.calls if "today's short food read" in c["system"]][-1]
+    assert "Estimated so far: about 500 kcal of their 1,800 kcal target." in read_call["content"]
+
+
+def test_estimates_carry_protein_carbs_fat_and_vegetables(
+    client: TestClient, db: Any, claude: FakeClaude
+) -> None:
+    _, headers = tracker(client, db)
+    claude.estimate = {
+        "items": [
+            {
+                "name": "eggs",
+                "calories": 180,
+                "protein_g": 13,
+                "carbs_g": 1,
+                "fat_g": 13,
+                "veg_servings": 0,
+            },
+            {
+                "name": "salad",
+                "calories": 120,
+                "protein_g": 2,
+                "carbs_g": 8,
+                "fat_g": 9,
+                "veg_servings": 1.5,
+            },
+            {
+                "name": "bread",
+                "calories": 200,
+                "protein_g": 7,
+                "carbs_g": 38,
+                "fat_g": 2,
+                "veg_servings": 0,
+            },
+        ],
+        "total": 500,
+        "confidence": 0.8,
+    }
+    meal = client.post("/api/body/meals", headers=headers, json={"description": "eggs"}).json()
+    assert (meal["calories"], meal["protein_g"], meal["carbs_g"], meal["fat_g"]) == (
+        500,
+        22,
+        47,
+        24,
+    )
+    assert meal["veg_servings"] == 1.5
+    # Their own calorie number stays when the text is re-estimated; nutrients update.
+    client.patch(f"/api/body/meals/{meal['id']}", headers=headers, json={"calories": 450})
+    claude.estimate["items"][0]["protein_g"] = 20
+    changed = client.patch(
+        f"/api/body/meals/{meal['id']}", headers=headers, json={"description": "3 eggs, salad"}
+    ).json()
+    assert (changed["calories"], changed["calories_source"], changed["protein_g"]) == (
+        450,
+        "manual",
+        29,
+    )
+
+
+def test_nutrients_that_dont_add_up_are_dropped(
+    client: TestClient, db: Any, claude: FakeClaude
+) -> None:
+    _, headers = tracker(client, db)
+    claude.estimate = {
+        "items": [
+            {
+                "name": "x",
+                "calories": 200,
+                "protein_g": 150,
+                "carbs_g": 150,
+                "fat_g": 60,
+                "veg_servings": 0,
+            }
+        ],
+        "total": 200,
+        "confidence": 0.5,
+    }
+    meal = client.post("/api/body/meals", headers=headers, json={"description": "x"}).json()
+    assert (meal["calories"], meal["protein_g"], meal["carbs_g"]) == (200, None, None)
+
+
+def test_food_insights_today_and_week(client: TestClient, db: Any, claude: FakeClaude) -> None:
+    from datetime import datetime as dt
+
+    from app.services import food_insights
+
+    user, headers = tracker(client, db, target=1800)
+    client.patch("/api/settings", headers=headers, json={"weight_kg": 60})
+    db.expire_all()
+    tz = ZoneInfo(user.timezone)
+    today = dt.now(tz).date()
+    sunday = food_insights.last_sunday(today)
+    # Six days of the week before Sunday: a late first meal on four of them.
+    for back in range(1, 7):
+        d = sunday - timedelta(days=back)
+        first = time(12) if back <= 4 else time(9)
+        for at, kcal, protein, veg in ((first, 600, 30, 1), (time(19, 30), 800, 40, 2)):
+            m = Meal(
+                user_id=user.id,
+                meal_type=MealType.lunch,
+                description="food",
+                eaten_at=dt.combine(d, at, tz).astimezone(UTC),
+                calories=kcal,
+                calories_source="estimate",
+                protein_g=protein,
+                carbs_g=100,
+                fat_g=30,
+                veg_servings=veg,
+            )
+            db.add(m)
+    db.commit()
+
+    week, _ = food_insights.week_read(db, user)
+    assert (week.days_logged, week.late_start_days, week.avg_calories) == (6, 4, 1400)
+    assert (week.avg_protein, week.protein_ref, week.protein_days) == (70, 72, 6)
+    assert (week.avg_veg, week.veg_days) == (3, 6)
+    facts = food_insights.week_facts(week)
+    assert "Days the first meal came after 11:30 AM: 4 of 6." in facts
+
+    data = client.get("/api/body/food-insights", headers=headers).json()
+    assert data["week"]["text"] == "Plain note from Claude."
+    asks = len([c for c in claude.calls if "weekly food summary" in c["system"]])
+    client.get("/api/body/food-insights", headers=headers)  # cached: no second call
+    assert len([c for c in claude.calls if "weekly food summary" in c["system"]]) == asks == 1
+    # Nothing logged today: no read for today yet.
+    assert data["today"]["text"] is None or data["today"]["meals"] > 0
+
+
+def test_weekly_summary_is_sent_sunday_morning_once(
+    client: TestClient, db: Any, claude: FakeClaude
+) -> None:
+    from datetime import datetime as dt
+
+    from app.services import food_insights
+
+    user, _ = tracker(client, db)
+    tz = ZoneInfo(user.timezone)
+    sunday = food_insights.last_sunday(dt.now(tz).date())
+    for back in range(1, 5):
+        body.add_meal(
+            db,
+            user,
+            "pasta",
+            eaten_at=dt.combine(sunday - timedelta(days=back), time(13), tz).astimezone(UTC),
+        )
+    at = dt.combine(sunday, time(8, 30), tz).astimezone(UTC)
+    assert food_insights.send_weekly(db, user, dt.combine(sunday, time(7), tz)) is False
+    assert food_insights.send_weekly(db, user, at) is True
+    assert food_insights.send_weekly(db, user, at + timedelta(minutes=15)) is False
+    n = db.scalar(select(Notification).where(Notification.type == NotificationType.weekly_insight))
+    assert (n.title, n.deep_link) == ("Your food this week", "/body")
 
 
 def test_food_alert_switches(client: TestClient, db: Any, claude: FakeClaude) -> None:

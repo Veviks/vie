@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { ApiError } from "../api";
-import { bodyApi, feelingLabel, kcal, mealLabel, photoForUpload, type CaloriesToday, type Meal, type MealType } from "../body";
+import { bodyApi, feelingLabel, kcal, mealLabel, photoForUpload, photoTakenAt, type CaloriesToday, type Meal, type MealType } from "../body";
 import { CaloriesSheet } from "./CaloriesSheet";
 import { addDays, hhmm, time, todayIn, zonedIso } from "../format";
 import { FeelingChips, MealSheet } from "./MealSheet";
@@ -60,8 +60,16 @@ export function FoodCard({ meals, calories, timeZone, onChange }: Props) {
     setReading(true);
     setError(null);
     try {
+      let when = timing && at ? pickedTime() : undefined;
+      if (!when) {
+        // A photo from the library: it was eaten when the photo was taken (if that was today or yesterday).
+        const taken = await photoTakenAt(file);
+        const iso = taken && zonedIso(taken.date, taken.time, timeZone);
+        const age = iso ? Date.now() - new Date(iso).getTime() : 0;
+        if (iso && age > 15 * 60_000 && age < 2 * 86_400_000) when = iso;
+      }
       const { data, type } = await photoForUpload(file);
-      const meal = await bodyApi.addMealPhoto(data, type, timing && at ? pickedTime() : undefined);
+      const meal = await bodyApi.addMealPhoto(data, type, when);
       setTiming(false);
       setJustLogged(meal);
       onChange();
@@ -146,13 +154,13 @@ export function FoodCard({ meals, calories, timeZone, onChange }: Props) {
             </button>
             {tracking && (
               <>
-                <button type="button" className="icon-button icon-button--muted" aria-label="Photo of your plate" disabled={reading} onClick={() => photo.current?.click()}>
+                <button type="button" className="icon-button icon-button--muted" aria-label="Photo of your plate, new or from your library" disabled={reading} onClick={() => photo.current?.click()}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
                     <circle cx="12" cy="13" r="3.5" />
                   </svg>
                 </button>
-                <input ref={photo} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void fromPhoto(e)} />
+                <input ref={photo} type="file" accept="image/*" hidden onChange={(e) => void fromPhoto(e)} />
               </>
             )}
           {!timing && <span className="eyebrow">Ate earlier? Tap the clock, or write "at 10 eggs".</span>}

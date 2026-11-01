@@ -76,6 +76,10 @@ class MealOut(BaseModel):
     feeling: str | None
     calories: int | None
     calories_source: str | None  # estimate, photo, manual
+    protein_g: int | None
+    carbs_g: int | None
+    fat_g: int | None
+    veg_servings: float | None
 
 
 class MealIn(BaseModel):
@@ -147,3 +151,49 @@ class CaloriePlanOut(BaseModel):
     adjustment: int
     target: int
     floored: bool
+
+
+class PlateOut(BaseModel):
+    calories: int
+    target: int | None
+    protein_g: int
+    carbs_g: int
+    fat_g: int
+    veg_servings: float
+    protein_ref: int | None
+    unestimated: int
+
+
+class FoodDayOut(BaseModel):
+    meals: int
+    first_at: Time | None
+    last_at: Time | None
+    longest_gap_h: float | None
+    plate: PlateOut | None  # only when they track calories
+    text: str | None
+
+
+class FoodWeekOut(BaseModel):
+    start: date
+    end: date
+    days_logged: int
+    late_start_days: int
+    late_days: int
+    long_gap_days: int
+    avg_first: Time | None
+    avg_last: Time | None
+    tracking: bool
+    avg_calories: int | None
+    target: int | None
+    near_target_days: int | None
+    avg_protein: int | None
+    protein_ref: int | None
+    protein_days: int | None
+    avg_veg: float | None
+    veg_days: int | None
+    text: str | None
+
+
+class FoodInsightsOut(BaseModel):
+    today: FoodDayOut
+    week: FoodWeekOut | None  # once there are a few days of meals

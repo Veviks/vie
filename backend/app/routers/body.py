@@ -13,17 +13,21 @@ from app.schemas.body import (
     CaloriesToday,
     DayOut,
     ExerciseIn,
+    FoodDayOut,
+    FoodInsightsOut,
+    FoodWeekOut,
     MealIn,
     MealOut,
     MealPhotoIn,
     MealUpdate,
+    PlateOut,
     RoutineItemIn,
     RoutineItemOut,
     WorkoutLogIn,
     WorkoutLogOut,
     WorkoutLogUpdate,
 )
-from app.services import body, calorie_plan, food, money, user_settings
+from app.services import body, calorie_plan, food, food_insights, money, user_settings
 
 router = APIRouter(prefix="/api/body", tags=["body"])
 
@@ -60,6 +64,10 @@ def _meal(m: Meal) -> MealOut:
         feeling=m.feeling,
         calories=m.calories,
         calories_source=m.calories_source,
+        protein_g=m.protein_g,
+        carbs_g=m.carbs_g,
+        fat_g=m.fat_g,
+        veg_servings=float(m.veg_servings) if m.veg_servings is not None else None,
     )
 
 
@@ -108,6 +116,57 @@ def today(user: CurrentUser, db: DbSession) -> BodyToday:
 def _calories(db: DbSession, user: CurrentUser, day: date) -> CaloriesToday:
     d = food.day(db, user, day)
     return CaloriesToday(tracking=d.tracking, target=d.target, eaten=d.eaten, unknown=d.unknown)
+
+
+@router.get("/food-insights", response_model=FoodInsightsOut)
+def food_insights_view(user: CurrentUser, db: DbSession) -> FoodInsightsOut:
+    """Today's food read, and the summary of the last full week once there's enough to say."""
+    day, text = food_insights.today_read(db, user)
+    p = day.plate
+    week, week_text = food_insights.week_read(db, user)
+    return FoodInsightsOut(
+        today=FoodDayOut(
+            meals=day.meals,
+            first_at=day.first_at,
+            last_at=day.last_at,
+            longest_gap_h=day.longest_gap_h,
+            plate=PlateOut(
+                calories=p.calories,
+                target=p.target,
+                protein_g=p.protein_g,
+                carbs_g=p.carbs_g,
+                fat_g=p.fat_g,
+                veg_servings=p.veg_servings,
+                protein_ref=p.protein_ref,
+                unestimated=p.unestimated,
+            )
+            if p
+            else None,
+            text=text,
+        ),
+        week=FoodWeekOut(
+            start=week.start,
+            end=week.end,
+            days_logged=week.days_logged,
+            late_start_days=week.late_start_days,
+            late_days=week.late_days,
+            long_gap_days=week.long_gap_days,
+            avg_first=week.avg_first,
+            avg_last=week.avg_last,
+            tracking=week.tracking,
+            avg_calories=week.avg_calories,
+            target=week.target,
+            near_target_days=week.near_target_days,
+            avg_protein=week.avg_protein,
+            protein_ref=week.protein_ref,
+            protein_days=week.protein_days,
+            avg_veg=week.avg_veg,
+            veg_days=week.veg_days,
+            text=week_text,
+        )
+        if week.days_logged >= food_insights.MIN_WEEK_DAYS
+        else None,
+    )
 
 
 @router.get("/routine", response_model=list[RoutineItemOut])

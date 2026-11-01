@@ -97,6 +97,12 @@ export function MealSheet({ meal, timeZone, tracking = false, onClose, onSaved }
             Estimate calories
           </button>
         )}
+        {tracking && meal.protein_g !== null && (
+          <span className="eyebrow">
+            About {meal.protein_g} g protein, {meal.carbs_g} g carbs, {meal.fat_g} g fat
+            {meal.veg_servings ? `, ${meal.veg_servings} veg ${meal.veg_servings === 1 ? "serving" : "servings"}` : ""}
+          </span>
+        )}
         <div className="field">
           <span className="field__label" id="meal-type-label">
             Meal

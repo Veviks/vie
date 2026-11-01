@@ -7,6 +7,7 @@ import { useMe } from "../auth";
 import { bodyApi, clock, WEEKDAYS, workoutLabel, type BodyToday, type RoutineItem, type WorkoutLog } from "../body";
 import { PageLoader } from "../components/Breath";
 import { FoodCard } from "../components/FoodCard";
+import { FoodInsightCard } from "../components/FoodInsightCard";
 import { WorkoutCard } from "../components/WorkoutCard";
 import { WorkoutLogSheet } from "../components/WorkoutLogSheet";
 import { dayLabel } from "../format";
@@ -24,6 +25,11 @@ export function Body() {
   const data = useAsync(() => bodyApi.today(), []);
   const routine = useAsync(() => bodyApi.routine(), []);
   const recent = useAsync(() => bodyApi.workouts(14), []);
+  const insights = useAsync(() => bodyApi.foodInsights(), []);
+  const foodChanged = () => {
+    data.reload();
+    insights.reload();
+  };
   const reload = () => {
     data.reload();
     recent.reload();
@@ -49,9 +55,12 @@ export function Body() {
         <>
           <WeekCard data={data.data} onChange={data.reload} />
           <WorkoutCard data={data.data} saved={routine.data} timeZone={me.timezone} onChange={reload} />
-          {recent.data && recent.data.some((w) => w.date !== data.data!.today) && <RecentCard logs={recent.data.filter((w) => w.date !== data.data!.today)} saved={routine.data} timeZone={me.timezone} onChange={reload} />}
+          {recent.data && recent.data.some((w) => w.date !== data.data!.today) && (
+            <RecentCard logs={recent.data.filter((w) => w.date !== data.data!.today)} saved={routine.data} timeZone={me.timezone} onChange={reload} />
+          )}
 
-          <FoodCard meals={data.data.meals} calories={data.data.calories} timeZone={me.timezone} onChange={data.reload} />
+          <FoodCard meals={data.data.meals} calories={data.data.calories} timeZone={me.timezone} onChange={foodChanged} />
+          {insights.data && <FoodInsightCard data={insights.data} />}
 
           {data.data.tip && data.data.suggestion && (
             <section className="card card--accent tip-card">

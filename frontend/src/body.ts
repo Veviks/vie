@@ -41,7 +41,34 @@ export type Meal = {
   feeling: string | null;
   calories: number | null;
   calories_source: "estimate" | "photo" | "manual" | null;
+  protein_g: number | null;
+  carbs_g: number | null;
+  fat_g: number | null;
+  veg_servings: number | null;
 };
+export type Plate = { calories: number; target: number | null; protein_g: number; carbs_g: number; fat_g: number; veg_servings: number; protein_ref: number | null; unestimated: number };
+export type FoodDay = { meals: number; first_at: string | null; last_at: string | null; longest_gap_h: number | null; plate: Plate | null; text: string | null };
+export type FoodWeek = {
+  start: string;
+  end: string;
+  days_logged: number;
+  late_start_days: number;
+  late_days: number;
+  long_gap_days: number;
+  avg_first: string | null;
+  avg_last: string | null;
+  tracking: boolean;
+  avg_calories: number | null;
+  target: number | null;
+  near_target_days: number | null;
+  avg_protein: number | null;
+  protein_ref: number | null;
+  protein_days: number | null;
+  avg_veg: number | null;
+  veg_days: number | null;
+  text: string | null;
+};
+export type FoodInsights = { today: FoodDay; week: FoodWeek | null };
 export type CaloriesToday = {
   tracking: boolean;
   target: number | null;
@@ -106,6 +133,7 @@ export const bodyApi = {
       }),
     }),
   estimateMeal: (id: number) => api<Meal>(`/api/body/meals/${id}/estimate`, { method: "POST" }),
+  foodInsights: () => api<FoodInsights>("/api/body/food-insights"),
   removeMeal: (id: number) => api<void>(`/api/body/meals/${id}`, { method: "DELETE" }),
 };
 
@@ -154,4 +182,47 @@ export async function photoForUpload(file: File): Promise<{ data: string; type: 
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** When a JPEG was taken, from its EXIF data ("2026:11:01 13:05:22", the camera's local time). */
+export async function photoTakenAt(file: File): Promise<{ date: string; time: string } | null> {
+  try {
+    const view = new DataView(await file.slice(0, 256 * 1024).arrayBuffer());
+    if (view.getUint16(0) !== 0xffd8) return null; // not a JPEG
+    let at = 2;
+    while (at + 4 < view.byteLength) {
+      const marker = view.getUint16(at);
+      const size = view.getUint16(at + 2);
+      if (marker === 0xffe1 && view.getUint32(at + 4) === 0x45786966) return readExif(view, at + 10);
+      if ((marker & 0xff00) !== 0xff00) return null;
+      at += 2 + size;
+    }
+  } catch {
+    /* unreadable: no time */
+  }
+  return null;
+}
+
+function readExif(view: DataView, tiff: number): { date: string; time: string } | null {
+  const little = view.getUint16(tiff) === 0x4949;
+  const u16 = (o: number) => view.getUint16(o, little);
+  const u32 = (o: number) => view.getUint32(o, little);
+  const find = (ifd: number, tag: number): number | null => {
+    const count = u16(ifd);
+    for (let i = 0; i < count; i++) {
+      const entry = ifd + 2 + i * 12;
+      if (u16(entry) === tag) return entry;
+    }
+    return null;
+  };
+  const ifd0 = tiff + u32(tiff + 4);
+  const exifPointer = find(ifd0, 0x8769);
+  const original = exifPointer !== null ? find(tiff + u32(exifPointer + 8), 0x9003) : null;
+  const entry = original ?? find(ifd0, 0x0132); // DateTimeOriginal, else DateTime
+  if (entry === null) return null;
+  const start = tiff + u32(entry + 8);
+  let text = "";
+  for (let i = 0; i < 19; i++) text += String.fromCharCode(view.getUint8(start + i));
+  const match = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/.exec(text);
+  return match ? { date: `${match[1]}-${match[2]}-${match[3]}`, time: `${match[4]}:${match[5]}` } : null;
 }
