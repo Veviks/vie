@@ -45,6 +45,7 @@ class SettingsResponse(BaseModel):
     goal: str | None
     goal_pace: str | None
     palette: str
+    weekly_workout_goal: int | None
 
 
 class SettingsUpdate(BaseModel):
@@ -76,3 +77,4 @@ class SettingsUpdate(BaseModel):
     goal: Literal["lose", "maintain", "gain"] | None = None
     goal_pace: Literal["gentle", "steady"] | None = None
     palette: Literal["pearl", "paper", "ink", "pop", "ocean", "sage", "night"] | None = None
+    weekly_workout_goal: int | None = Field(default=None, ge=1, le=14)

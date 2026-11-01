@@ -14,7 +14,11 @@ import { calendarApi } from "../calendar";
 import { moneyApi } from "../money";
 import { useAsync } from "../useAsync";
 
-const today = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
+const today = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
 
 export function Home() {
   const me = useMe();
@@ -22,7 +26,7 @@ export function Home() {
   const money = useAsync(() => moneyApi.today(), []);
   const schedule = useAsync(() => calendarApi.today(), []);
   const body = useAsync(() => bodyApi.today(), []);
-  const workoutsToday = body.data && body.data.today.workout && body.data.today.status !== "skipped" ? 1 : 0;
+  const workoutsToday = body.data ? body.data.week.find((d) => d.date === body.data!.today)?.workouts.length || (body.data.suggestion ? 1 : 0) : 0;
   const eventCount = schedule.data?.events.filter((e) => !e.all_day).length;
   const firstName = me.name.split(" ")[0] || "there";
 
@@ -112,29 +116,30 @@ export function Home() {
 const MAIN_MEALS: MealType[] = ["breakfast", "lunch", "dinner"];
 
 function BodyTiles({ data }: { data: BodyToday }) {
-  const { today, week } = data;
-  const workouts = week.filter((p) => p.workout && p.status !== "rest");
+  const { suggestion, goal, done_this_week: done } = data;
+  const doneToday = data.week.find((d) => d.date === data.today)?.workouts ?? [];
   const logged = new Set(data.meals.map((m) => m.meal_type));
-  const resting = !today.workout || today.status === "skipped" || today.status === "rest";
+  const value = doneToday.length ? doneToday.map((w) => w.workout_type).join(", ") : suggestion ? suggestion.workout_type : "Your way";
+  const foot = doneToday.length ? "Done" : suggestion ? (suggestion.time ? clock(suggestion.time) : "Any time today") : "Log anything you do";
   return (
     <div className="tiles">
       <Link to="/body" className="tile tile--soft">
         <span className="tile__label">Workout</span>
-        <span className="tile__value">{resting ? "Rest day" : today.workout!.workout_type}</span>
+        <span className="tile__value">{value}</span>
         <span className="tile__foot">
-          <span>{today.status === "done" ? "Done" : !resting && today.workout!.time ? clock(today.workout!.time) : resting ? "Recover well" : "Any time today"}</span>
-          {workouts.length > 0 && (
+          <span>{foot}</span>
+          {goal ? (
             <>
               <span className="tile__bars" aria-hidden="true">
-                {workouts.map((p) => (
-                  <span key={p.date} className={"tile__bar" + (p.status === "done" ? " tile__bar--on" : "")} />
+                {Array.from({ length: Math.min(goal, 7) }, (_, i) => (
+                  <span key={i} className={"tile__bar" + (i < done ? " tile__bar--on" : "")} />
                 ))}
               </span>
               <span className="tile__detail">
-                {data.done_this_week} of {data.planned_this_week} this week
+                {done} of {goal} this week
               </span>
             </>
-          )}
+          ) : null}
         </span>
       </Link>
       <Link to="/body" className="tile">

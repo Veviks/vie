@@ -1,4 +1,7 @@
-"""Routine, workout sessions, meals and the pre-workout tip. Every query is scoped to the user.
+"""Saved workouts, logged workouts, meals and the pre-workout tip. Scoped to the user.
+
+Workouts are flexible: the user logs whatever they did, whenever, toward a weekly goal. Saved
+workouts are one-tap templates; a usual day on one only makes it that day's suggestion.
 
 Weeks run Monday to Sunday here, as in the Body design. No calories or weight, ever.
 """
@@ -14,7 +17,16 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
-from app.models import Meal, MealType, RoutineItem, SessionStatus, User, WorkoutSession
+from app.models import (
+    Meal,
+    MealType,
+    RoutineItem,
+    SessionStatus,
+    User,
+    UserSettings,
+    WorkoutLog,
+    WorkoutSession,
+)
 from app.services import agent, calendar, money, prompts
 from app.services.questionnaire import parse_time
 
@@ -40,7 +52,9 @@ def routine(db: DbSession, user: User) -> list[RoutineItem]:
         db.scalars(
             select(RoutineItem)
             .where(RoutineItem.user_id == user.id)
-            .order_by(RoutineItem.weekday, RoutineItem.time.nulls_last(), RoutineItem.id)
+            .order_by(
+                RoutineItem.weekday.nulls_last(), RoutineItem.time.nulls_last(), RoutineItem.id
+            )
         )
     )
 
@@ -64,11 +78,11 @@ def _clean_exercises(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return cleaned
 
 
-def _validate(weekday: int, workout_type: str, duration_min: int) -> str:
+def _validate(weekday: int | None, workout_type: str, duration_min: int) -> str:
     name = " ".join(workout_type.split())[:80]
     if not name:
         raise Invalid("Give the workout a name, like Lower body or Pilates.")
-    if not 0 <= weekday <= 6:
+    if weekday is not None and not 0 <= weekday <= 6:
         raise Invalid("Pick a day of the week.")
     if not 5 <= duration_min <= 300:
         raise Invalid("Length should be between 5 and 300 minutes.")
@@ -80,7 +94,7 @@ def get_item(db: DbSession, user: User, item_id: int) -> RoutineItem:
         select(RoutineItem).where(RoutineItem.id == item_id, RoutineItem.user_id == user.id)
     )
     if item is None:
-        raise NotFound("That workout isn't in your routine.")
+        raise NotFound("That workout isn't in your saved workouts.")
     return item
 
 
@@ -88,7 +102,7 @@ def save_item(
     db: DbSession,
     user: User,
     *,
-    weekday: int,
+    weekday: int | None,
     workout_type: str,
     at: time | None,
     duration_min: int,
@@ -97,13 +111,8 @@ def save_item(
 ) -> RoutineItem:
     name = _validate(weekday, workout_type, duration_min)
     item = get_item(db, user, item_id) if item_id else RoutineItem(user_id=user.id)
-    taken = next((i for i in routine(db, user) if i.weekday == weekday and i.id != item.id), None)
-    if taken:
-        day = WEEKDAYS[weekday]
-        raise Invalid(
-            f"{taken.workout_type} is already on {day}. Pick another day, or edit that one."
-        )
-    item.weekday, item.workout_type, item.time = weekday, name, at
+    item.weekday, item.workout_type = weekday, name
+    item.time = at if weekday is not None else None  # a usual time only comes with a usual day
     item.duration_min, item.exercises = duration_min, _clean_exercises(exercises)
     db.add(item)
     db.commit()
@@ -116,102 +125,143 @@ def delete_item(db: DbSession, user: User, item_id: int) -> None:
     db.commit()
 
 
-# Sessions
+# Logged workouts
 
 
-def _session(db: DbSession, user: User, day: date) -> WorkoutSession | None:
-    return db.scalar(
-        select(WorkoutSession).where(WorkoutSession.user_id == user.id, WorkoutSession.date == day)
+def logs_between(db: DbSession, user: User, start: date, end: date) -> list[WorkoutLog]:
+    """Workouts done from start to end, inclusive."""
+    return list(
+        db.scalars(
+            select(WorkoutLog)
+            .where(WorkoutLog.user_id == user.id, WorkoutLog.date >= start, WorkoutLog.date <= end)
+            .order_by(WorkoutLog.date, WorkoutLog.at.nulls_last(), WorkoutLog.id)
+        )
     )
 
 
-def _routine_for(items: list[RoutineItem], day: date) -> RoutineItem | None:
-    return next((i for i in items if i.weekday == day.weekday()), None)
+def get_log(db: DbSession, user: User, log_id: int) -> WorkoutLog:
+    log = db.scalar(
+        select(WorkoutLog).where(WorkoutLog.id == log_id, WorkoutLog.user_id == user.id)
+    )
+    if log is None:
+        raise NotFound("That workout isn't in your log.")
+    return log
+
+
+def _check_log(user: User, day: date, at: time | None, duration_min: int | None) -> None:
+    now = datetime.now(UTC).astimezone(ZoneInfo(user.timezone))
+    if day > now.date() or (day == now.date() and at is not None and at > now.time()):
+        raise Invalid("That's still ahead. Log it once you've done it.")
+    if day < now.date() - timedelta(days=60):
+        raise Invalid("Pick a day in the last two months.")
+    if duration_min is not None and not 5 <= duration_min <= 300:
+        raise Invalid("Length should be between 5 and 300 minutes.")
+
+
+def log_workout(
+    db: DbSession,
+    user: User,
+    *,
+    day: date,
+    workout_type: str | None = None,
+    routine_item_id: int | None = None,
+    at: time | None = None,
+    duration_min: int | None = None,
+    notes: str | None = None,
+) -> WorkoutLog:
+    """Log any workout, from a saved one (its name and length by default) or typed freely."""
+    item = get_item(db, user, routine_item_id) if routine_item_id else None
+    name = " ".join((workout_type or (item.workout_type if item else "")).split())[:80]
+    if not name:
+        raise Invalid("What did you do? Pilates, a run, lower body...")
+    if duration_min is None and item is not None:
+        duration_min = item.duration_min
+    _check_log(user, day, at, duration_min)
+    log = WorkoutLog(
+        user_id=user.id,
+        date=day,
+        at=at,
+        workout_type=name,
+        duration_min=duration_min,
+        routine_item_id=item.id if item else None,
+        notes=" ".join((notes or "").split())[:300] or None,
+    )
+    db.add(log)
+    db.commit()
+    db.refresh(log)
+    logger.info("User %s logged a workout", user.id)
+    return log
+
+
+def update_log(
+    db: DbSession,
+    user: User,
+    log_id: int,
+    *,
+    day: date,
+    workout_type: str,
+    at: time | None,
+    duration_min: int | None,
+    notes: str | None,
+) -> WorkoutLog:
+    log = get_log(db, user, log_id)
+    name = " ".join(workout_type.split())[:80]
+    if not name:
+        raise Invalid("What did you do? Pilates, a run, lower body...")
+    _check_log(user, day, at, duration_min)
+    log.date, log.at, log.workout_type, log.duration_min = day, at, name, duration_min
+    log.notes = " ".join((notes or "").split())[:300] or None
+    db.commit()
+    db.refresh(log)
+    return log
+
+
+def delete_log(db: DbSession, user: User, log_id: int) -> None:
+    db.delete(get_log(db, user, log_id))
+    db.commit()
+
+
+def weekly_goal(db: DbSession, user: User) -> int | None:
+    settings = db.scalar(select(UserSettings).where(UserSettings.user_id == user.id))
+    return settings.weekly_workout_goal if settings else None
+
+
+def monday_of(day: date) -> date:
+    return day - timedelta(days=day.weekday())
+
+
+# What's suggested for a day: a saved workout whose usual day it is, until something is logged.
 
 
 @dataclass(frozen=True)
 class Plan:
     day: date
-    item: RoutineItem | None  # what's planned (after any swap); None = rest
-    status: Literal["planned", "done", "skipped", "rest"]
-    swapped: bool
+    item: RoutineItem | None  # the saved workout usually done this weekday, if any
+    status: Literal["planned", "done", "rest"]  # done = any workout logged that day
+
+
+def _usual_for(items: list[RoutineItem], day: date) -> RoutineItem | None:
+    return next((i for i in items if i.weekday == day.weekday()), None)
 
 
 def plan_for(db: DbSession, user: User, day: date, items: list[RoutineItem] | None = None) -> Plan:
     items = routine(db, user) if items is None else items
-    session = _session(db, user, day)
-    if session is None:
-        item = _routine_for(items, day)
-        return Plan(day, item, "planned" if item else "rest", False)
-    item = next((i for i in items if i.id == session.routine_item_id), None)
-    status = session.status.value if session.status != SessionStatus.swapped else "planned"
-    if item is None and status == "planned":
-        status = "rest"
-    return Plan(day, item, status, session.swapped_from_id is not None)  # type: ignore[arg-type]
-
-
-def week(db: DbSession, user: User, day: date) -> list[Plan]:
-    monday = day - timedelta(days=day.weekday())
-    items = routine(db, user)
-    return [plan_for(db, user, monday + timedelta(days=i), items) for i in range(7)]
+    item = _usual_for(items, day)
+    if logs_between(db, user, day, day):
+        return Plan(day, item, "done")
+    return Plan(day, item, "planned" if item else "rest")
 
 
 def _ensure_session(db: DbSession, user: User, day: date) -> WorkoutSession:
-    session = _session(db, user, day)
+    """The day's row that caches the before-workout tip."""
+    session = db.scalar(
+        select(WorkoutSession).where(WorkoutSession.user_id == user.id, WorkoutSession.date == day)
+    )
     if session is None:
-        item = _routine_for(routine(db, user), day)
-        session = WorkoutSession(
-            user_id=user.id,
-            date=day,
-            routine_item_id=item.id if item else None,
-            status=SessionStatus.planned,
-        )
+        session = WorkoutSession(user_id=user.id, date=day, status=SessionStatus.planned)
         db.add(session)
         db.flush()
     return session
-
-
-def finish(db: DbSession, user: User, day: date) -> Plan:
-    session = _ensure_session(db, user, day)
-    if session.routine_item_id is None:
-        raise Invalid("There's no workout planned that day.")
-    session.status = SessionStatus.done
-    session.finished_at = datetime.now(UTC)
-    db.commit()
-    logger.info("User %s finished a workout", user.id)
-    return plan_for(db, user, day)
-
-
-def skip(db: DbSession, user: User, day: date) -> Plan:
-    session = _ensure_session(db, user, day)
-    session.status = SessionStatus.skipped
-    db.commit()
-    return plan_for(db, user, day)
-
-
-def swap(db: DbSession, user: User, day: date, item_id: int | None) -> Plan:
-    """Do another workout from the routine today, or (item_id None) rest instead."""
-    session = _ensure_session(db, user, day)
-    original = _routine_for(routine(db, user), day)
-    if item_id is None:
-        session.status = SessionStatus.skipped
-    else:
-        item = get_item(db, user, item_id)
-        session.routine_item_id = item.id
-        session.status = SessionStatus.swapped
-        session.swapped_from_id = original.id if original else None
-    session.tip = session.tip_key = None
-    db.commit()
-    return plan_for(db, user, day)
-
-
-def undo(db: DbSession, user: User, day: date) -> Plan:
-    """Back to the routine's plan for that day."""
-    session = _session(db, user, day)
-    if session is not None:
-        db.delete(session)
-        db.commit()
-    return plan_for(db, user, day)
 
 
 def starts_at(user: User, plan: Plan) -> datetime | None:

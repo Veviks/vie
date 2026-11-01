@@ -1,25 +1,27 @@
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
 
 from app.db import DbSession
 from app.deps import CurrentUser
-from app.models import Meal, Pillar, RoutineItem
+from app.models import Meal, Pillar, RoutineItem, WorkoutLog
 from app.schemas.body import (
     BodyToday,
     CaloriePlanIn,
     CaloriePlanOut,
     CaloriesToday,
+    DayOut,
     ExerciseIn,
     MealIn,
     MealOut,
     MealPhotoIn,
     MealUpdate,
-    PlanOut,
     RoutineItemIn,
     RoutineItemOut,
-    SwapIn,
+    WorkoutLogIn,
+    WorkoutLogOut,
+    WorkoutLogUpdate,
 )
 from app.services import body, calorie_plan, food, money, user_settings
 
@@ -37,9 +39,15 @@ def _item(i: RoutineItem) -> RoutineItemOut:
     )
 
 
-def _plan(p: body.Plan) -> PlanOut:
-    return PlanOut(
-        date=p.day, status=p.status, swapped=p.swapped, workout=_item(p.item) if p.item else None
+def _log(w: WorkoutLog) -> WorkoutLogOut:
+    return WorkoutLogOut(
+        id=w.id,
+        date=w.date,
+        at=w.at,
+        workout_type=w.workout_type,
+        duration_min=w.duration_min,
+        routine_item_id=w.routine_item_id,
+        notes=w.notes,
     )
 
 
@@ -64,21 +72,32 @@ def _errors(exc: Exception) -> HTTPException:
 @router.get("/today", response_model=BodyToday)
 def today(user: CurrentUser, db: DbSession) -> BodyToday:
     day = money.local_today(user)
-    week = body.week(db, user, day)
-    today_plan = week[day.weekday()]
-    workouts = [p for p in week if p.status != "rest" and p.item is not None]
-    number = next((n for n, p in enumerate(workouts, 1) if p.day == day), None)
+    monday = body.monday_of(day)
+    items = body.routine(db, user)
+    logs = body.logs_between(db, user, monday, monday + timedelta(days=6))
+    week = []
+    for i in range(7):
+        d = monday + timedelta(days=i)
+        usual = next((it for it in items if it.weekday == i), None)
+        week.append(
+            DayOut(
+                date=d,
+                workouts=[_log(w) for w in logs if w.date == d],
+                usual=_item(usual) if usual else None,
+            )
+        )
+    plan = body.plan_for(db, user, day, items)
     line = db.scalar(
         select(Pillar.today_line).where(
             Pillar.user_id == user.id, Pillar.date == day, Pillar.name.ilike("body")
         )
     )
     return BodyToday(
-        today=_plan(today_plan),
-        week=[_plan(p) for p in week],
-        done_this_week=sum(p.status == "done" for p in week),
-        planned_this_week=len(workouts),
-        session_number=number,
+        today=day,
+        week=week,
+        done_this_week=len(logs),
+        goal=body.weekly_goal(db, user),
+        suggestion=_item(plan.item) if plan.status == "planned" and plan.item else None,
         body_line=line,
         meals=[_meal(m) for m in body.meals_on(db, user, day)],
         tip=body.tip(db, user, day),
@@ -133,34 +152,61 @@ def _fields(p: RoutineItemIn) -> dict:
     }
 
 
-def _day(value: date | None, user: CurrentUser) -> date:
-    return value or money.local_today(user)
+@router.get("/workouts", response_model=list[WorkoutLogOut])
+def workouts(user: CurrentUser, db: DbSession, days: int = 28) -> list[WorkoutLogOut]:
+    """Workouts logged in the last `days` days, newest first."""
+    end = money.local_today(user)
+    start = end - timedelta(days=max(1, min(days, 120)) - 1)
+    return [_log(w) for w in reversed(body.logs_between(db, user, start, end))]
 
 
-@router.post("/sessions/finish", response_model=PlanOut)
-def finish(user: CurrentUser, db: DbSession, day: date | None = None) -> PlanOut:
+@router.post("/workouts", response_model=WorkoutLogOut, status_code=status.HTTP_201_CREATED)
+def log_workout(payload: WorkoutLogIn, user: CurrentUser, db: DbSession) -> WorkoutLogOut:
     try:
-        return _plan(body.finish(db, user, _day(day, user)))
-    except body.Invalid as exc:
+        return _log(
+            body.log_workout(
+                db,
+                user,
+                day=payload.date,
+                workout_type=payload.workout_type,
+                routine_item_id=payload.routine_item_id,
+                at=payload.at,
+                duration_min=payload.duration_min,
+                notes=payload.notes,
+            )
+        )
+    except (body.Invalid, body.NotFound) as exc:
         raise _errors(exc) from exc
 
 
-@router.post("/sessions/skip", response_model=PlanOut)
-def skip(user: CurrentUser, db: DbSession, day: date | None = None) -> PlanOut:
-    return _plan(body.skip(db, user, _day(day, user)))
-
-
-@router.post("/sessions/swap", response_model=PlanOut)
-def swap(payload: SwapIn, user: CurrentUser, db: DbSession, day: date | None = None) -> PlanOut:
+@router.put("/workouts/{log_id}", response_model=WorkoutLogOut)
+def change_workout(
+    log_id: int, payload: WorkoutLogUpdate, user: CurrentUser, db: DbSession
+) -> WorkoutLogOut:
     try:
-        return _plan(body.swap(db, user, _day(day, user), payload.routine_item_id))
+        return _log(
+            body.update_log(
+                db,
+                user,
+                log_id,
+                day=payload.date,
+                workout_type=payload.workout_type,
+                at=payload.at,
+                duration_min=payload.duration_min,
+                notes=payload.notes,
+            )
+        )
+    except (body.Invalid, body.NotFound) as exc:
+        raise _errors(exc) from exc
+
+
+@router.delete("/workouts/{log_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_workout(log_id: int, user: CurrentUser, db: DbSession) -> Response:
+    try:
+        body.delete_log(db, user, log_id)
     except body.NotFound as exc:
         raise _errors(exc) from exc
-
-
-@router.post("/sessions/undo", response_model=PlanOut)
-def undo(user: CurrentUser, db: DbSession, day: date | None = None) -> PlanOut:
-    return _plan(body.undo(db, user, _day(day, user)))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/meals", response_model=MealOut, status_code=status.HTTP_201_CREATED)

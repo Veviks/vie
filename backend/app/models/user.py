@@ -102,5 +102,7 @@ class UserSettings(Base):
     goal_pace: Mapped[str | None] = mapped_column(String(10))  # gentle, steady
     # The color theme the user picked (frontend palettes: pearl, paper, ink, pop, ocean, ...).
     palette: Mapped[str] = mapped_column(String(12), server_default="pearl")
+    # Workouts a week they aim for; any workout logged counts toward it.
+    weekly_workout_goal: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     user: Mapped[User] = relationship(back_populates="settings")

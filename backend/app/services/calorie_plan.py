@@ -86,7 +86,11 @@ def calculate(
 
 
 def workouts_per_week(db: DbSession, user: User) -> int:
-    return len(body.routine(db, user))
+    """Their weekly goal; before they set one, their saved workouts with a usual day."""
+    goal = body.weekly_goal(db, user)
+    if goal is not None:
+        return goal
+    return sum(1 for i in body.routine(db, user) if i.weekday is not None)
 
 
 def for_user(db: DbSession, user: User, settings: UserSettings) -> Plan | None:

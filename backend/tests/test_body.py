@@ -64,55 +64,143 @@ def test_routine_crud_and_validation(client: TestClient, db: Any) -> None:
     for payload in bad:
         assert client.post("/api/body/routine", headers=headers, json=payload).status_code == 422
 
-    taken = client.post("/api/body/routine", headers=headers, json={**LOWER, "workout_type": "Run"})
-    assert taken.status_code == 422
-    assert taken.json()["message"].startswith("Legs and glutes is already on Monday.")
-    assert len(client.get("/api/body/routine", headers=headers).json()) == 1
+    # Saved workouts are templates: two on one day, or none with a day, are fine.
+    run = client.post("/api/body/routine", headers=headers, json={**LOWER, "workout_type": "Run"})
+    assert run.status_code == 201
+    anyday = client.post(
+        "/api/body/routine",
+        headers=headers,
+        json={**LOWER, "weekday": None, "workout_type": "Yoga"},
+    ).json()
+    assert (anyday["weekday"], anyday["time"]) == (None, None)  # no usual time without a day
+    assert len(client.get("/api/body/routine", headers=headers).json()) == 3
     assert client.delete(f"/api/body/routine/{item['id']}", headers=headers).status_code == 204
-    assert client.get("/api/body/routine", headers=headers).json() == []
+    assert len(client.get("/api/body/routine", headers=headers).json()) == 2
 
 
-def test_week_plan_and_sessions(db: Any) -> None:
-    user, _ = make_user(db, "eva@example.com", "Eva")
-    lower = add(db, user, 0, "Lower body")
-    upper = add(db, user, 2, "Upper body")
-    add(db, user, 4, "Pilates")
+def test_log_any_workout_any_time(client: TestClient, db: Any) -> None:
+    user, headers = make_user(db, "eva@example.com", "Eva")
+    today = datetime.now(IL).date()
+    lower = add(db, user, (today.weekday() + 3) % 7, "Lower body")
 
-    week = body.week(db, user, MONDAY + timedelta(days=3))
-    assert [p.status for p in week] == ["planned", "rest", "planned", "rest", "planned"] + [
-        "rest"
-    ] * 2
+    # From a saved workout: its name and length come along.
+    a = client.post(
+        "/api/body/workouts",
+        headers=headers,
+        json={"date": today.isoformat(), "routine_item_id": lower.id},
+    ).json()
+    assert (a["workout_type"], a["duration_min"]) == ("Lower body", 45)
+    # Typed freely, twice in one day, with a note; and one from yesterday.
+    b = client.post(
+        "/api/body/workouts",
+        headers=headers,
+        json={"date": today.isoformat(), "workout_type": " pilates ", "notes": "reformer"},
+    ).json()
+    assert (b["workout_type"], b["duration_min"], b["notes"]) == ("pilates", None, "reformer")
+    yesterday = (today - timedelta(days=1)).isoformat()
+    client.post(
+        "/api/body/workouts", headers=headers, json={"date": yesterday, "workout_type": "Run"}
+    )
 
-    assert body.finish(db, user, MONDAY).status == "done"
-    assert body.skip(db, user, MONDAY + timedelta(days=4)).status == "skipped"
+    bad = [
+        {"date": (today + timedelta(days=1)).isoformat(), "workout_type": "Run"},
+        {"date": today.isoformat(), "workout_type": "   "},
+        {"date": today.isoformat(), "workout_type": "Run", "duration_min": 2},
+        {"date": (today - timedelta(days=90)).isoformat(), "workout_type": "Run"},
+    ]
+    for payload in bad:
+        assert client.post("/api/body/workouts", headers=headers, json=payload).status_code == 422
 
-    # Swap Wednesday's upper body for Monday's lower body
-    swapped = body.swap(db, user, MONDAY + timedelta(days=2), lower.id)
-    assert (swapped.status, swapped.item.id, swapped.swapped) == ("planned", lower.id, True)
-    assert body.undo(db, user, MONDAY + timedelta(days=2)).item.id == upper.id
-
-    # Swap to rest, then a rest day can't be finished
-    assert body.swap(db, user, MONDAY + timedelta(days=2), None).status == "skipped"
-    with pytest.raises(body.Invalid):
-        body.finish(db, user, MONDAY + timedelta(days=1))
-
-    week = body.week(db, user, MONDAY)
-    assert [p.status for p in week][:5] == ["done", "rest", "skipped", "rest", "skipped"]
+    changed = client.put(
+        f"/api/body/workouts/{b['id']}",
+        headers=headers,
+        json={"date": today.isoformat(), "workout_type": "Reformer pilates", "duration_min": 50},
+    ).json()
+    assert (changed["workout_type"], changed["duration_min"], changed["notes"]) == (
+        "Reformer pilates",
+        50,
+        None,
+    )
+    listed = client.get("/api/body/workouts", headers=headers).json()
+    assert [w["workout_type"] for w in listed][-1] == "Run"  # newest first
+    assert client.delete(f"/api/body/workouts/{a['id']}", headers=headers).status_code == 204
+    assert len(client.get("/api/body/workouts", headers=headers).json()) == 2
 
 
 def test_today_endpoint(client: TestClient, db: Any) -> None:
     user, headers = make_user(db, "eva@example.com", "Eva")
     today = datetime.now(IL).date()
     add(db, user, today.weekday(), "Lower body", at=None)
+    assert (
+        client.patch("/api/settings", headers=headers, json={"weekly_workout_goal": 4}).status_code
+        == 200
+    )
     data = client.get("/api/body/today", headers=headers).json()
-    assert data["today"]["status"] == "planned"
-    assert data["today"]["workout"]["workout_type"] == "Lower body"
-    assert (data["planned_this_week"], data["done_this_week"], data["session_number"]) == (1, 0, 1)
+    assert data["suggestion"]["workout_type"] == "Lower body"
+    assert (data["done_this_week"], data["goal"]) == (0, 4)
+    assert data["week"][today.weekday()]["usual"]["workout_type"] == "Lower body"
     assert data["tip"] is None  # no time, so no "before your workout" tip
 
-    client.post("/api/body/sessions/finish", headers=headers)
-    assert client.get("/api/body/today", headers=headers).json()["done_this_week"] == 1
-    assert client.post("/api/body/sessions/undo", headers=headers).json()["status"] == "planned"
+    # Doing something else counts too, and the suggestion steps aside.
+    client.post(
+        "/api/body/workouts",
+        headers=headers,
+        json={"date": today.isoformat(), "workout_type": "Long walk"},
+    )
+    data = client.get("/api/body/today", headers=headers).json()
+    assert (data["done_this_week"], data["suggestion"]) == (1, None)
+    assert data["week"][today.weekday()]["workouts"][0]["workout_type"] == "Long walk"
+
+
+def test_old_done_sessions_become_logs_and_goal_comes_from_routine(db: Any) -> None:
+    """The migration's SQL, run against today's tables."""
+    import importlib.util
+    from pathlib import Path
+
+    from sqlalchemy import text
+
+    from app.models import SessionStatus, WorkoutSession
+
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    lower = add(db, user, 0, "Lower body")
+    add(db, user, 2, "Upper body")
+    db.add(
+        WorkoutSession(
+            user_id=user.id, date=MONDAY, routine_item_id=lower.id, status=SessionStatus.done
+        )
+    )
+    db.add(
+        WorkoutSession(
+            user_id=user.id,
+            date=MONDAY + timedelta(days=2),
+            routine_item_id=lower.id,
+            status=SessionStatus.skipped,
+        )
+    )
+    db.commit()
+    path = next(Path("alembic/versions").glob("*_flexible_workouts.py"))
+    spec = importlib.util.spec_from_file_location("m", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    statements: list[str] = []
+
+    class Op:
+        def __getattr__(self, name: str) -> Any:
+            return (
+                (lambda sql: statements.append(sql))
+                if name == "execute"
+                else (lambda *a, **k: None)
+            )
+
+    spec.loader.exec_module(module)
+    module.op = Op()
+    module.upgrade()
+    for sql in statements:
+        db.execute(text(sql))
+    db.commit()
+    logs = body.logs_between(db, user, MONDAY, MONDAY + timedelta(days=6))
+    assert [(w.date, w.workout_type) for w in logs] == [(MONDAY, "Lower body")]
+    assert body.weekly_goal(db, user) == 2
 
 
 def test_meals(client: TestClient, db: Any) -> None:
@@ -219,9 +307,9 @@ def test_routine_workout_reminder(db: Any, pushes: list[str]) -> None:
     assert n.deep_link == "/body"
     assert len(pushes) == 1
 
-    # Skipped workouts don't get a reminder
-    next_monday = MONDAY + timedelta(days=7)
-    body.skip(db, user, next_monday)
+    # Once a workout is logged that day, no reminder
+    db.add(body.WorkoutLog(user_id=user.id, date=MONDAY + timedelta(days=7), workout_type="Run"))
+    db.commit()
     later = datetime(2026, 10, 12, 17, 30, tzinfo=IL).astimezone(UTC)
     assert workouts.run(db, later) == 0
 
@@ -245,10 +333,11 @@ def test_calendar_and_routine_send_once(
 def test_pillars_see_todays_workout(db: Any) -> None:
     user, _ = make_user(db, "eva@example.com", "Eva")
     add(db, user, MONDAY.weekday(), "Lower body")
-    assert "Workout today: Lower body at 6:00 PM." in pillars.today_facts(db, user, MONDAY)
-    body.finish(db, user, MONDAY)
-    assert "(already done)" in pillars.today_facts(db, user, MONDAY)
-    assert "Rest day" in pillars.today_facts(db, user, MONDAY + timedelta(days=1))
+    facts = pillars.today_facts(db, user, MONDAY)
+    assert "usual workout today, if they feel like it: Lower body at 6:00 PM." in facts
+    db.add(body.WorkoutLog(user_id=user.id, date=MONDAY, workout_type="Pilates"))
+    db.commit()
+    assert "Workouts done today: Pilates." in pillars.today_facts(db, user, MONDAY)
 
 
 def test_users_never_touch_each_others_body(client: TestClient, db: Any) -> None:
@@ -262,8 +351,16 @@ def test_users_never_touch_each_others_body(client: TestClient, db: Any) -> None
     assert client.get("/api/body/today", headers=eva).json()["meals"] == []
     assert client.put(f"/api/body/routine/{item['id']}", headers=eva, json=LOWER).status_code == 404
     assert client.delete(f"/api/body/routine/{item['id']}", headers=eva).status_code == 404
-    swap = client.post("/api/body/sessions/swap", headers=eva, json={"routine_item_id": item["id"]})
-    assert swap.status_code == 404
+    today = datetime.now(IL).date().isoformat()
+    log = client.post(
+        "/api/body/workouts", headers=noa, json={"date": today, "workout_type": "Run"}
+    ).json()
+    from_noas = {"date": today, "routine_item_id": item["id"]}
+    assert client.post("/api/body/workouts", headers=eva, json=from_noas).status_code == 404
+    assert client.get("/api/body/workouts", headers=eva).json() == []
+    put = {"date": today, "workout_type": "x"}
+    assert client.put(f"/api/body/workouts/{log['id']}", headers=eva, json=put).status_code == 404
+    assert client.delete(f"/api/body/workouts/{log['id']}", headers=eva).status_code == 404
     assert (
         client.patch(
             f"/api/body/meals/{meal['id']}", headers=eva, json={"description": "x"}

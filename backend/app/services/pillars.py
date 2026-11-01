@@ -72,12 +72,19 @@ def today_facts(db: DbSession, user: User, day: date) -> str:
         ]
         lines.append("On their calendar today: " + "; ".join(listed) + ".")
     plan = body.plan_for(db, user, day)
-    if plan.item is not None and plan.status in ("planned", "done"):
+    done = body.logs_between(db, user, day, day)
+    if done:
+        lines.append("Workouts done today: " + ", ".join(w.workout_type for w in done) + ".")
+    elif plan.item is not None:
         when = f" at {plan.item.time.strftime('%-I:%M %p')}" if plan.item.time else ""
-        done = " (already done)" if plan.status == "done" else ""
-        lines.append(f"Workout today: {plan.item.workout_type}{when}{done}.")
-    elif plan.status == "rest" or plan.status == "skipped":
-        lines.append("Rest day: no workout planned.")
+        lines.append(
+            f"Their usual workout today, if they feel like it: {plan.item.workout_type}{when}."
+        )
+    monday = body.monday_of(day)
+    week_count = len(body.logs_between(db, user, monday, day))
+    goal = body.weekly_goal(db, user)
+    if goal:
+        lines.append(f"Workouts this week so far: {week_count} of their goal of {goal}.")
     meals = body.meals_on(db, user, day)
     if meals:
         lines.append(f"Meals logged so far today: {len(meals)}.")
