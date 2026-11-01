@@ -1,5 +1,6 @@
 import enum
 from datetime import date, datetime, time
+from decimal import Decimal
 
 from sqlalchemy import (
     Date,
@@ -8,6 +9,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     Time,
@@ -114,5 +116,11 @@ class Meal(Base):
     # Only when the user tracks calories. source: estimate (from the text), photo, or manual.
     calories: Mapped[int | None] = mapped_column(Integer)
     calories_source: Mapped[str | None] = mapped_column(String(10))
+    # Estimated with the calories (Claude reads each item; code adds them up). Grams; veg in
+    # servings of about 80 g.
+    protein_g: Mapped[int | None] = mapped_column(Integer)
+    carbs_g: Mapped[int | None] = mapped_column(Integer)
+    fat_g: Mapped[int | None] = mapped_column(Integer)
+    veg_servings: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
     feeling: Mapped[str | None] = mapped_column(String(30))  # energized, steady, heavy, tired...
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

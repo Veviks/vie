@@ -9,6 +9,7 @@ import binascii
 import logging
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -16,7 +17,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import Meal, NotificationType, User, UserSettings
-from app.services import agent, body, calorie_plan, money, notifications, prompts, user_settings
+from app.services import (
+    agent,
+    body,
+    calorie_plan,
+    food_insights,
+    money,
+    notifications,
+    prompts,
+    user_settings,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +55,15 @@ ESTIMATE_SCHEMA = {
             "type": "array",
             "items": {
                 "type": "object",
-                "properties": {"name": {"type": "string"}, "calories": {"type": "integer"}},
-                "required": ["name", "calories"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "calories": {"type": "integer"},
+                    "protein_g": {"type": "integer"},
+                    "carbs_g": {"type": "integer"},
+                    "fat_g": {"type": "integer"},
+                    "veg_servings": {"type": "number"},
+                },
+                "required": ["name", "calories", "protein_g", "carbs_g", "fat_g", "veg_servings"],
                 "additionalProperties": False,
             },
         },
@@ -83,7 +100,54 @@ def _total(data: dict[str, Any] | None) -> int | None:
     return total if 0 < total <= MAX_MEAL_KCAL else None
 
 
-def estimate(db: DbSession, user: User, description: str) -> int | None:
+@dataclass(frozen=True)
+class Estimate:
+    calories: int | None
+    protein_g: int | None = None
+    carbs_g: int | None = None
+    fat_g: int | None = None
+    veg_servings: float | None = None
+
+
+def _estimate(data: dict[str, Any] | None) -> Estimate:
+    """Calories as before; the nutrients are the items added up in code, each kept sane."""
+    calories = _total(data)
+    if calories is None or not data:
+        return Estimate(calories)
+
+    def add(field: str, cap: float) -> float | None:
+        try:
+            values = [float(i.get(field, 0)) for i in data.get("items", [])]
+        except (TypeError, ValueError):
+            return None
+        total = sum(v for v in values if v > 0)
+        return total if total <= cap else None
+
+    protein, carbs, fat = add("protein_g", 300), add("carbs_g", 800), add("fat_g", 300)
+    if protein is not None and carbs is not None and fat is not None:
+        # Grams that add up to far more calories than the estimate itself aren't trustworthy.
+        if protein * 4 + carbs * 4 + fat * 9 > calories * 1.6 + 50:
+            protein = carbs = fat = None
+    veg = add("veg_servings", 15)
+    return Estimate(
+        calories,
+        round(protein) if protein is not None else None,
+        round(carbs) if carbs is not None else None,
+        round(fat) if fat is not None else None,
+        round(veg * 2) / 2 if veg is not None else None,  # to the half serving
+    )
+
+
+def apply(meal: Meal, guess: Estimate, source: str) -> None:
+    """Put an estimate on a meal. The user's own calorie number always stays."""
+    if meal.calories_source != "manual":
+        meal.calories = guess.calories
+        meal.calories_source = source if guess.calories is not None else None
+    meal.protein_g, meal.carbs_g, meal.fat_g = guess.protein_g, guess.carbs_g, guess.fat_g
+    meal.veg_servings = Decimal(str(guess.veg_servings)) if guess.veg_servings is not None else None
+
+
+def estimate(db: DbSession, user: User, description: str) -> Estimate:
     data = agent.ask_json(
         db,
         user,
@@ -93,13 +157,13 @@ def estimate(db: DbSession, user: User, description: str) -> int | None:
         max_tokens=1500,
         schema=ESTIMATE_SCHEMA,
     )
-    return _total(data)
+    return _estimate(data)
 
 
 @dataclass(frozen=True)
 class PhotoGuess:
     description: str
-    calories: int | None
+    estimate: Estimate
 
 
 def read_photo(
@@ -135,7 +199,7 @@ def read_photo(
     if not data.get("is_food"):
         raise Invalid("That doesn't look like food. Try another photo, or type what you ate.")
     description = " ".join(str(data.get("description", "")).split())[:300] or (note or "Meal")
-    return PhotoGuess(description, _total(data))
+    return PhotoGuess(description, _estimate(data))
 
 
 # The day
@@ -245,6 +309,8 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
 
     if settings.food_gap_alerts:
         sent += meal_reminders(db, user, now)
+    if food_insights.send_weekly(db, user, now):
+        sent += 1
 
     # Evening summary (calorie tracking only)
     if (
@@ -269,7 +335,24 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
                 if target
                 else f"{_fmt(today.eaten)} today."
             )
-            if _alert(
+            # The day's food read says more than the numbers; the numbers lead the title.
+            _, read = food_insights.today_read(db, user, now)
+            if read:
+                key = f"food_summary:{local.date().isoformat()}"
+                created = notifications.create(
+                    db,
+                    user,
+                    NotificationType.food_summary,
+                    title=f"{_fmt(today.eaten)}" + (f" of {_fmt(target)}" if target else " today"),
+                    body=read,
+                    dedupe_key=key,
+                    deep_link="/body",
+                    scheduled_for=now,
+                )
+                if created is not None:
+                    notifications.deliver(db, user, created, now)
+                    sent += 1
+            elif _alert(
                 db,
                 user,
                 NotificationType.food_summary,
@@ -351,15 +434,15 @@ def meal_reminders(db: DbSession, user: User, now: datetime) -> int:
 
 def run(db: DbSession, now: datetime | None = None) -> int:
     now = now or datetime.now(UTC)
-    # Calorie trackers, and anyone who logged a meal in the last three days.
+    # Calorie trackers, and anyone who logged a meal in the last three days (meal reminders and
+    # the weekly summary).
     recent = select(Meal.user_id).where(Meal.eaten_at >= now - timedelta(days=3))
     users = db.scalars(
         select(User)
         .join(UserSettings, UserSettings.user_id == User.id)
         .where(
             User.is_active.is_(True),
-            (UserSettings.track_calories.is_(True))
-            | (UserSettings.food_gap_alerts.is_(True) & User.id.in_(recent)),
+            (UserSettings.track_calories.is_(True)) | User.id.in_(recent),
         )
     ).all()
     sent = 0
@@ -388,11 +471,9 @@ def log_meal(
     """Log a meal; with tracking on, estimate its calories and maybe send the over-target note."""
     meal = body.add_meal(db, user, description, eaten_at=eaten_at, feeling=feeling)
     if tracking(user_settings.get_for_user(db, user)):
-        kcal = estimate(db, user, meal.description)
-        if kcal is not None:
-            meal.calories, meal.calories_source = kcal, "estimate"
-            db.commit()
-            db.refresh(meal)
+        apply(meal, estimate(db, user, meal.description), "estimate")
+        db.commit()
+        db.refresh(meal)
         after_meal(db, user, meal)
     return meal
 
@@ -408,10 +489,9 @@ def log_photo(
 ) -> Meal:
     guess = read_photo(db, user, image_b64, media_type, note)
     meal = body.add_meal(db, user, guess.description, eaten_at=eaten_at)
-    if guess.calories is not None:
-        meal.calories, meal.calories_source = guess.calories, "photo"
-        db.commit()
-        db.refresh(meal)
+    apply(meal, guess.estimate, "photo")
+    db.commit()
+    db.refresh(meal)
     after_meal(db, user, meal)
     logger.info("User %s logged a meal from a photo", user.id)  # the photo is never stored
     return meal
@@ -431,12 +511,10 @@ def set_calories(db: DbSession, user: User, meal_id: int, calories: int | None) 
 
 
 def reestimate(db: DbSession, user: User, meal: Meal) -> Meal:
-    """After the text changes, update an estimate (never the user's own number)."""
-    if meal.calories_source == "manual" or not tracking(user_settings.get_for_user(db, user)):
+    """After the text changes, update an estimate (never the user's own calorie number)."""
+    if not tracking(user_settings.get_for_user(db, user)):
         return meal
-    kcal = estimate(db, user, meal.description)
-    meal.calories = kcal
-    meal.calories_source = "estimate" if kcal is not None else None
+    apply(meal, estimate(db, user, meal.description), "estimate")
     db.commit()
     db.refresh(meal)
     return meal
@@ -449,9 +527,9 @@ def estimate_missing(db: DbSession, user: User, on: date | None = None) -> int:
     done = 0
     for meal in body.meals_on(db, user, on or money.local_today(user)):
         if meal.calories is None and meal.calories_source is None:
-            kcal = estimate(db, user, meal.description)
-            if kcal is not None:
-                meal.calories, meal.calories_source = kcal, "estimate"
+            guess = estimate(db, user, meal.description)
+            if guess.calories is not None:
+                apply(meal, guess, "estimate")
                 done += 1
     db.commit()
     return done
@@ -459,10 +537,12 @@ def estimate_missing(db: DbSession, user: User, on: date | None = None) -> int:
 
 def estimate_one(db: DbSession, user: User, meal_id: int) -> Meal:
     meal = body.get_meal(db, user, meal_id)
-    kcal = estimate(db, user, meal.description)
-    if kcal is None:
+    guess = estimate(db, user, meal.description)
+    if guess.calories is None:
         raise Invalid("Couldn't estimate that one right now. Enter the calories yourself.")
-    meal.calories, meal.calories_source = kcal, "estimate"
+    if meal.calories_source == "manual":
+        meal.calories_source = None  # asking for an estimate replaces their own number
+    apply(meal, guess, "estimate")
     db.commit()
     db.refresh(meal)
     return meal

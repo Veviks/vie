@@ -3385,3 +3385,80 @@ a.avatar {
   background: var(--text);
   color: var(--cards);
 }
+
+/* Food insights */
+.food-insight__text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.food-insight__rhythm {
+  margin: 0;
+}
+
+.food-insight__week {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--softTone);
+}
+
+.food-insight__week:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.food-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.food-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.food-meter__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.food-meter__value {
+  color: var(--subtleText);
+}
+
+.food-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.food-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--radius-row);
+  background: var(--inset);
+}
+
+.food-stat__value {
+  font-size: 22px;
+  font-weight: var(--weight-thin);
+  letter-spacing: var(--number-tracking);
+}
+
+.food-stat__label {
+  font-size: 12px;
+  color: var(--subtleText);
+  line-height: 1.35;
+}
+
+.food-plate .category-legend__amount {
+  font-size: 15px;
+}

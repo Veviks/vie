@@ -33,6 +33,7 @@ Job = Literal[
     "food",
     "food_photo",
     "food_alert",
+    "food_insight",
 ]
 # A user message: plain text, or content blocks (for example an image and a note).
 Content = str | list[dict[str, Any]]
@@ -44,7 +45,7 @@ _FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", 
 
 # Jobs whose words go straight to the user, so they must be in English (the app's language).
 # Not categorize (expense names keep the user's language) and not food (dish names).
-ENGLISH_ONLY = {"reaction", "reminder", "tip", "onboarding", "food_alert"}
+ENGLISH_ONLY = {"reaction", "reminder", "tip", "onboarding", "food_alert", "food_insight"}
 
 
 def looks_english(text: str) -> bool:
@@ -86,6 +87,7 @@ def model_for(job: Job) -> str:
         "food": settings.ai_model_food,
         "food_photo": settings.ai_model_food_photo,
         "food_alert": settings.ai_model_reminder,
+        "food_insight": settings.ai_model_reminder,
     }[job]
 
 

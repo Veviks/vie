@@ -8,6 +8,7 @@ from app.models.body import (
     WorkoutLog,
     WorkoutSession,
 )
+from app.models.insights import Insight
 from app.models.manifesto import Manifesto, Pillar
 from app.models.money import Category, CategoryRule, Expense, ExpenseSource
 from app.models.notify import Feedback, Notification, NotificationType, PushSubscription
@@ -29,6 +30,7 @@ __all__ = [
     "Expense",
     "ExpenseSource",
     "Feedback",
+    "Insight",
     "Manifesto",
     "MoneyHarshness",
     "Notification",

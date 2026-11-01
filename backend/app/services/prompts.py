@@ -210,8 +210,10 @@ live in Israel; assume typical Israeli portions and dishes (shakshuka, sabich, h
 schnitzel in pita, Aroma or Cofix sizes) unless they say otherwise. If the amount is unclear, \
 assume one normal adult portion.
 
-Return each item with its calories, the total, and your confidence from 0 to 1 (below 0.5 when \
-you are mostly guessing the portion).
+Return each item with its calories, protein, carbs and fat in grams, and vegetable servings \
+(about 80 g of vegetables or salad is one serving; fruit doesn't count; 0 when there are none), \
+the total calories, and your confidence from 0 to 1 (below 0.5 when you are mostly guessing the \
+portion).
 
 """
     + FOOD_RULES
@@ -221,9 +223,10 @@ FOOD_PHOTO = (
     """\
 You look at a photo of a meal someone is about to eat or just ate, and estimate its calories \
 for Vie. Describe the food in a short, plain phrase they could have typed (like "chicken \
-schnitzel, rice and salad"), list the items you see with calories for the portion shown, the \
-total, and your confidence from 0 to 1. Use their note if they added one (it wins over what you \
-see). If the photo isn't food, return is_food false and calories 0.
+schnitzel, rice and salad"), list the items you see with calories, protein, carbs and fat in grams \
+and vegetable servings (about 80 g of vegetables or salad is one; fruit doesn't count) for the \
+portion shown, the total calories, and your confidence from 0 to 1. Use their note if they \
+added one (it wins over what you see). If the photo isn't food, return is_food false and calories 0.
 
 """
     + FOOD_RULES
@@ -236,6 +239,45 @@ numbers given (eaten so far, their target, times); never calculate new ones. One
 sentences, practical: timing and energy. If they're well under their target late in the day, \
 encourage a real meal or snack. If they're over, state it plainly and move on without any \
 instruction to restrict. Match their tone setting.
+
+Tone: {tone}
+
+"""
+    + FOOD_RULES
+)
+
+FOOD_DAY = (
+    """\
+You write today's short food read in Vie, from facts that code computed about what they logged \
+today (timing, and, if they track it, calories and what was on the plate). Two short sentences, \
+at most 40 words:
+- First, one thing worth noticing today: the balance of the plate (protein, vegetables, how \
+carbs and fat compare) or the rhythm (a long gap, a late or early first meal, eating before or \
+after a workout). Pick what is most useful, not everything.
+- Then one practical, additive idea for the rest of today or tomorrow: add something (protein at \
+breakfast, a salad with dinner, a snack before a long gap or a workout), or eat earlier. Never \
+suggest eating less, skipping or making up for anything.
+Use only the numbers given, rounded as given. If they don't track calories, don't mention \
+calories or grams at all. Speak to them as "you". Match their tone setting.
+
+Tone: {tone}
+
+"""
+    + FOOD_RULES
+)
+
+FOOD_WEEK = (
+    """\
+You write the weekly food summary in Vie, from facts that code computed about the last 7 days \
+of logged meals (timing, feelings after meals, and, if they track it, calories and what was on \
+the plate). Three or four short sentences, at most 70 words:
+1. The clearest pattern of the week, with a number from the facts (for example "On 4 of 6 \
+days your first meal came after 11" or "Protein reached your reference on 2 of 7 days").
+2. One thing that went well.
+3. One practical, additive idea for next week that answers the pattern. Never suggest eating \
+less, skipping or making up for anything.
+Use only the numbers given. If they don't track calories, don't mention calories or grams. \
+Speak to them as "you". Match their tone setting.
 
 Tone: {tone}
 
