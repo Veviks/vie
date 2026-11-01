@@ -1,21 +1,23 @@
 """Scheduled reminders at the user's chosen times.
 
 With a manifesto, each reminder is an inspiring line in the spirit of the whole manifesto,
-themed by a pillar (Claude writes it; without Claude, one of the manifesto's own sentences).
+themed by a pillar. Reminders take turns: an I-statement in the user's voice, a warm reminder of
+why it matters, or a real quote (Claude picks it from `quotes.py`, never writes one). Without
+Claude, one of the manifesto's own sentences, or a quote.
 Without a manifesto it's a short template in the user's tone. Numbers come from code.
 """
 
 import logging
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import Notification, NotificationType, ReminderTone, User, UserSettings
-from app.services import agent, manifesto, money, notifications, pillars, prompts
+from app.services import agent, manifesto, money, notifications, pillars, prompts, quotes
 from app.services.money_format import format_shekels
 
 logger = logging.getLogger(__name__)
@@ -84,6 +86,59 @@ def _manifesto_lines(text: str) -> list[str]:
     return [s for s in sentences if 3 <= len(s.split()) <= 30]
 
 
+# Reminders take turns between three shapes, so the day doesn't feel like one voice on repeat.
+STYLES = ("me", "why", "quote")
+# A quote isn't sent again within this many days.
+QUOTE_REST = timedelta(days=30)
+
+
+def style_for(day: date, slot: int) -> str:
+    return STYLES[(day.toordinal() + slot) % len(STYLES)]
+
+
+def _recent_quotes(db: DbSession, user: User, now: datetime) -> set[str]:
+    bodies = db.scalars(
+        select(Notification.body).where(
+            Notification.user_id == user.id,
+            Notification.type == NotificationType.scheduled_reminder,
+            Notification.created_at >= now - QUOTE_REST,
+        )
+    )
+    sent = set(bodies)
+    return {q.id for q in quotes.QUOTES if quotes.as_body(q) in sent}
+
+
+def _quote(
+    db: DbSession, user: User, content: str, names: list[str], tone: ReminderTone, slot: int
+) -> tuple[str, str] | None:
+    fresh = [q for q in quotes.QUOTES if q.id not in _recent_quotes(db, user, datetime.now(UTC))]
+    fresh = fresh or list(quotes.QUOTES)
+    listing = "\n".join(f"- {q.id}: {q.text} ({q.author})" for q in fresh)
+    data = agent.ask_json(
+        db,
+        user,
+        "reminder",
+        system=prompts.REMINDER.format(tone=prompts.REMINDER_TONES[tone.value]),
+        content=f"{content}\nStyle: quote\n\nQuotes to choose from:\n{listing}",
+        max_tokens=1500,
+        schema={
+            "type": "object",
+            "properties": {
+                "pillar": {"type": "string", "enum": names},
+                "quote_id": {"type": "string", "enum": [q.id for q in fresh]},
+            },
+            "required": ["pillar", "quote_id"],
+            "additionalProperties": False,
+        },
+    )
+    if data and data.get("pillar") in names and data.get("quote_id") in quotes.BY_ID:
+        return f"From your {data['pillar']} pillar", quotes.as_body(quotes.BY_ID[data["quote_id"]])
+    # Without Claude: a fresh quote for one of today's themes.
+    theme = names[slot % len(names)]
+    options = [q for q in quotes.for_theme(theme) if q in fresh] or fresh
+    return f"From your {theme} pillar", quotes.as_body(options[slot % len(options)])
+
+
 def pillar_text(
     db: DbSession, user: User, tone: ReminderTone, at: time, slot: int
 ) -> tuple[str, str] | None:
@@ -103,6 +158,9 @@ def pillar_text(
         + "Reminders already sent today:\n"
         + ("\n".join(f"- {n.body}" for n in sent) or "- none")
     )
+    style = style_for(day, slot)
+    if style == "quote":
+        return _quote(db, user, content, names, tone, slot)
     schema = {
         **REMINDER_SCHEMA_BASE,
         "properties": {"pillar": {"type": "string", "enum": names}, "body": {"type": "string"}},
@@ -112,7 +170,7 @@ def pillar_text(
         user,
         "reminder",
         system=prompts.REMINDER.format(tone=prompts.REMINDER_TONES[tone.value]),
-        content=content,
+        content=f"{content}\nStyle: {style}",
         max_tokens=1500,
         schema=schema,
     )

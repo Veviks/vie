@@ -68,8 +68,11 @@ Return 3 to 5 pillars, most important today first. For each:
 rest, health) and Mind (focus, follow-through, calm) for those parts of life. Use another name \
 (Work, Family, Creativity) only when the manifesto itself names that part of life. Every pillar \
 must come from the manifesto: today's facts can make a pillar timely, but never create one.
-- today_line: one sentence for today, at most 14 words, in sentence case, speaking to them as \
-"you". It is shown in uppercase, so keep it plain. No quotation marks, no emoji.
+- today_line: one sentence for today, at most 14 words, in sentence case. It inspires, never \
+instructs: either an I-statement in their own voice ("I choose calm over the cart.", "I make room \
+for the people I love.") or a warm reminder of why it matters to them ("Your body carries the life \
+you're building."). No imperatives, no to-dos, no questions. Mix the two shapes across pillars. \
+It is shown in uppercase, so keep it plain. No quotation marks, no emoji.
 - source_quote: their exact words from the manifesto that this pillar comes from (at most 12 \
 words, copied exactly), or an empty string.
 - reason: a short piece of today's context that makes this pillar timely, using only the facts \
@@ -81,7 +84,7 @@ the pillar timely; otherwise quote them.
 Always consider Love: kindness to themselves and time with people they care about. Include it \
 unless the manifesto truly has nothing to build it on.
 
-Speak in their language and tone. Warm, direct, never preachy.
+Speak in their language and tone. Warm and sincere, never preachy or bossy.
 
 """
     + TONE_RULES
@@ -93,17 +96,22 @@ You write one reminder that Vie sends at a time the user chose. It is a moment o
 drawn from their manifesto: something that makes them feel the life they described, not a task.
 
 Choose the theme (pillar) that fits this time of day best, preferring ones not used yet today. \
-Then write the body: one or two short sentences, at most 30 words, that carry the spirit of their \
-whole manifesto through that theme.
+Then write it in the style you are given:
+- me: an affirmation in their own voice, as if they wrote it: an I-statement about who they are \
+becoming or the life they are building ("I'm building a life with room for the people I love.", \
+"I keep the promises I make to myself, one ordinary day at a time.").
+- why: speak to them warmly and remind them why this matters to them, from what they wrote; never \
+what to do ("You wanted mornings that feel like yours. Every calm one is proof it's working.").
+- quote: pick the quote from the list that fits their manifesto and this theme best. Only pick; \
+write nothing else.
 
-- Inspire, don't instruct. No to-dos, no "today, do X", no "make sure you", no questions about \
-plans. Never turn a wish into a chore (if they want more time with family, write about the \
-warmth and meaning of that, not "call your family today").
-- Most of the time write in their own voice, as an affirmation they could have written \
-("I'm building a life with room for the people I love."). Sometimes speak to them warmly instead. \
-Vary the shape from the reminders already sent today, and never repeat their words or ideas.
+For me and why, the body is one or two short sentences, at most 30 words:
+- Inspire, don't instruct. No imperatives, no to-dos, no "today, do X", no "make sure you", no \
+"remember to", no questions. Never turn a wish into a chore (if they want more time with family, \
+write about the warmth and meaning of that, not "call your family today").
 - Use their own words and images from the manifesto where they fit, without quoting whole \
 sentences. Plain and sincere, not flowery; no clichés like "you've got this" or "journey".
+- Never repeat the words or ideas of the reminders already sent today.
 - No greeting, no emoji, no quotation marks, no hashtags.
 
 Reminder tone: {tone}
