@@ -591,6 +591,9 @@ def _apply_routine(db: DbSession, user: User, rows: list[dict[str, Any]]) -> Non
                 exercises=exercises,
             )
         )
+    settings = user_settings.get_for_user(db, user)
+    if cleaned and settings.weekly_workout_goal is None:
+        settings.weekly_workout_goal = len(cleaned)
     db.commit()
 
 

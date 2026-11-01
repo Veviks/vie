@@ -160,9 +160,11 @@ All screens are on the design canvas. The UI is in English, mobile-first at 390p
 - Harsh money alerts have feedback buttons, "OK, closing it" and "It was planned". Feedback is stored and used to tune future alerts; for example, purchases marked planned shouldn't trigger the same nag.
 
 ### Body
-- **This week strip:** done, planned or rest per day.
-- **Today's workout card:** the Body pillar line, the exercise list with sets × reps, "Start workout" and "Swap".
-- **My routine,** with "Edit routine".
+- **Workouts are flexible (changed Nov 1 at Eva's request):** no fixed weekly schedule to keep. The user sets a **weekly goal** ("4 workouts a week", `user_settings.weekly_workout_goal`) and **logs any workout** whenever they do it (`workout_logs`: any type, day, optional time, length and notes, several a day). Nothing is ever "missed" or "skipped".
+- **This week strip:** days they moved, usual days still ahead, and "2 of 4 workouts" with a progress bar.
+- **Today card:** a saved workout whose usual day is today is suggested ("Start workout" or "Something else") until anything is logged; then "You moved today" with what was done.
+- **Saved workouts** (`routine_items`): one-tap templates with exercises. A usual day and time are optional; with them, Vie suggests it that day and sends the before-workout reminder.
+- **Recent workouts:** the last two weeks, editable.
 - **Food today:** meals in free text, each with a feeling tag and the time eaten ("at 10 eggs" works too). **No calorie or weight tracking by default.**
 - **Calories (opt-in, added Oct 24 at Eva's request):** "Calories and food alerts" turns on tracking. Claude estimates each meal from its text or a plate photo (the photo is never stored); the user can correct it. The daily target is either the user's own number or calculated in code (`services/calorie_plan.py`: Mifflin-St Jeor x an activity factor from the routine's workouts a week, plus the goal; safety floors 1,200/1,500 kcal and never below resting when losing). Food alerts, each switchable and on by default once tracking is on: time to eat (5-hour gap), evening summary, over target (once a day). Food prompts never shame, never suggest restricting or compensating, and point to a dietitian for goals.
 - **"Before your workout" tip,** combining meals and calendar.
@@ -277,7 +279,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 7. **Manifesto and pillars:** free writing, daily pillars, reminders drawn from pillars.
 8. **Google Calendar:** today's schedule, the before-workout trigger.
 8b. ✅ **Editable calendar (added Oct 6, built Oct 7):** a calendar view in Vie where Eva can add and edit events, written back to Google Calendar. Tasks given a time are added to the calendar automatically. Needs Google's calendar write scope (`calendar.events`), so users approve access once more at sign-in. Design the screens on the canvas first.
-9. ✅ **Body (built Oct 7):** routine, sessions, meals, the pre-workout tip. One routine workout per weekday; a second meal in the same slot counts as a snack.
+9. ✅ **Body (built Oct 7, workouts made flexible Nov 1):** saved workouts, logged workouts toward a weekly goal, meals, the pre-workout tip. A second meal in the same slot counts as a snack.
 10. ✅ **Onboarding (built Oct 8):** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this. Claude may ask one follow-up only on questions the setup depends on (workout days, fixed bills, savings).
 11. **Insights:** the weekly insight and late-night pattern learning.
 

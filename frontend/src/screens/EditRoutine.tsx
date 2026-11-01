@@ -10,7 +10,6 @@ export function EditRoutine() {
   const routine = useAsync(() => bodyApi.routine(), []);
   const [editing, setEditing] = useState<RoutineItem | "new" | null>(null);
   const items = routine.data ?? [];
-  const firstFree = [0, 1, 2, 3, 4, 5, 6].find((d) => !items.some((i) => i.weekday === d)) ?? 0;
 
   return (
     <>
@@ -23,32 +22,33 @@ export function EditRoutine() {
       </header>
 
       <div className="greeting">
-        <span className="greeting__date">One workout a day, repeating weekly</span>
-        <h1 className="title">My routine</h1>
+        <span className="greeting__date">One tap to log them. A usual day is optional.</span>
+        <h1 className="title">Saved workouts</h1>
       </div>
 
       {routine.error && <p className="body-text">{routine.error}</p>}
       {!routine.data && !routine.error && <PageLoader />}
       {routine.data && (
         <section className="card card--roomy">
-          {items.length === 0 && <p className="body-text">Nothing here yet. Add the workouts you do each week, like Pilates on Wednesday at 7:30 PM.</p>}
+          {items.length === 0 && <p className="body-text">Nothing here yet. Save the workouts you do often, like Lower body or Pilates, to log them in one tap.</p>}
           <div className="routine-list">
             {items.map((i) => (
               <button key={i.id} type="button" className="routine-row routine-row--edit" onClick={() => setEditing(i)}>
-                <span className="routine-row__day">{WEEKDAYS[i.weekday]}</span>
+                <span className="routine-row__day">{i.weekday === null ? "Any day" : WEEKDAYS[i.weekday]}</span>
                 <span className="routine-row__text">
                   <span className="routine-row__name">{i.workout_type}</span>
                   <span className="routine-row__detail">
-                    {i.time ? clock(i.time) : "Any time"}, {i.duration_min} min
+                    {i.weekday !== null && i.time ? `${clock(i.time)}, ` : ""}
+                    {i.duration_min} min
                     {i.exercises.length > 0 && ` · ${i.exercises.map((e) => `${e.name} ${setsLabel(e)}`).join(", ")}`}
                   </span>
                 </span>
               </button>
             ))}
           </div>
-          {items.length < 7 && (
+          {items.length < 20 && (
             <button type="button" className="dashed-button" onClick={() => setEditing("new")}>
-              Add a workout
+              Save a workout
             </button>
           )}
         </section>
@@ -56,7 +56,6 @@ export function EditRoutine() {
       {editing && (
         <RoutineSheet
           item={editing === "new" ? null : editing}
-          weekday={firstFree}
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);

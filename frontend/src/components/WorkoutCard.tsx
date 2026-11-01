@@ -1,27 +1,36 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 
 import { ApiError } from "../api";
-import { bodyApi, clock, setsLabel, type BodyToday, type Plan } from "../body";
-import { SwapSheet } from "./SwapSheet";
+import { bodyApi, clock, setsLabel, type BodyToday, type RoutineItem, type WorkoutLog } from "../body";
+import { WorkoutLogSheet } from "./WorkoutLogSheet";
 
 const REST_SECONDS = 60;
 
-type Props = { data: BodyToday; onChange: () => void };
+type Props = {
+  data: BodyToday;
+  saved: RoutineItem[];
+  timeZone: string;
+  onChange: () => void;
+};
 
-/** Today's workout: the plan, then workout mode (tap a row per set, rest timer), then done. */
-export function WorkoutCard({ data, onChange }: Props) {
-  const { today, session_number, planned_this_week, body_line } = data;
+/** Today: the usual workout if there is one (start it, or log anything else), and what's done. */
+export function WorkoutCard({ data, saved, timeZone, onChange }: Props) {
+  const { suggestion, body_line } = data;
+  const done = data.week.find((d) => d.date === data.today)?.workouts ?? [];
   const [active, setActive] = useState(false);
-  const [swapping, setSwapping] = useState(false);
+  const [logging, setLogging] = useState<WorkoutLog | "new" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (action: () => Promise<Plan>) => {
+  const finish = async () => {
+    if (!suggestion) return;
     setBusy(true);
     setError(null);
     try {
-      await action();
+      await bodyApi.logWorkout({
+        date: data.today,
+        routine_item_id: suggestion.id,
+      });
       setActive(false);
       onChange();
     } catch (err) {
@@ -31,21 +40,20 @@ export function WorkoutCard({ data, onChange }: Props) {
     }
   };
 
-  const workout = today.workout;
-  const meta = workout
-    ? ["Today", workout.time ? clock(workout.time) : null, `${workout.duration_min} min`].filter(Boolean).join(", ")
-    : "Today";
-
+  let meta = "Today";
+  let title = "Move your way";
   let content;
-  if (workout && today.status === "planned" && active) {
-    content = <WorkoutMode plan={today} busy={busy} onFinish={() => void run(bodyApi.finish)} onStop={() => setActive(false)} />;
-  } else if (workout && today.status === "planned") {
-    content = (
+  if (suggestion) {
+    meta = ["Usually today", suggestion.time ? clock(suggestion.time) : null, `${suggestion.duration_min} min`].filter(Boolean).join(", ");
+    title = suggestion.workout_type;
+    content = active ? (
+      <WorkoutMode item={suggestion} date={data.today} busy={busy} onFinish={() => void finish()} onStop={() => setActive(false)} />
+    ) : (
       <>
         {body_line && <p className="manifesto-line manifesto-line--list">{body_line}</p>}
-        {workout.exercises.length > 0 && (
+        {suggestion.exercises.length > 0 && (
           <div className="exercise-list">
-            {workout.exercises.map((e, i) => (
+            {suggestion.exercises.map((e, i) => (
               <div key={i} className="exercise">
                 <span>{e.name}</span>
                 <span className="exercise__sets">{setsLabel(e)}</span>
@@ -57,50 +65,46 @@ export function WorkoutCard({ data, onChange }: Props) {
           <button type="button" className="button button--dark button--grow" onClick={() => setActive(true)}>
             Start workout
           </button>
-          <button type="button" className="button button--outline button--compact" onClick={() => setSwapping(true)}>
-            Swap
+          <button type="button" className="button button--outline button--compact" onClick={() => setLogging("new")}>
+            Something else
           </button>
         </div>
       </>
     );
-  } else if (today.status === "done") {
+  } else if (done.length > 0) {
+    title = "You moved today";
+    meta = "Done today";
     content = (
       <>
-        <p className="body-text">Done. {body_line ?? "That one counts."}</p>
-        <button type="button" className="text-button text-button--left" disabled={busy} onClick={() => void run(bodyApi.undo)}>
-          Undo
+        {body_line && <p className="manifesto-line manifesto-line--list">{body_line}</p>}
+        <div className="exercise-list">
+          {done.map((w) => (
+            <button key={w.id} type="button" className="exercise exercise--button" onClick={() => setLogging(w)}>
+              <span className="exercise__name">{w.workout_type}</span>
+              <span className="exercise__sets">{[w.duration_min ? `${w.duration_min} min` : null, w.at ? clock(w.at) : null].filter(Boolean).join(", ") || "Done"}</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="button button--outline" onClick={() => setLogging("new")}>
+          Log another
         </button>
       </>
     );
   } else {
     content = (
       <>
-        <p className="body-text">{today.status === "skipped" ? "Resting today. Your body counts that too." : "Nothing planned. Rest, walk, or move a workout here."}</p>
-        <div className="button-row">
-          {today.status === "skipped" && (
-            <button type="button" className="button button--outline button--compact" disabled={busy} onClick={() => void run(bodyApi.undo)}>
-              Back to plan
-            </button>
-          )}
-          <button type="button" className="button button--outline button--compact" onClick={() => setSwapping(true)}>
-            Do a workout
-          </button>
-        </div>
+        <p className="body-text">{body_line ?? "No plan to keep today. If you move, log it here, whatever it was."}</p>
+        <button type="button" className="button button--dark" onClick={() => setLogging("new")}>
+          Log a workout
+        </button>
       </>
     );
   }
 
-  const title = (today.status === "planned" || today.status === "done") && workout ? workout.workout_type : "Rest day";
-
   return (
     <section className="workout-card" aria-label="Today's workout">
       <div className="workout-card__meta">
-        <span>{today.status === "planned" || today.status === "done" ? meta : "Today"}</span>
-        {session_number && (today.status === "planned" || today.status === "done") && (
-          <span>
-            Session {session_number} of {planned_this_week}
-          </span>
-        )}
+        <span>{meta}</span>
       </div>
       <span className="workout-card__title">{title}</span>
       {content}
@@ -109,12 +113,14 @@ export function WorkoutCard({ data, onChange }: Props) {
           {error}
         </p>
       )}
-      {swapping && (
-        <SwapSheet
-          plan={today}
-          onClose={() => setSwapping(false)}
+      {logging && (
+        <WorkoutLogSheet
+          log={logging === "new" ? null : logging}
+          saved={saved}
+          timeZone={timeZone}
+          onClose={() => setLogging(null)}
           onSaved={() => {
-            setSwapping(false);
+            setLogging(null);
             onChange();
           }}
         />
@@ -144,9 +150,8 @@ function useProgress(key: string, size: number) {
   return [done, setDone] as const;
 }
 
-function WorkoutMode({ plan, busy, onFinish, onStop }: { plan: Plan; busy: boolean; onFinish: () => void; onStop: () => void }) {
-  const workout = plan.workout!;
-  const [done, setDone] = useProgress(`vie.workout.${plan.date}.${workout.id}`, workout.exercises.length);
+function WorkoutMode({ item: workout, date, busy, onFinish, onStop }: { item: RoutineItem; date: string; busy: boolean; onFinish: () => void; onStop: () => void }) {
+  const [done, setDone] = useProgress(`vie.workout.${date}.${workout.id}`, workout.exercises.length);
   const [restUntil, setRestUntil] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -200,7 +205,13 @@ function WorkoutMode({ plan, busy, onFinish, onStop }: { plan: Plan; busy: boole
       {workout.exercises.length > 0 && (
         <div className="exercise-list">
           {workout.exercises.map((e, i) => (
-            <button key={i} type="button" className={"exercise exercise--button" + (done[i] >= e.sets ? " exercise--done" : "")} onClick={() => tap(i)} aria-label={`${e.name}, ${done[i]} of ${e.sets} sets done`}>
+            <button
+              key={i}
+              type="button"
+              className={"exercise exercise--button" + (done[i] >= e.sets ? " exercise--done" : "")}
+              onClick={() => tap(i)}
+              aria-label={`${e.name}, ${done[i]} of ${e.sets} sets done`}
+            >
               <span className="exercise__name">{e.name}</span>
               <span className="exercise__dots" aria-hidden="true">
                 {Array.from({ length: e.sets }, (_, s) => (
@@ -219,7 +230,7 @@ function WorkoutMode({ plan, busy, onFinish, onStop }: { plan: Plan; busy: boole
           disabled={busy}
           onClick={() => {
             try {
-              localStorage.removeItem(`vie.workout.${plan.date}.${workout.id}`);
+              localStorage.removeItem(`vie.workout.${date}.${workout.id}`);
             } catch {
               /* private mode */
             }
@@ -233,18 +244,5 @@ function WorkoutMode({ plan, busy, onFinish, onStop }: { plan: Plan; busy: boole
         </button>
       </div>
     </>
-  );
-}
-
-export function NoRoutineCard() {
-  return (
-    <section className="workout-card">
-      <span className="workout-card__meta">Your week</span>
-      <span className="workout-card__title">No routine yet</span>
-      <p className="body-text">Add the workouts you do each week. Vie plans your days around them and nudges you before each one.</p>
-      <Link to="/body/routine" className="button button--dark">
-        Set up my routine
-      </Link>
-    </section>
   );
 }

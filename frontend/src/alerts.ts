@@ -46,6 +46,7 @@ export type Settings = {
   goal: "lose" | "maintain" | "gain" | null;
   goal_pace: "gentle" | "steady" | null;
   palette: import("./theme").Palette;
+  weekly_workout_goal: number | null;
 };
 
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });

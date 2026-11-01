@@ -1,6 +1,13 @@
 from app.models.ai import AIUsage
 from app.models.auth import OAuthToken, Session
-from app.models.body import Meal, MealType, RoutineItem, SessionStatus, WorkoutSession
+from app.models.body import (
+    Meal,
+    MealType,
+    RoutineItem,
+    SessionStatus,
+    WorkoutLog,
+    WorkoutSession,
+)
 from app.models.manifesto import Manifesto, Pillar
 from app.models.money import Category, CategoryRule, Expense, ExpenseSource
 from app.models.notify import Feedback, Notification, NotificationType, PushSubscription
@@ -14,6 +21,7 @@ __all__ = [
     "MealType",
     "RoutineItem",
     "SessionStatus",
+    "WorkoutLog",
     "WorkoutSession",
     "AIUsage",
     "Category",

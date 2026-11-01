@@ -14,7 +14,7 @@ class ExerciseIn(BaseModel):
 
 class RoutineItemOut(BaseModel):
     id: int
-    weekday: int  # 0 = Monday
+    weekday: int | None  # usual day, 0 = Monday; None = any day
     workout_type: str
     time: Time | None
     duration_min: int
@@ -24,18 +24,48 @@ class RoutineItemOut(BaseModel):
 class RoutineItemIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    weekday: int = Field(ge=0, le=6)
+    weekday: int | None = Field(default=None, ge=0, le=6)
     workout_type: str = Field(min_length=1, max_length=80)
     time: Time | None = None
     duration_min: int = Field(default=45, ge=5, le=300)
     exercises: list[ExerciseIn] = Field(default_factory=list, max_length=20)
 
 
-class PlanOut(BaseModel):
+class WorkoutLogOut(BaseModel):
+    id: int
     date: date
-    status: str  # planned, done, skipped, rest
-    swapped: bool
-    workout: RoutineItemOut | None
+    at: Time | None
+    workout_type: str
+    duration_min: int | None
+    routine_item_id: int | None
+    notes: str | None
+
+
+class WorkoutLogIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: date
+    workout_type: str | None = Field(default=None, max_length=80)
+    routine_item_id: int | None = None
+    at: Time | None = None
+    duration_min: int | None = Field(default=None, ge=5, le=300)
+    notes: str | None = Field(default=None, max_length=300)
+
+
+class WorkoutLogUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: date
+    workout_type: str = Field(min_length=1, max_length=80)
+    at: Time | None = None
+    duration_min: int | None = Field(default=None, ge=5, le=300)
+    notes: str | None = Field(default=None, max_length=300)
+
+
+class DayOut(BaseModel):
+    date: date
+    workouts: list[WorkoutLogOut]
+    usual: RoutineItemOut | None  # a saved workout usually done this weekday
 
 
 class MealOut(BaseModel):
@@ -86,21 +116,15 @@ class MealPhotoIn(BaseModel):
 
 
 class BodyToday(BaseModel):
-    today: PlanOut
-    week: list[PlanOut]
-    done_this_week: int
-    planned_this_week: int
-    session_number: int | None  # "Session 4 of 4"
+    today: date
+    week: list[DayOut]  # Monday to Sunday
+    done_this_week: int  # workouts logged this week
+    goal: int | None  # workouts a week they aim for
+    suggestion: RoutineItemOut | None  # today's usual workout, until something is logged
     body_line: str | None  # today's Body pillar line
     meals: list[MealOut]
     tip: str | None
     calories: CaloriesToday
-
-
-class SwapIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    routine_item_id: int | None = None  # None = rest today
 
 
 class CaloriePlanIn(BaseModel):
