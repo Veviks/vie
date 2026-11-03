@@ -355,6 +355,8 @@ def send_weekly(db: DbSession, user: User, now: datetime) -> bool:
     if not WEEK_SEND_FROM <= local.time() < WEEK_SEND_UNTIL:
         return False
     key = f"food_week:{local.date().isoformat()}"
+    if notifications.exists(db, user, key):
+        return False
     _, text = week_read(db, user, now)
     if not text:
         return False

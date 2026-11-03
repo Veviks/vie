@@ -50,13 +50,16 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
             continue
         if not (LEAD_FROM <= event.start - local_now <= LEAD_TO):
             continue
+        key = f"before_workout:{event.id}:{event.start.date().isoformat()}"
+        if notifications.exists(db, user, key):
+            continue
         created = notifications.create(
             db,
             user,
             NotificationType.before_workout,
             title=f"Before your {event.title[:60].lower()}",
             body=body_for(db, user, event),
-            dedupe_key=f"before_workout:{event.id}:{event.start.date().isoformat()}",
+            dedupe_key=key,
             deep_link="/body",
             scheduled_for=now,
         )
@@ -75,7 +78,8 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
         covered = any(
             e.is_workout and e.start and abs(e.start - starts) <= SAME_SESSION for e in events
         )
-        if not covered:
+        key = f"before_workout:routine:{plan.item.id}:{plan.day.isoformat()}"
+        if not covered and not notifications.exists(db, user, key):
             created = notifications.create(
                 db,
                 user,
@@ -83,7 +87,7 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
                 title=f"Before your {plan.item.workout_type[:60].lower()}",
                 body=body.tip(db, user, plan.day, now)
                 or _pillar_or_default(db, user, plan, starts),
-                dedupe_key=f"before_workout:routine:{plan.item.id}:{plan.day.isoformat()}",
+                dedupe_key=key,
                 deep_link="/body",
                 scheduled_for=now,
             )

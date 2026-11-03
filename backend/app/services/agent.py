@@ -47,6 +47,10 @@ _FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", 
 # Not categorize (expense names keep the user's language) and not food (dish names).
 ENGLISH_ONLY = {"reaction", "reminder", "tip", "onboarding", "food_alert", "food_insight"}
 
+# Jobs the scheduler runs on its own. They stop at two thirds of the daily limit, so the rest
+# is always there for what the user does (a photo, a meal, an expense).
+BACKGROUND = {"pillars", "reminder", "tip", "food_alert", "food_insight"}
+
 
 def looks_english(text: str) -> bool:
     """Mostly plain Latin letters. A few accents (cafés) are fine; another script or a language
@@ -165,8 +169,11 @@ def ask(
     if not settings.anthropic_api_key:
         return None
     today = local_today(user)
-    if calls_today(db, user, today) >= settings.daily_ai_call_limit:
-        logger.info("User %s reached the daily AI limit", user.id)
+    limit = settings.daily_ai_call_limit
+    if job in BACKGROUND:
+        limit = limit * 2 // 3
+    if calls_today(db, user, today) >= limit:
+        logger.info("User %s reached the daily AI limit (%s)", user.id, job)
         return None
 
     model = model_for(job)
@@ -189,6 +196,13 @@ def ask(
         )
         return None
     return reply.text.strip()
+
+
+def limit_reached(db: DbSession, user: User) -> bool:
+    from app.services.money import local_today  # avoid an import cycle
+
+    limit = get_settings().daily_ai_call_limit
+    return calls_today(db, user, local_today(user)) >= limit
 
 
 def ask_json(db: DbSession, user: User, job: Job, **kwargs: Any) -> dict[str, Any] | None:

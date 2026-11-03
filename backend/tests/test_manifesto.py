@@ -208,6 +208,35 @@ def test_claude_picks_the_pillar_for_a_reminder(
     assert sent["content"].endswith("Style: me")
 
 
+def test_a_reminder_asks_claude_once_in_its_catch_up_window(
+    client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = _with_pillars(client, db, claude)
+    monkeypatch.setattr(reminders, "style_for", lambda day, slot: "me")
+    claude.replies.append({"pillar": "Love", "body": "I make room for the people I love."})
+    before = len(claude.calls)
+    tz = ZoneInfo(user.timezone)
+    one_pm = datetime.combine(money.local_today(user), time(13, 0), tz).astimezone(UTC)
+    assert reminders.send_due(db, one_pm) == 1
+    for minute in (1, 2, 5, 9):  # the scheduler runs every minute
+        assert reminders.send_due(db, one_pm + timedelta(minutes=minute)) == 0
+    assert len(claude.calls) == before + 1
+
+
+def test_background_jobs_leave_room_for_what_the_user_does(
+    client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user, _ = make_user(db, "eva@example.com", "Eva")
+    monkeypatch.setattr(get_settings(), "daily_ai_call_limit", 6)
+    ask = lambda job: agent.ask(db, user, job, system="s", content="c", max_tokens=10)  # noqa: E731
+    claude.replies.extend([{"ok": 1}] * 10)
+    assert all(ask("reminder") for _ in range(4))
+    assert ask("reminder") is None  # background stops at two thirds
+    assert ask("food_photo") and ask("food")  # the rest is for the user
+    assert ask("food_photo") is None
+    assert agent.limit_reached(db, user)
+
+
 def test_reminders_take_turns_between_styles() -> None:
     day = date(2026, 11, 1)
     assert {reminders.style_for(day, slot) for slot in range(3)} == {"me", "why", "quote"}
