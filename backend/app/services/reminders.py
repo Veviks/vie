@@ -214,6 +214,9 @@ def send_due(db: DbSession, now: datetime | None = None) -> int:
                 continue
             if notifications.in_quiet_hours(settings, at):
                 continue
+            key = dedupe_key(local_now.date().isoformat(), at)
+            if notifications.exists(db, user, key):
+                continue  # sent earlier in the catch-up window
             slot = sorted(settings.reminder_times).index(at)
             title, body = pillar_text(db, user, settings.reminder_tone, at, slot) or text_for(
                 db, user, settings.reminder_tone, at
@@ -224,7 +227,7 @@ def send_due(db: DbSession, now: datetime | None = None) -> int:
                 NotificationType.scheduled_reminder,
                 title=title,
                 body=body,
-                dedupe_key=dedupe_key(local_now.date().isoformat(), at),
+                dedupe_key=key,
                 deep_link="/manifesto",
                 scheduled_for=due.astimezone(UTC),
             )

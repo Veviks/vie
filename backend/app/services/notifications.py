@@ -32,6 +32,18 @@ class NotAllowed(Exception):
     pass
 
 
+def exists(db: DbSession, user: User, dedupe_key: str) -> bool:
+    """Already stored? Jobs check this before asking Claude for text they'd throw away."""
+    return (
+        db.scalar(
+            select(Notification.id).where(
+                Notification.user_id == user.id, Notification.dedupe_key == dedupe_key
+            )
+        )
+        is not None
+    )
+
+
 def create(
     db: DbSession,
     user: User,

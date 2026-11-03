@@ -195,6 +195,8 @@ def read_photo(
         schema=PHOTO_SCHEMA,
     )
     if data is None:
+        if agent.limit_reached(db, user):
+            raise Invalid("Vie has read enough for today. Type what you ate instead.")
         raise Invalid("Couldn't read the photo right now. Type what you ate instead.")
     if not data.get("is_food"):
         raise Invalid("That doesn't look like food. Try another photo, or type what you ate.")
@@ -241,6 +243,8 @@ def _alert(
     dedupe_key: str,
     now: datetime,
 ) -> bool:
+    if notifications.exists(db, user, dedupe_key):
+        return False
     settings = user_settings.get_for_user(db, user)
     tone = TONES[settings.reminder_tone.value]
     text = agent.ask(
@@ -336,9 +340,13 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
                 else f"{_fmt(today.eaten)} today."
             )
             # The day's food read says more than the numbers; the numbers lead the title.
-            _, read = food_insights.today_read(db, user, now)
+            key = f"food_summary:{local.date().isoformat()}"
+            read = (
+                None
+                if notifications.exists(db, user, key)
+                else food_insights.today_read(db, user, now)[1]
+            )
             if read:
-                key = f"food_summary:{local.date().isoformat()}"
                 created = notifications.create(
                     db,
                     user,
