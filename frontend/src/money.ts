@@ -63,6 +63,8 @@ export type Pace = {
   week_budget: number;
   uncategorized: number;
   categories: CategoryPace[];
+  next_start: string; // first day of next month
+  next_total: number | null; // next month's planned total, if planned
 };
 
 export type BudgetRow = {
@@ -89,6 +91,10 @@ export type History = { cycle_day: number; months: MonthSummary[] };
 
 export type Budgets = { data_days: number; suggestions_after_days: number; rows: BudgetRow[] };
 
+export type NextBudgetRow = { id: number; name: string; budget: number; planned: number | null; spent: number; projection: number };
+
+export type NextBudgets = { start: string; end: string; planned: boolean; rows: NextBudgetRow[] };
+
 export type ExpenseChanges = { name?: string; amount?: string; category_id?: number; always_sort_here?: boolean };
 
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
@@ -111,10 +117,11 @@ export const moneyApi = {
   pace: () => api<Pace>("/api/money/pace"),
   history: () => api<History>("/api/money/history"),
   budgets: () => api<Budgets>("/api/budgets"),
-  saveBudgets: (budgets: { category_id: number; amount: string }[]) =>
-    api<Budgets>("/api/budgets", { method: "PUT", ...json({ budgets }) }),
+  saveBudgets: (budgets: { category_id: number; amount: string }[]) => api<Budgets>("/api/budgets", { method: "PUT", ...json({ budgets }) }),
+  nextBudgets: () => api<NextBudgets>("/api/budgets/next"),
+  saveNextBudgets: (budgets: { category_id: number; amount: string }[]) => api<NextBudgets>("/api/budgets/next", { method: "PUT", ...json({ budgets }) }),
+  clearNextBudgets: () => api<NextBudgets>("/api/budgets/next", { method: "DELETE" }),
   reaction: (id: number) => api<Reaction>(`/api/expenses/${id}/reaction`, { method: "POST" }),
   harshness: () => api<{ money_harshness: Harshness }>("/api/settings").then((s) => s.money_harshness),
-  setHarshness: (value: Harshness) =>
-    api<{ money_harshness: Harshness }>("/api/settings", { method: "PATCH", ...json({ money_harshness: value }) }),
+  setHarshness: (value: Harshness) => api<{ money_harshness: Harshness }>("/api/settings", { method: "PATCH", ...json({ money_harshness: value }) }),
 };

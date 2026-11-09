@@ -11,9 +11,11 @@ from app.schemas.budgets import (
     DeletedCategory,
     HistoryOut,
     MonthSummaryOut,
+    NextBudgetRowOut,
+    NextBudgetsOut,
     PaceOut,
 )
-from app.services import budgets, cycles, history, pace
+from app.services import budget_plans, budgets, cycles, history, pace
 from app.services.money_format import ParseError, parse_budget
 
 router = APIRouter(prefix="/api", tags=["budgets"])
@@ -41,6 +43,8 @@ def money_pace(user: CurrentUser, db: DbSession) -> PaceOut:
         spent_week=p.spent_week,
         week_budget=p.week_budget,
         uncategorized=p.uncategorized,
+        next_start=p.cycle.shifted(1).start,
+        next_total=budget_plans.planned_total(db, user),
         categories=[
             CategoryPaceOut(
                 id=c.id,
@@ -75,6 +79,46 @@ def save_budgets(body: BudgetsIn, user: CurrentUser, db: DbSession) -> BudgetsOu
     except budgets.NotFound as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     return get_budgets(user, db)
+
+
+@router.get("/budgets/next", response_model=NextBudgetsOut)
+def get_next_budgets(user: CurrentUser, db: DbSession) -> NextBudgetsOut:
+    plan = budget_plans.next_month(db, user)
+    p = pace.compute(db, user)
+    return NextBudgetsOut(
+        start=plan.start,
+        end=plan.last_day,
+        planned=bool(plan.planned),
+        rows=[
+            NextBudgetRowOut(
+                id=c.id,
+                name=c.name,
+                budget=c.budget,
+                planned=plan.planned.get(c.id),
+                spent=c.spent,
+                projection=c.projection,
+            )
+            for c in p.categories
+        ],
+    )
+
+
+@router.put("/budgets/next", response_model=NextBudgetsOut)
+def save_next_budgets(body: BudgetsIn, user: CurrentUser, db: DbSession) -> NextBudgetsOut:
+    try:
+        amounts = {b.category_id: parse_budget(b.amount) for b in body.budgets}
+        budget_plans.save_next(db, user, amounts)
+    except ParseError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    except budget_plans.NotFound as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    return get_next_budgets(user, db)
+
+
+@router.delete("/budgets/next", response_model=NextBudgetsOut)
+def clear_next_budgets(user: CurrentUser, db: DbSession) -> NextBudgetsOut:
+    budget_plans.clear_next(db, user)
+    return get_next_budgets(user, db)
 
 
 @router.get("/money/history", response_model=HistoryOut)

@@ -1,8 +1,9 @@
 import enum
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     Enum,
     Float,
@@ -33,6 +34,20 @@ class Category(Base):
     monthly_budget: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class BudgetPlan(Base):
+    """A budget set ahead for a coming month. It becomes the category's budget when that
+    month starts, and the row goes away."""
+
+    __tablename__ = "budget_plans"
+    __table_args__ = (UniqueConstraint("user_id", "cycle_start", "category_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    cycle_start: Mapped[date] = mapped_column(Date)  # first day of the planned month
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"))
+    amount: Mapped[int] = mapped_column(Integer)  # agorot
 
 
 # A user can't have two categories with the same name, ignoring case.

@@ -153,6 +153,7 @@ All screens are on the design canvas. The UI is in English, mobile-first at 390p
 ### Edit budgets
 - An amount per category, the total with a proportion bar, and "Add a category".
 - **Pushback:** raising a category that's ahead of pace shows tough-love copy, with "Keep ₪X" or "Raise anyway". Suggestions only start after three weeks of real data.
+- **Plan next month (added Nov 9 at Eva's request):** a This month / Next month toggle. Next month's amounts are saved in `budget_plans` (per category, for the next cycle's start) and switch in on the day that month starts (`services/budget_plans.roll_over`, run whenever pace is computed). This month is untouched; each row shows this month's budget, spending and pace as a guide. The Budgets card links to it and shows the planned total.
 
 ### Alerts inbox (from the bell)
 - All notifications grouped by day, with unread markers and filters (All, Money, Reminders, Insights).

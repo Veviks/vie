@@ -6,7 +6,7 @@ from datetime import timedelta
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session as DbSession
 
-from app.models import Category, CategoryRule, Expense, MoneyHarshness, User
+from app.models import BudgetPlan, Category, CategoryRule, Expense, MoneyHarshness, User
 from app.services import cycles, money, pace, user_settings
 from app.services.money_format import format_shekels
 
@@ -123,6 +123,11 @@ def delete_category(db: DbSession, user: User, category_id: int) -> int:
     db.execute(
         delete(CategoryRule).where(
             CategoryRule.user_id == user.id, CategoryRule.category_id == category.id
+        )
+    )
+    db.execute(
+        delete(BudgetPlan).where(
+            BudgetPlan.user_id == user.id, BudgetPlan.category_id == category.id
         )
     )
     category.archived = True
