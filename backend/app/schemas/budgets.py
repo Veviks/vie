@@ -32,6 +32,8 @@ class PaceOut(BaseModel):
     week_budget: int
     uncategorized: int
     categories: list[CategoryPaceOut]
+    next_start: date  # first day of next month
+    next_total: int | None  # next month's planned total, if there's a plan
 
 
 class BudgetRowOut(BaseModel):
@@ -49,6 +51,22 @@ class BudgetsOut(BaseModel):
     data_days: int
     suggestions_after_days: int
     rows: list[BudgetRowOut]
+
+
+class NextBudgetRowOut(BaseModel):
+    id: int
+    name: str
+    budget: int  # this month's
+    planned: int | None  # next month's, if planned
+    spent: int  # this month so far
+    projection: int  # this month at its current pace
+
+
+class NextBudgetsOut(BaseModel):
+    start: date
+    end: date  # last day, inclusive
+    planned: bool
+    rows: list[NextBudgetRowOut]
 
 
 class DeletedCategory(BaseModel):

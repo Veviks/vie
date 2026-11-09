@@ -10,7 +10,7 @@ from app.models.body import (
 )
 from app.models.insights import Insight
 from app.models.manifesto import Manifesto, Pillar
-from app.models.money import Category, CategoryRule, Expense, ExpenseSource
+from app.models.money import BudgetPlan, Category, CategoryRule, Expense, ExpenseSource
 from app.models.notify import Feedback, Notification, NotificationType, PushSubscription
 from app.models.onboarding import OnboardingState
 from app.models.tasks import Task, TaskList
@@ -25,6 +25,7 @@ __all__ = [
     "WorkoutLog",
     "WorkoutSession",
     "AIUsage",
+    "BudgetPlan",
     "Category",
     "CategoryRule",
     "Expense",

@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import Category, Expense, Feedback, Notification, NotificationType, User
-from app.services import cycles, money
+from app.services import budget_plans, cycles, money
 
 AHEAD_FROM_DAY = 3  # day of the cycle; before that one coffee isn't a trend
 AHEAD_MARGIN_PERCENT = 110  # projection must exceed the budget by more than 10%
@@ -114,6 +114,7 @@ def compute(
     db: DbSession, user: User, today: date | None = None, *, skip_planned: bool = False
 ) -> Pace:
     today = today or money.local_today(user)
+    budget_plans.roll_over(db, user, today)  # a month planned ahead starts with its budgets
     cycle = cycles.current(db, user, today)
     day_index = cycle.day_index(today)
     period = cycle.window(user)

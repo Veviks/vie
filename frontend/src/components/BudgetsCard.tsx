@@ -40,6 +40,11 @@ export function BudgetsCard({ pace }: { pace: Pace }) {
       <Link to="/money/budgets" className="dashed-button">
         Edit budgets or add a category
       </Link>
+      <Link to="/money/budgets?month=next" className="text-button">
+        {pace.next_total !== null
+          ? `Next month planned: ${shekels(pace.next_total)} from ${new Date(`${pace.next_start}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`
+          : "Plan next month's budgets"}
+      </Link>
     </section>
   );
 }
