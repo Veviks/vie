@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
 
+import { VieIcon } from "./VieIcon";
+
 const icon = (path: ReactNode) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {path}
@@ -24,9 +26,21 @@ const tabs = [
   { to: "/manifesto", label: "Manifesto", icon: icon(<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />) },
 ];
 
+// Only in the computer layout's sidebar; on the phone these are reached from the screens.
+const more = [
+  { to: "/calendar", label: "Calendar" },
+  { to: "/alerts", label: "Alerts" },
+  { to: "/account", label: "Account" },
+];
+
+/** The pill at the bottom on a phone; a sidebar on a computer. */
 export function BottomNav() {
   return (
     <nav aria-label="Main" className="bottom-nav">
+      <div className="bottom-nav__brand" aria-hidden="true">
+        <VieIcon size={40} />
+        <span>Vie</span>
+      </div>
       {tabs.map((tab) => (
         <NavLink key={tab.to} to={tab.to} end={tab.to === "/"} aria-label={tab.label} className={({ isActive }) => "bottom-nav__tab" + (isActive ? " bottom-nav__tab--active" : "")}>
           {() => (
@@ -37,6 +51,13 @@ export function BottomNav() {
           )}
         </NavLink>
       ))}
+      <div className="bottom-nav__more">
+        {more.map((link) => (
+          <NavLink key={link.to} to={link.to} className={({ isActive }) => "bottom-nav__link" + (isActive ? " bottom-nav__link--active" : "")}>
+            {link.label}
+          </NavLink>
+        ))}
+      </div>
     </nav>
   );
 }

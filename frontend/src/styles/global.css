@@ -3462,3 +3462,134 @@ a.avatar {
 .food-plate .category-legend__amount {
   font-size: 15px;
 }
+
+/* Computer layout: the nav becomes a sidebar, tab screens spread into columns, sheets are
+   centered dialogs. The phone layout above is untouched below 1024px. */
+.bottom-nav__brand,
+.bottom-nav__more {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --sidebar: 232px;
+  }
+
+  body {
+    padding-left: var(--sidebar);
+  }
+
+  .bottom-nav {
+    left: 0;
+    top: 0;
+    bottom: 0;
+    transform: none;
+    width: var(--sidebar);
+    border-radius: 0;
+    padding: 28px 16px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    box-shadow: 0.5px 0 0 0 var(--softTone);
+  }
+
+  .bottom-nav__brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 8px 28px;
+    font-size: 26px;
+    font-weight: var(--weight-thin);
+    letter-spacing: -0.02em;
+  }
+
+  .bottom-nav__tab,
+  .bottom-nav__tab--active {
+    justify-content: flex-start;
+    padding: 0 16px;
+  }
+
+  .bottom-nav__tab .bottom-nav__label {
+    max-width: 120px;
+    opacity: 1;
+  }
+
+  .bottom-nav__tab:not(.bottom-nav__tab--active) {
+    gap: 8px;
+  }
+
+  .bottom-nav__tab:not(.bottom-nav__tab--active):hover {
+    background: var(--background);
+  }
+
+  .bottom-nav__more {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 0.5px solid var(--softTone);
+  }
+
+  .bottom-nav__link {
+    padding: 10px 16px;
+    border-radius: var(--radius-pill);
+    color: var(--subtleText);
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  .bottom-nav__link:hover,
+  .bottom-nav__link--active {
+    color: var(--text);
+    background: var(--background);
+  }
+
+  .screen {
+    max-width: 720px;
+    padding: 40px 40px 64px;
+  }
+
+  /* Tab screens: cards flow into columns; the header and greeting run across the top. */
+  .screen--wide {
+    display: block;
+    max-width: 1180px;
+    column-count: 2;
+    column-gap: var(--section-gap);
+  }
+
+  .screen--wide > * {
+    break-inside: avoid;
+    margin-bottom: var(--section-gap);
+  }
+
+  .screen--wide > :is(.home-header, .greeting, .stat-pills, .segmented--card, .page-loader, .body-text, .notice) {
+    column-span: all;
+  }
+
+  .screen--wide > .segmented--card {
+    max-width: 520px;
+  }
+
+  .sheet {
+    margin: auto;
+    max-width: 520px;
+    border-radius: var(--radius-card);
+  }
+
+  .sheet__body {
+    padding: 28px 28px 28px;
+  }
+
+  .sheet__handle {
+    display: none;
+  }
+}
+
+@media (min-width: 1440px) {
+  .screen--wide {
+    max-width: 1320px;
+    column-count: 3;
+  }
+}

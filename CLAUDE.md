@@ -262,6 +262,8 @@ The source is the design canvas. The colors are exposed as tokens there, and the
 
 **Themes (added Oct 24):** users pick a palette in Settings → Theme, saved on their account (`user_settings.palette`) and mirrored on the device so the intro paints in it. Palettes in `tokens.css`: Pearl (default, the table above), Paper (black on white), Ink (white on black), Mono pop (black and white with cobalt), Ocean, Sage, Night (dark with rose). Each redefines only the color tokens, at Pearl's contrast. Vie is for everyone, not only pink.
 
+**Computer layout (added Nov 9 at Eva's request):** from 1024px wide, the bottom nav becomes a left sidebar (icon, the four tabs, then Calendar, Alerts, Account), the four tab screens flow their cards into 2 columns (3 from 1440px) with the header and greeting across the top, other screens are one centered column up to 720px, and bottom sheets become centered dialogs. All of it is CSS in one media block at the end of `global.css` plus `screen--wide` in `Layout.tsx`; the phone layout is unchanged.
+
 **Icon:** the circle and dot, **black on a white tile in every theme** (changed Oct 24; was `textOnAccent` on `accent`). The stroke gets bolder at small sizes; see the "Vie icon" board for 180, 120, 60, 40 and 22px.
 
 **Copy:** sentence case, short and warm. Brutal mode is blunt. Currency is "₪1,200", with no space and a thousands comma.
