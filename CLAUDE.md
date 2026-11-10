@@ -141,6 +141,8 @@ All screens are on the design canvas. The UI is in English, mobile-first at 390p
 - **Budgets:** per category, spent of budget. Ahead-of-pace categories move to the top in pink, with a projection.
 - **Money alerts card:** harshness (Soft, Direct, Brutal) and the trigger switches.
 - **Today's list.**
+- **Against your past months (added Nov 10 at Eva's request):** this month so far against "your usual", the average of up to 3 past months by the same day of the month (only months Vie has data for from their first week), per category, with a marker at the usual. Below it, last month's review. `services/month_review.py`.
+- **Month review:** when a new month starts, last month's facts are kept in `insights` (`money_month`) *before* planned budgets switch in, so it's judged against its own budgets: total against budget, the month before and the usual, each category, top places, busiest weekday, late-night spending, no-spend days. Claude phrases it once in the money harshness (code computes every number). It goes out as a notification on one of the new month's first 3 days, 9 AM to 9 PM (switch: "Month review", `smart_month_review`), and shows on Money and on each month in Past months.
 
 ### Expenses (from Money)
 - Month total, search, category filter chips, and lists grouped by day.
@@ -226,6 +228,7 @@ All notifications are stored in `notifications`, which feeds the inbox, then sen
 | Ahead of pace | Daily evening check per category, sent once per category per few days |
 | Late night | When an expense is logged inside the user's learned risky hours (initially from onboarding answers) |
 | Weekly insight | Sunday, 8:00 AM local time |
+| Month review | One of the new month's first 3 days, from 9 AM |
 
 Deep links: Money, a specific category, Body, Manifesto. Feedback buttons apply to money alerts.
 
@@ -285,7 +288,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 8b. ✅ **Editable calendar (added Oct 6, built Oct 7):** a calendar view in Vie where Eva can add and edit events, written back to Google Calendar. Tasks given a time are added to the calendar automatically. Needs Google's calendar write scope (`calendar.events`), so users approve access once more at sign-in. Design the screens on the canvas first.
 9. ✅ **Body (built Oct 7, workouts made flexible Nov 1):** saved workouts, logged workouts toward a weekly goal, meals, the pre-workout tip. A second meal in the same slot counts as a snack.
 10. ✅ **Onboarding (built Oct 8):** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this. Claude may ask one follow-up only on questions the setup depends on (workout days, fixed bills, savings).
-11. **Insights:** the weekly insight and late-night pattern learning.
+11. **Insights:** the weekly insight and late-night pattern learning. (The month review is built, Nov 10.)
 
 ### Backlog (ideas from Eva, placed but not yet built)
 

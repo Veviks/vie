@@ -79,6 +79,7 @@ class UserSettings(Base):
     smart_ahead_of_pace: Mapped[bool] = mapped_column(Boolean, server_default="true")
     smart_late_night: Mapped[bool] = mapped_column(Boolean, server_default="true")
     smart_weekly_insight: Mapped[bool] = mapped_column(Boolean, server_default="true")
+    smart_month_review: Mapped[bool] = mapped_column(Boolean, server_default="true")
     # The day each budget "month" starts (1-28), e.g. 10 for a cycle from the 10th to the 9th.
     budget_cycle_day: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     # Which Google calendars Vie reads (empty = just the primary one), and where new events go.

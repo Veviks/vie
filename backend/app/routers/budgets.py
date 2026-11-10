@@ -8,14 +8,17 @@ from app.schemas.budgets import (
     BudgetsOut,
     CategoryLineOut,
     CategoryPaceOut,
+    CompareOut,
+    CompareRowOut,
     DeletedCategory,
     HistoryOut,
     MonthSummaryOut,
     NextBudgetRowOut,
     NextBudgetsOut,
     PaceOut,
+    ReviewOut,
 )
-from app.services import budget_plans, budgets, cycles, history, pace
+from app.services import budget_plans, budgets, cycles, history, month_review, pace
 from app.services.money_format import ParseError, parse_budget
 
 router = APIRouter(prefix="/api", tags=["budgets"])
@@ -123,6 +126,7 @@ def clear_next_budgets(user: CurrentUser, db: DbSession) -> NextBudgetsOut:
 
 @router.get("/money/history", response_model=HistoryOut)
 def money_history(user: CurrentUser, db: DbSession) -> HistoryOut:
+    reviews = month_review.kept_reviews(db, user)
     return HistoryOut(
         cycle_day=cycles.start_day_for(db, user),
         months=[
@@ -133,9 +137,29 @@ def money_history(user: CurrentUser, db: DbSession) -> HistoryOut:
                 total=m.total,
                 change=m.change,
                 categories=[CategoryLineOut(**c.__dict__) for c in m.categories],
+                budget=r.budget if (r := reviews.get(m.cycle.start)) else None,
+                review=r.text if r else None,
             )
             for m in history.months(db, user)
         ],
+    )
+
+
+@router.get("/money/compare", response_model=CompareOut)
+def money_compare(user: CurrentUser, db: DbSession) -> CompareOut:
+    c = month_review.compare(db, user)
+    r = month_review.last_review(db, user)
+    return CompareOut(
+        day=c.day,
+        months=c.months,
+        spent=c.spent,
+        usual=c.usual,
+        categories=[CompareRowOut(**row.__dict__) for row in c.categories],
+        last_month=(
+            ReviewOut(start=r.start, end=r.last_day, spent=r.spent, budget=r.budget, text=r.text)
+            if r
+            else None
+        ),
     )
 
 

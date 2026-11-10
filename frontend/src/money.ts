@@ -85,6 +85,20 @@ export type MonthSummary = {
   total: number;
   change: number | null;
   categories: { name: string; spent: number; change: number | null }[];
+  budget: number | null;
+  review: string | null;
+};
+
+export type MonthReview = { start: string; end: string; spent: number; budget: number; text: string | null };
+
+/** This month so far against the average of up to 3 past months by the same day. */
+export type Compare = {
+  day: number;
+  months: number;
+  spent: number;
+  usual: number | null;
+  categories: { id: number | null; name: string; spent: number; usual: number | null }[];
+  last_month: MonthReview | null;
 };
 
 export type History = { cycle_day: number; months: MonthSummary[] };
@@ -116,6 +130,7 @@ export const moneyApi = {
   remove: (id: number) => api<void>(`/api/expenses/${id}`, { method: "DELETE" }),
   pace: () => api<Pace>("/api/money/pace"),
   history: () => api<History>("/api/money/history"),
+  compare: () => api<Compare>("/api/money/compare"),
   budgets: () => api<Budgets>("/api/budgets"),
   saveBudgets: (budgets: { category_id: number; amount: string }[]) => api<Budgets>("/api/budgets", { method: "PUT", ...json({ budgets }) }),
   nextBudgets: () => api<NextBudgets>("/api/budgets/next"),

@@ -83,6 +83,12 @@ export function MoneyAlertsCard() {
           onToggle={() => save({ smart_late_night: !settings.smart_late_night })}
         />
         <SwitchRow
+          label="Month review"
+          hint="How last month went, on the new month's first morning"
+          checked={settings.smart_month_review}
+          onToggle={() => save({ smart_month_review: !settings.smart_month_review })}
+        />
+        <SwitchRow
           label="Weekly insight"
           hint="Your money patterns, every Sunday. Coming soon."
           checked={settings.smart_weekly_insight}

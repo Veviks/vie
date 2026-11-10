@@ -5,7 +5,7 @@ import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.db import SessionLocal
-from app.services import ahead, food, pillars, reminders, workouts
+from app.services import ahead, food, month_review, pillars, reminders, workouts
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,14 @@ def run_before_workouts() -> None:
         logger.exception("Before-workout job failed")
 
 
+def run_month_review() -> None:
+    try:
+        with SessionLocal() as db:
+            month_review.run(db)
+    except Exception:
+        logger.exception("Month review job failed")
+
+
 def start() -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone="UTC")
     # Every minute, a few seconds in. Duplicates are impossible: each reminder has a dedupe key.
@@ -76,6 +84,10 @@ def start() -> BackgroundScheduler:
     )
     scheduler.add_job(
         run_food, "cron", minute="*/15", second=40, id="food", max_instances=1, coalesce=True
+    )
+    # Hourly; last month's review goes out on one of a new month's first days.
+    scheduler.add_job(
+        run_month_review, "cron", minute=4, id="month_review", max_instances=1, coalesce=True
     )
     scheduler.start()
     logger.info("Scheduler started")
