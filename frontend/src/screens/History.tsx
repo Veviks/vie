@@ -55,6 +55,12 @@ export function History() {
             <span className="big-number__value big-number__value--md">{shekels(m.total)}</span>
           </div>
           <ChangeText value={m.change} versus={m.current ? "at this point last month" : "the month before"} />
+          {m.budget !== null && m.budget > 0 && (
+            <span className="fine-print">
+              {m.total <= m.budget ? `${shekels(m.budget - m.total)} under` : `${shekels(m.total - m.budget)} over`} its {shekels(m.budget)} budget
+            </span>
+          )}
+          {m.review && <p className="food-insight__text">{m.review}</p>}
           <ul className="history-list">
             {m.categories.map((c) => (
               <li key={c.name}>

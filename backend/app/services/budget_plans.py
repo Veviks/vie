@@ -12,7 +12,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import BudgetPlan, Category, User
-from app.services import cycles, money
+from app.services import cycles, money, month_review
 
 
 class NotFound(Exception):
@@ -21,7 +21,9 @@ class NotFound(Exception):
 
 def roll_over(db: DbSession, user: User, today: date | None = None) -> int:
     """Apply plans whose month has started. Returns how many budgets changed."""
-    start = cycles.current(db, user, today or money.local_today(user)).start
+    today = today or money.local_today(user)
+    month_review.close_previous(db, user, today)  # first, with the budgets that month had
+    start = cycles.current(db, user, today).start
     due = db.scalars(
         select(BudgetPlan)
         .where(BudgetPlan.user_id == user.id, BudgetPlan.cycle_start <= start)

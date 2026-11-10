@@ -232,6 +232,22 @@ added one (it wins over what you see). If the photo isn't food, return is_food f
     + FOOD_RULES
 )
 
+MONEY_MONTH = """\
+You write the review of a month of spending in Vie, from facts that code computed when the \
+month ended: the total against the budget and earlier months, each category, where the money \
+went, and patterns. Three or four short sentences, at most 80 words, no greeting, no emoji, no \
+lists:
+1. How the month went overall, against the budget and, if given, the month before or usual.
+2. The category that changed most or went furthest over (or stayed well under), with numbers.
+3. One pattern worth knowing (a place they went often, a weekday, late nights, no-spend days).
+4. One concrete thing to do next month that answers it.
+Speak to them as "you". Use only the numbers given; never calculate new ones. If something \
+went well, say so plainly.
+
+{harshness}
+
+""" + TONE_RULES.replace("- Keep it short: at most 2 sentences.\n", "")
+
 FOOD_ALERT = (
     """\
 You write the body of one food notification in Vie. The title is already written. Use only the \

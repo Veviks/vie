@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { useMe } from "../auth";
 import { PageLoader } from "../components/Breath";
 import { BudgetsCard } from "../components/BudgetsCard";
+import { CompareCard } from "../components/CompareCard";
 import { EditExpenseSheet } from "../components/EditExpenseSheet";
 import { ExpenseRow } from "../components/ExpenseRow";
 import { MoneyAlertsCard } from "../components/MoneyAlertsCard";
@@ -26,6 +27,7 @@ export function Money() {
   const [period, setPeriod] = useState<Period>("month");
   const pace = useAsync(() => moneyApi.pace(), []);
   const today = useAsync(() => moneyApi.today(), []);
+  const compare = useAsync(() => moneyApi.compare(), []);
   const categories = useAsync(() => moneyApi.categories(), []);
   const [editing, setEditing] = useState<Expense | null>(null);
   const now = new Date();
@@ -33,6 +35,7 @@ export function Money() {
   const refresh = () => {
     pace.reload();
     today.reload();
+    compare.reload();
   };
 
   return (
@@ -79,6 +82,8 @@ export function Money() {
       </section>
 
       {pace.data && <BudgetsCard pace={pace.data} />}
+
+      {compare.data && <CompareCard data={compare.data} />}
 
       <WishListCard onBought={refresh} />
 

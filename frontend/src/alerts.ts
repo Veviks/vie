@@ -29,6 +29,7 @@ export type Settings = {
   smart_ahead_of_pace: boolean;
   smart_late_night: boolean;
   smart_weekly_insight: boolean;
+  smart_month_review: boolean;
   money_harshness: "soft" | "direct" | "brutal";
   budget_cycle_day: number;
   quiet_hours_start: string | null;

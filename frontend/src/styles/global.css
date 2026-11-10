@@ -3386,6 +3386,91 @@ a.avatar {
   color: var(--cards);
 }
 
+/* Against your past months */
+.compare__total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.compare__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compare__row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-row);
+  background: var(--inset);
+}
+
+.compare__row--up {
+  background: var(--accent);
+  color: var(--textOnAccent);
+}
+
+.compare__row--up .budget-row__amounts,
+.compare__row--up .budget-row__spent {
+  color: var(--textOnAccent);
+}
+
+.compare__bar {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--cards);
+}
+
+.compare__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-pill);
+  background: var(--text);
+}
+
+.compare__row--up .compare__fill {
+  background: var(--deepRose);
+}
+
+.compare__usual,
+.compare__key {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--mauve);
+}
+
+.compare__legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.compare__key {
+  position: static;
+  display: inline-block;
+  margin: 0;
+}
+
+.compare__review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--softTone);
+}
+
 /* Food insights */
 .food-insight__text {
   margin: 0;

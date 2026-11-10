@@ -97,8 +97,34 @@ class MonthSummaryOut(BaseModel):
     total: int
     change: int | None
     categories: list[CategoryLineOut]
+    budget: int | None = None  # what that month's budgets added up to, once it ended
+    review: str | None = None  # Claude's read of the month, once it ended
 
 
 class HistoryOut(BaseModel):
     cycle_day: int
     months: list[MonthSummaryOut]
+
+
+class CompareRowOut(BaseModel):
+    id: int | None
+    name: str
+    spent: int
+    usual: int | None
+
+
+class ReviewOut(BaseModel):
+    start: date
+    end: date  # last day, inclusive
+    spent: int
+    budget: int
+    text: str | None
+
+
+class CompareOut(BaseModel):
+    day: int
+    months: int  # past months behind "usual"
+    spent: int
+    usual: int | None
+    categories: list[CompareRowOut]
+    last_month: ReviewOut | None
