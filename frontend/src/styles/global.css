@@ -534,6 +534,20 @@ a.avatar {
   color: var(--deepRose);
 }
 
+/* The one-time code for linking WhatsApp, on Account */
+.whatsapp-code {
+  margin: 0;
+  padding: 14px 0;
+  border-radius: 20px;
+  background: var(--background);
+  text-align: center;
+  font-size: 34px;
+  font-weight: 200;
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+
 /* Category bar on Home */
 .category-bar {
   display: flex;

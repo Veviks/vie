@@ -7,6 +7,7 @@ and the caller falls back to its own non-AI behavior.
 
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
@@ -35,6 +36,7 @@ Job = Literal[
     "food_alert",
     "food_insight",
     "money_insight",
+    "ask",
 ]
 # A user message: plain text, or content blocks (for example an image and a note).
 Content = str | list[dict[str, Any]]
@@ -45,7 +47,9 @@ _FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1", 
 
 
 # Jobs whose words go straight to the user, so they must be in English (the app's language).
-# Not categorize (expense names keep the user's language) and not food (dish names).
+# Not categorize (expense names keep the user's language), not food (dish names), and not ask
+# (answers quote the user's own expense and task names, often in Hebrew; its prompt asks for
+# English).
 ENGLISH_ONLY = {
     "reaction",
     "reminder",
@@ -102,6 +106,7 @@ def model_for(job: Job) -> str:
         "food_alert": settings.ai_model_reminder,
         "food_insight": settings.ai_model_reminder,
         "money_insight": settings.ai_model_reminder,
+        "ask": settings.ai_model_ask,
     }[job]
 
 
@@ -206,6 +211,116 @@ def ask(
         )
         return None
     return reply.text.strip()
+
+
+# Conversations with tools (WhatsApp questions)
+
+MAX_ROUNDS = 5  # tool rounds before giving up on an answer
+
+
+@dataclass(frozen=True)
+class Turn:
+    content: list[Any]  # the response's content blocks, passed back unchanged next round
+    stop_reason: str | None
+    input_tokens: int
+    output_tokens: int
+
+
+def _send_turn(
+    model: str,
+    system: str,
+    messages: list[dict[str, Any]],
+    tools: list[dict[str, Any]],
+    max_tokens: int,
+) -> Turn:
+    request: dict[str, Any] = {
+        "model": model,
+        "max_tokens": max_tokens,
+        "system": system,
+        "messages": messages,
+        "tools": tools,
+    }
+    if model in _EFFORT_MODELS:
+        request["output_config"] = {"effort": "low"}
+    if model in _FALLBACK_MODELS:
+        response = _client().beta.messages.create(
+            **request, betas=["server-side-fallback-2026-07-01"], fallbacks="default"
+        )
+    else:
+        response = _client().messages.create(**request)
+    return Turn(
+        list(response.content),
+        response.stop_reason,
+        response.usage.input_tokens,
+        response.usage.output_tokens,
+    )
+
+
+def converse(
+    db: DbSession,
+    user: User,
+    job: Job,
+    *,
+    system: str,
+    messages: list[dict[str, Any]],
+    tools: list[dict[str, Any]],
+    run_tool: Callable[[str, dict[str, Any]], str],
+    max_tokens: int,
+) -> str | None:
+    """Let Claude call read-only tools until it answers. Every round is one call toward the
+    daily limit. None on any failure, so the caller sends its template instead."""
+    from app.services.money import local_today  # avoid an import cycle
+
+    settings = get_settings()
+    if not settings.anthropic_api_key:
+        return None
+    today = local_today(user)
+    model = model_for(job)
+    messages = list(messages)
+    for _ in range(MAX_ROUNDS):
+        if calls_today(db, user, today) >= settings.daily_ai_call_limit:
+            logger.info("User %s reached the daily AI limit (%s)", user.id, job)
+            return None
+        try:
+            turn = _send_turn(model, system, messages, tools, max_tokens)
+        except anthropic.APIError as exc:
+            logger.warning(
+                "Claude %s call failed for user %s: %s", job, user.id, type(exc).__name__
+            )
+            _record(db, user, today, None)
+            return None
+        _record(db, user, today, Reply("", turn.stop_reason, turn.input_tokens, turn.output_tokens))
+
+        if turn.stop_reason == "end_turn":
+            text = "".join(b.text for b in turn.content if b.type == "text").strip()
+            return text or None
+        if turn.stop_reason != "tool_use":
+            logger.info("Claude %s call for user %s stopped: %s", job, user.id, turn.stop_reason)
+            return None
+        messages.append({"role": "assistant", "content": turn.content})
+        results = []
+        for block in turn.content:
+            if block.type != "tool_use":
+                continue
+            try:
+                result, error = run_tool(block.name, dict(block.input)), False
+            except Exception as exc:  # a bad argument or a service error: tell Claude, go on
+                logger.info(
+                    "Tool %s failed for user %s: %s", block.name, user.id, type(exc).__name__
+                )
+                result, error = str(exc) or "That didn't work.", True
+            results.append(
+                {
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": result,
+                    "is_error": error,
+                }
+            )
+        messages.append({"role": "user", "content": results})
+        logger.info("User %s: %s tool calls (%s)", user.id, len(results), job)
+    logger.info("Claude %s for user %s ran out of rounds", job, user.id)
+    return None
 
 
 def limit_reached(db: DbSession, user: User) -> bool:

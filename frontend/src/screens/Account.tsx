@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useAuth, useMe } from "../auth";
 import { NotificationsCard } from "../components/NotificationsCard";
 import { ThemeCard } from "../components/ThemeCard";
+import { WhatsAppCard } from "../components/WhatsAppCard";
 
 /** Temporary until Settings is designed: who you are, Calendar status, sign out. */
 export function Account() {
@@ -35,6 +36,7 @@ export function Account() {
       <ThemeCard />
 
       <NotificationsCard />
+      <WhatsAppCard />
       <p className="fine-print">
         <a href={`${import.meta.env.VITE_API_URL ?? "http://localhost:8000"}/privacy`}>Privacy policy</a>
       </p>

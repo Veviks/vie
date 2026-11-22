@@ -44,6 +44,12 @@ class User(Base):
     )
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # WhatsApp Q&A: the linked number in E.164 (+972...), set once they send their code.
+    whatsapp_number: Mapped[str | None] = mapped_column(String(20), unique=True)
+    whatsapp_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The pending one-time code (only its hash is kept) and when it stops working.
+    whatsapp_code_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    whatsapp_code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     settings: Mapped["UserSettings | None"] = relationship(
         back_populates="user", cascade="all, delete-orphan"

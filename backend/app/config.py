@@ -32,6 +32,15 @@ class Settings(BaseSettings):
     ai_model_draft: str = "claude-opus-5-5"
     ai_model_food: str = "claude-sonnet-5-5"
     ai_model_food_photo: str = "claude-opus-5-5"
+    # Questions on WhatsApp: Claude looks things up with read-only tools, then answers.
+    ai_model_ask: str = "claude-opus-5-5"
+
+    # WhatsApp (services/whatsapp.py). Only "twilio" for now; Meta's Cloud API can be added as
+    # another provider behind the same three functions.
+    whatsapp_provider: str = "twilio"
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_whatsapp_from: str = ""  # e.g. whatsapp:+14155238886 (the sandbox number)
 
     vapid_public_key: str = ""
     vapid_private_key: str = ""
@@ -82,6 +91,12 @@ class Settings(BaseSettings):
     @property
     def push_configured(self) -> bool:
         return bool(self.vapid_public_key and self.vapid_private_key)
+
+    @property
+    def whatsapp_configured(self) -> bool:
+        return bool(
+            self.twilio_account_sid and self.twilio_auth_token and self.twilio_whatsapp_from
+        )
 
     @property
     def google_configured(self) -> bool:
