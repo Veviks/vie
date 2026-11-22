@@ -89,7 +89,7 @@ frontend/
 CLAUDE.md
 ```
 
-Environment variables: `DATABASE_URL`, `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OAUTH_REDIRECT_URL`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CONTACT`, `FRONTEND_URL`, `DAILY_AI_CALL_LIMIT`.
+Environment variables: `DATABASE_URL`, `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OAUTH_REDIRECT_URL`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CONTACT`, `FRONTEND_URL`, `DAILY_AI_CALL_LIMIT`, and for WhatsApp `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (optional `WHATSAPP_PROVIDER`, default `twilio`; `AI_MODEL_ASK`).
 
 ---
 
@@ -187,6 +187,17 @@ The questionnaire uses a **fixed checklist of required fields** in code. Claude 
 
 Fields to collect: name, focus areas, wake and sleep times, work schedule; fixed bills, where money goes, impulse triggers (late night, bored, stressed, after payday), savings goal, harshness, and income (optional; without it, budgets come from spending); fitness goal, level, days and times, location, equipment, what they enjoy, and injuries or limitations; meals pattern, likes and avoids, what they want to change; what's hard right now, what they want more of, who they want more time with, how they want to talk to themselves.
 
+### WhatsApp Q&A (added and built Nov 22 at Eva's request)
+Eva messages Vie's WhatsApp number with a question, and Vie answers from her own data. It's questions only: nothing is logged or changed from WhatsApp (Claude says to use the app for that).
+- **Provider:** the Twilio WhatsApp sandbox to start, behind `services/whatsapp.py` (`verify_signature`, `parse_incoming`, `send_text`). Switching to Meta's WhatsApp Cloud API means adding a provider there and setting `WHATSAPP_PROVIDER`; nothing else talks to the provider.
+- **Webhook:** `POST /api/whatsapp/webhook`. The Twilio signature is checked against the public URL (scheme and host from Railway's forwarded headers) and anything that fails gets a 403. It answers Twilio at once with empty TwiML; the work runs in a background task, and the answer goes out through Twilio's API, so slow answers never time out.
+- **Linking:** Account → WhatsApp → "Connect WhatsApp" shows a 6-character one-time code (10 minutes; only its hash is stored; a new code replaces the old one) with an Open WhatsApp link. Sending the code from a phone sets `users.whatsapp_number` (E.164, unique) and `whatsapp_verified_at`; a number belongs to one user at a time. "Disconnect" clears it and the kept messages. Unlinked or inactive numbers get one short "You're not on the list yet" reply an hour and nothing else, and at most 5 tries an hour (code guessing).
+- **Answering:** the `ask` job (`services/whatsapp_chat.py`, `agent.converse`) uses tool use with read-only tools in `services/ask_tools.py`: `money_summary` (today, week, month, last_month, optional category), `list_expenses`, `workouts`, `meals`, `calendar`, `tasks`, `wishes`, `pillars_today`. Code computes, Claude writes: the tools return every number already worked out and formatted in ₪. The tools are bound to the linked user; Claude only picks the tool and its arguments. Meals show calorie and plate numbers only for users who track calories. Pillars are read, never made, from here.
+- **Cost and limits:** every Claude round (a question is usually 2) counts in `ai_usage` toward `DAILY_AI_CALL_LIMIT`; `ask` isn't a background job. At the limit, or if Claude fails, a short template goes out instead. At most 5 rounds per question.
+- **Context:** `whatsapp_messages` keeps the last 10 messages per user (with the Twilio message id, so a retried webhook isn't answered twice); the ones from the last 24 hours go to Claude, so "and last month?" works. Contents are never logged, only ids and counts.
+- **Tone:** Vie's voice in the user's money harshness, the §6 tone rules (without the 2-sentence cap: up to 4 sentences or a 6-line list), English, with names kept as the user wrote them.
+- **Twilio sandbox limits:** each phone must first send the sandbox's "join <words>" message, and Twilio only delivers free-form replies within 24 hours of the user's last message. Vie only ever replies, so that's always true.
+
 ### Not designed yet (design during the build)
 Settings (reminder times, harshness, quiet hours, connected accounts), and empty states for every screen.
 
@@ -229,6 +240,7 @@ All notifications are stored in `notifications`, which feeds the inbox, then sen
 | Late night | When an expense is logged inside the user's learned risky hours (initially from onboarding answers) |
 | Weekly insight | Sunday, 8:00 AM local time |
 | Month review | One of the new month's first 3 days, from 9 AM |
+| WhatsApp answer | Only as a reply to the user's own WhatsApp message (not a notification; not in the inbox) |
 
 Deep links: Money, a specific category, Body, Manifesto. Feedback buttons apply to money alerts.
 
@@ -303,8 +315,9 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 ## 10. Out of scope for now
 
 - **Bank connection.** It's parked; manual logging is intentional because it makes spending felt. A possible later option is `israeli-bank-scrapers` running on a schedule.
-- **WhatsApp.** Eva wants both directions; decide the approach before building.
-  - *Vie messaging the user:* use the official WhatsApp Business Cloud API. It needs a business account and a separate number, and free-form messages are only allowed within 24 hours of the user's last message; outside that window, pre-approved templates are required.
+- **WhatsApp beyond Q&A.** Decided Nov 22: Vie answers questions on WhatsApp (see "WhatsApp Q&A" in §5, built). Still out of scope:
+  - *Vie messaging first (alerts on WhatsApp):* needs pre-approved templates outside the 24-hour window, and for real use a WhatsApp Business number on Meta's Cloud API instead of the Twilio sandbox.
+  - *Logging or changing things from WhatsApp:* questions only for now.
   - *Scheduling the user's own messages to others:* there's no official API for personal accounts. Unofficial libraries violate WhatsApp's terms and can get the number banned. Use WhatsApp's native scheduling or iPhone Shortcuts instead.
 - **Multi-currency.** It's ₪ only for now. A later option is a currency field on expenses with conversion to ₪ for budgets, useful for travel.
 - **App Store release, public signup, payments.**
