@@ -3,7 +3,8 @@
 A user has one or more named lists (Work, Personal...). Each task belongs to one list.
 
 A task can have a time. Then it also gets a 30-minute event in the user's Google Calendar
-(when Vie may edit it). Ticking it off keeps the event; deleting the task removes it.
+(when Vie may edit it). Ticking it off keeps the event; deleting the task removes it. At its
+time, an open timed task sends a "task_due" notification: Vie's way of reminding you.
 """
 
 import logging
@@ -14,12 +15,14 @@ import httpx
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session as DbSession
 
-from app.models import Task, TaskList, User
-from app.services import calendar, money
+from app.models import NotificationType, Task, TaskList, User
+from app.services import calendar, money, notifications
 
 logger = logging.getLogger(__name__)
 
 EVENT_MINUTES = 30
+# A reminder still goes out if the server was briefly down at its exact minute.
+CATCH_UP = timedelta(minutes=10)
 
 
 DEFAULT_LIST = "To do"
@@ -246,3 +249,43 @@ def timed_between(db: DbSession, user: User, start: datetime, end: datetime) -> 
             .order_by(Task.due_at)
         )
     )
+
+
+def reminder_key(task: Task) -> str:
+    """Includes the time, so moving a task to a new time reminds again."""
+    assert task.due_at is not None
+    return f"task:{task.id}:{task.due_at.astimezone(UTC).isoformat()}"
+
+
+def send_due(db: DbSession, now: datetime | None = None) -> int:
+    """Run every minute by the scheduler: a notification for each open task that's due now."""
+    now = now or datetime.now(UTC)
+    rows = db.execute(
+        select(Task, User)
+        .join(User, User.id == Task.user_id)
+        .where(
+            User.is_active.is_(True),
+            Task.done_at.is_(None),
+            Task.due_at <= now,
+            Task.due_at > now - CATCH_UP,
+        )
+        .order_by(Task.due_at, Task.id)
+    ).all()
+    sent = 0
+    for task, user in rows:
+        created = notifications.create(
+            db,
+            user,
+            NotificationType.task_due,
+            title="Reminder",
+            body=task.text,
+            dedupe_key=reminder_key(task),
+            deep_link="/",
+            scheduled_for=task.due_at,
+        )
+        if created is not None:
+            notifications.deliver(db, user, created, now)
+            sent += 1
+    if sent:
+        logger.info("Sent %s task reminders", sent)
+    return sent

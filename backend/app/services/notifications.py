@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 T = NotificationType
 FILTERS: dict[str, set[NotificationType]] = {
     "money": {T.after_purchase, T.ahead_of_pace, T.late_night},
-    "reminders": {T.scheduled_reminder, T.before_workout, T.test},
+    "reminders": {T.scheduled_reminder, T.before_workout, T.task_due, T.test},
     "insights": {T.weekly_insight, T.month_review},
     "food": {T.food_gap, T.food_summary, T.food_over},
 }
@@ -101,11 +101,12 @@ def pushed_today(db: DbSession, user: User, now: datetime) -> int:
 def deliver(
     db: DbSession, user: User, notification: Notification, now: datetime | None = None
 ) -> int:
-    """Push it now unless it's quiet hours or the daily cap is reached. It stays in the inbox."""
+    """Push it now unless it's quiet hours or the daily cap is reached. It stays in the inbox.
+    Reminders the user timed themselves always go: they chose that minute."""
     now = now or datetime.now(UTC)
     settings = db.scalar(select(UserSettings).where(UserSettings.user_id == user.id))
     local = now.astimezone(ZoneInfo(user.timezone)).time()
-    if notification.type != T.test:
+    if notification.type not in (T.test, T.task_due):
         if in_quiet_hours(settings, local):
             logger.info("Held notification %s for quiet hours", notification.id)
             return 0

@@ -240,6 +240,7 @@ All notifications are stored in `notifications`, which feeds the inbox, then sen
 | Late night | When an expense is logged inside the user's learned risky hours (initially from onboarding answers) |
 | Weekly insight | Sunday, 8:00 AM local time |
 | Month review | One of the new month's first 3 days, from 9 AM |
+| Task reminder (added Nov 23 at Eva's request) | At the time of an open to-do that has one (`tasks.send_due`, every minute; once per task and time, so moving the time reminds again). It ignores quiet hours and the daily cap, because the user chose that minute |
 | WhatsApp answer | Only as a reply to the user's own WhatsApp message (not a notification; not in the inbox) |
 
 Deep links: Money, a specific category, Body, Manifesto. Feedback buttons apply to money alerts.

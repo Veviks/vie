@@ -5,7 +5,7 @@ import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.db import SessionLocal
-from app.services import ahead, food, month_review, pillars, reminders, workouts
+from app.services import ahead, food, month_review, pillars, reminders, tasks, workouts
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +16,11 @@ def run_reminders() -> None:
             reminders.send_due(db)
     except Exception:
         logger.exception("Reminder job failed")
+    try:
+        with SessionLocal() as db:
+            tasks.send_due(db)
+    except Exception:
+        logger.exception("Task reminder job failed")
 
 
 def run_ahead_of_pace() -> None:

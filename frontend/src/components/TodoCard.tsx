@@ -301,7 +301,7 @@ export function TodoCard() {
             <input className="time-input" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
             <span className="eyebrow">30 minutes</span>
           </label>
-          <span className="eyebrow">It goes into your Google Calendar too. Without a time, it stays a simple to-do.</span>
+          <span className="eyebrow">Vie reminds you then, and it goes into your Google Calendar too. Without a time, it stays a simple to-do.</span>
         </div>
       )}
 
