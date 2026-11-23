@@ -136,3 +136,38 @@ def test_users_never_touch_each_others_lists(client: TestClient, db: Any) -> Non
     moved = client.patch(f"/api/tasks/{mine['id']}", headers=eva, json={"list_id": noa_id})
     assert moved.status_code == 404
     assert [r["name"] for r in client.get("/api/task-lists", headers=eva).json()] == ["To do"]
+
+
+def test_timed_task_reminds_once_at_its_time(client: TestClient, db: Any) -> None:
+    from app.models import Notification, NotificationType
+    from app.services import tasks
+
+    user, headers = make_user(db, "eva@example.com")
+    other, _ = make_user(db, "noa@example.com")
+    due = datetime(2026, 11, 23, 15, 0, tzinfo=UTC)
+    task = tasks.add(db, user, "call mom", due_at=due)
+    tasks.add(db, other, "no time")
+
+    assert tasks.send_due(db, due - timedelta(minutes=1)) == 0
+    assert tasks.send_due(db, due + timedelta(minutes=2)) == 1
+    assert tasks.send_due(db, due + timedelta(minutes=3)) == 0  # once
+    sent = db.scalars(select(Notification)).all()
+    assert [(n.user_id, n.type, n.body) for n in sent] == [
+        (user.id, NotificationType.task_due, "call mom")
+    ]
+
+    # Moved to a new time: it reminds again then. Done tasks stay quiet.
+    later = due + timedelta(hours=2)
+    tasks.update(db, user, task.id, due_at=later)
+    assert tasks.send_due(db, later) == 1
+    tasks.update(db, user, task.id, due_at=later + timedelta(hours=1), done=True)
+    assert tasks.send_due(db, later + timedelta(hours=1)) == 0
+
+
+def test_task_reminder_missed_by_a_long_outage_is_skipped(db: Any) -> None:
+    from app.services import tasks
+
+    user, _ = make_user(db, "eva@example.com")
+    due = datetime(2026, 11, 23, 15, 0, tzinfo=UTC)
+    tasks.add(db, user, "call mom", due_at=due)
+    assert tasks.send_due(db, due + timedelta(minutes=30)) == 0
