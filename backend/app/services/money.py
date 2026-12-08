@@ -73,6 +73,27 @@ def create_category(db: DbSession, user: User, name: str, monthly_budget: int = 
     return category
 
 
+def rename_category(db: DbSession, user: User, category_id: int, name: str) -> Category:
+    """Expenses, rules, budgets and plans follow by id, so a rename changes nothing else."""
+    category = get_category(db, user, category_id)
+    if category.archived:
+        raise NotFound("That category doesn't exist.")
+    name = " ".join(name.split())
+    clash = db.scalar(
+        select(Category).where(
+            Category.user_id == user.id,
+            Category.id != category.id,
+            Category.archived.is_(False),
+            func.lower(Category.name) == name.lower(),
+        )
+    )
+    if clash:
+        raise Conflict(f'You already have "{clash.name}".')
+    category.name = name
+    db.commit()
+    return category
+
+
 def seed_default_categories(db: DbSession, user: User) -> list[Category]:
     """Give a user the starter categories, with no budgets yet. Skips ones they have."""
     have = {c.name.lower() for c in list_categories(db, user)}

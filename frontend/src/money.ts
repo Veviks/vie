@@ -117,6 +117,7 @@ export const moneyApi = {
   categories: () => api<Category[]>("/api/categories"),
   deleteCategory: (id: number) => api<{ moved: number }>(`/api/categories/${id}`, { method: "DELETE" }),
   createCategory: (name: string) => api<Category>("/api/categories", { method: "POST", ...json({ name }) }),
+  renameCategory: (id: number, name: string) => api<Category>(`/api/categories/${id}`, { method: "PATCH", ...json({ name }) }),
   quickLog: (text: string) => api<Expense>("/api/expenses/quick", { method: "POST", ...json({ text }) }),
   today: () => api<MoneyToday>("/api/money/today"),
   month: (params: { offset?: number; search?: string; categoryId?: number | null }) => {

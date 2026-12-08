@@ -55,6 +55,18 @@ def create_category(user: CurrentUser, db: DbSession, body: CategoryCreate) -> C
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
 
 
+@router.patch("/categories/{category_id}", response_model=CategoryOut)
+def rename_category(
+    category_id: int, user: CurrentUser, db: DbSession, body: CategoryCreate
+) -> CategoryOut:
+    try:
+        return CategoryOut.model_validate(money.rename_category(db, user, category_id, body.name))
+    except money.NotFound as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except money.Conflict as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+
+
 @router.post("/expenses/quick", response_model=ExpenseOut, status_code=status.HTTP_201_CREATED)
 def quick_log(user: CurrentUser, db: DbSession, body: QuickLogIn) -> ExpenseOut:
     try:

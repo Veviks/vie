@@ -63,6 +63,7 @@ function ThisMonthBudgets({ toggle }: { toggle: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [cycleDay, setCycleDay] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
 
   const load = (next: Budgets) => {
     setData(next);
@@ -117,6 +118,18 @@ function ThisMonthBudgets({ toggle }: { toggle: ReactNode }) {
       setError(err instanceof ApiError ? err.message : "Couldn't save. Try again.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const renameCategory = async () => {
+    if (!renaming?.name.trim()) return;
+    setError(null);
+    try {
+      await moneyApi.renameCategory(renaming.id, renaming.name);
+      setRenaming(null);
+      load(await moneyApi.budgets());
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't rename that category.");
     }
   };
 
@@ -237,10 +250,41 @@ function ThisMonthBudgets({ toggle }: { toggle: ReactNode }) {
                   </button>
                 </div>
               </div>
+            ) : renaming?.id === row.id ? (
+              <form
+                className="rename-row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void renameCategory();
+                }}
+              >
+                <input
+                  className="field__input"
+                  aria-label={`New name for ${row.name}`}
+                  maxLength={60}
+                  autoFocus
+                  onFocus={(e) => e.target.select()}
+                  value={renaming.name}
+                  onChange={(e) => setRenaming({ id: row.id, name: e.target.value })}
+                />
+                <div className="button-row">
+                  <button type="submit" className="button button--small button--dark" disabled={!renaming.name.trim()}>
+                    Save name
+                  </button>
+                  <button type="button" className="button button--small button--outline" onClick={() => setRenaming(null)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
             ) : (
-              <button type="button" className="text-button text-button--danger text-button--left" onClick={() => setDeleting(row.id)}>
-                Delete category
-              </button>
+              <div className="budget-edit__actions">
+                <button type="button" className="text-button text-button--left" onClick={() => setRenaming({ id: row.id, name: row.name })}>
+                  Rename
+                </button>
+                <button type="button" className="text-button text-button--danger text-button--left" onClick={() => setDeleting(row.id)}>
+                  Delete category
+                </button>
+              </div>
             )}
             {pushback && row.pushback && (
               <div className="pushback">
