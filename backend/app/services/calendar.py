@@ -164,6 +164,11 @@ def same_calendar(a: str, b: str, calendars: list[Calendar]) -> bool:
     return {a, b} == {PRIMARY, primary_id}
 
 
+def access_token(db: DbSession, user: User) -> str:
+    """A fresh Google access token for other Google APIs on the same sign-in (Gmail)."""
+    return _access_token(db, user)
+
+
 def _access_token(db: DbSession, user: User) -> str:
     row = _token_row(db, user)
     if row is None or "calendar" not in row.scopes:

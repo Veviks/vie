@@ -52,6 +52,8 @@ export type EventInput = { title: string; date: string; start?: string | null; e
 export const calendarApi = {
   today: () => api<CalendarToday>("/api/calendar/today"),
   week: (start?: string) => api<Week>(`/api/calendar/week${start ? `?start=${start}` : ""}`),
+  /** Whole weeks (Sunday to Saturday) covering the month, like "2026-12". */
+  month: (month: string) => api<Week>(`/api/calendar/month?month=${month}`),
   addEvent: (event: EventInput) => api<CalendarEvent>("/api/calendar/events", { method: "POST", body: JSON.stringify(event) }),
   changeEvent: (id: string, calendarId: string, event: EventInput) =>
     api<CalendarEvent>(`/api/calendar/events/${encodeURIComponent(id)}?calendar_id=${encodeURIComponent(calendarId)}`, {

@@ -1,4 +1,5 @@
-"""A week of the user's days: Google events and timed to-dos in one list per day.
+"""A run of the user's days (a week, or a month's grid): Google events and timed to-dos in
+one list per day.
 
 A to-do with a time also has a calendar event; it's shown once, as the to-do (so it can be
 ticked off), not twice.
@@ -43,8 +44,22 @@ class Week:
 
 
 def week(db: DbSession, user: User, first: date) -> Week:
+    return days_from(db, user, first, 7)
+
+
+def month_grid(year: int, month: int) -> tuple[date, int]:
+    """The month view's first day (the Sunday on or before the 1st) and its length: whole
+    weeks through the month's last day, so 35 or 42 days (28 for a February that fits)."""
+    first_of_month = date(year, month, 1)
+    next_month = date(year + month // 12, month % 12 + 1, 1)
+    first = first_of_month - timedelta(days=(first_of_month.weekday() + 1) % 7)
+    weeks = -(-(next_month - first).days // 7)
+    return first, weeks * 7
+
+
+def days_from(db: DbSession, user: User, first: date, count: int) -> Week:
     tz = ZoneInfo(user.timezone)
-    last = first + timedelta(days=6)
+    last = first + timedelta(days=count - 1)
     connected = calendar.is_connected(db, user)
     available = True
     events: list[calendar.Event] = []
@@ -64,7 +79,7 @@ def week(db: DbSession, user: User, first: date) -> Week:
     task_event_ids = {t.calendar_event_id for t in timed if t.calendar_event_id}
 
     days = []
-    for offset in range(7):
+    for offset in range(count):
         day = first + timedelta(days=offset)
         items = [
             Item("event", e.id, e.title, e.start, e.end, e.all_day, False, e.calendar_id, e.color)

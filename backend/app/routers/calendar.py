@@ -62,7 +62,25 @@ def week(user: CurrentUser, db: DbSession, start: date | None = None) -> WeekOut
     """Seven days from `start` (default: this week's Sunday)."""
     today = money.local_today(user)
     first = start or today - timedelta(days=(today.weekday() + 1) % 7)
-    result = agenda.week(db, user, first)
+    return _agenda_out(agenda.week(db, user, first))
+
+
+@router.get("/month", response_model=WeekOut)
+def month(user: CurrentUser, db: DbSession, month: str | None = None) -> WeekOut:
+    """The month view: whole weeks (Sunday to Saturday) covering `month` (YYYY-MM, default
+    this month)."""
+    today = money.local_today(user)
+    try:
+        year, number = (int(x) for x in month.split("-")) if month else (today.year, today.month)
+        first, count = agenda.month_grid(year, number)
+    except ValueError as exc:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, "Use a month like 2026-12."
+        ) from exc
+    return _agenda_out(agenda.days_from(db, user, first, count))
+
+
+def _agenda_out(result: agenda.Week) -> WeekOut:
     now = datetime.now(UTC)
     upcoming = next(
         (

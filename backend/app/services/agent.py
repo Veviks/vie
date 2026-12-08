@@ -37,6 +37,7 @@ Job = Literal[
     "food_insight",
     "money_insight",
     "ask",
+    "mail",
 ]
 # A user message: plain text, or content blocks (for example an image and a note).
 Content = str | list[dict[str, Any]]
@@ -62,7 +63,7 @@ ENGLISH_ONLY = {
 
 # Jobs the scheduler runs on its own. They stop at two thirds of the daily limit, so the rest
 # is always there for what the user does (a photo, a meal, an expense).
-BACKGROUND = {"pillars", "reminder", "tip", "food_alert", "food_insight"}
+BACKGROUND = {"pillars", "reminder", "tip", "food_alert", "food_insight", "mail"}
 
 
 def looks_english(text: str) -> bool:
@@ -107,6 +108,7 @@ def model_for(job: Job) -> str:
         "food_insight": settings.ai_model_reminder,
         "money_insight": settings.ai_model_reminder,
         "ask": settings.ai_model_ask,
+        "mail": settings.ai_model_mail,
     }[job]
 
 

@@ -3562,6 +3562,135 @@ a.avatar {
   font-size: 15px;
 }
 
+/* Mail (Gmail summary on Home) */
+.mail-card__headline {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.mail-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 0;
+  border-top: 1px solid var(--softTone);
+}
+
+.mail-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mail-item__sender {
+  font-weight: var(--weight-strong);
+}
+
+.mail-item__subject {
+  overflow: hidden;
+  color: var(--subtleText);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Calendar month view: every day with its events and to-dos as soft colored chips. An event
+   takes its Google calendar's color, mixed toward the card so it reads as a pastel. */
+.month-grid {
+  padding: 10px 6px 8px;
+  gap: 6px;
+  border-radius: var(--radius-card-sm);
+}
+
+.month-grid__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.month-grid__letter {
+  padding-bottom: 2px;
+  color: var(--subtleText);
+  font-size: 11px;
+  text-align: center;
+}
+
+.month-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 4px 2px 5px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.month-day__num {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 13px;
+}
+
+.month-day--today .month-day__num {
+  background: var(--accent);
+  color: var(--textOnAccent);
+  font-weight: var(--weight-strong);
+}
+
+.month-day--on {
+  background: var(--inset);
+  box-shadow: inset 0 0 0 1px var(--softTone);
+}
+
+.month-day--outside {
+  opacity: 0.4;
+}
+
+.month-chip {
+  overflow: hidden;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--chip, var(--mauve)) 26%, var(--cards));
+  color: var(--text);
+  font-size: 10px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.month-chip--task {
+  background: var(--accent);
+  color: var(--textOnAccent);
+}
+
+.month-chip--done {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.month-day__more {
+  padding-left: 4px;
+  color: var(--subtleText);
+  font-size: 10px;
+}
+
 /* Computer layout: the nav becomes a sidebar, tab screens spread into columns, sheets are
    centered dialogs. The phone layout above is untouched below 1024px. */
 .bottom-nav__brand,
@@ -3683,6 +3812,17 @@ a.avatar {
 
   .sheet__handle {
     display: none;
+  }
+
+  /* The month grid has room for whole titles. */
+  .month-day {
+    min-height: 112px;
+    padding: 6px 4px;
+  }
+
+  .month-chip {
+    padding: 2px 6px;
+    font-size: 12px;
   }
 }
 

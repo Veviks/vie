@@ -10,8 +10,8 @@ from app.config import get_settings
 from app.db import DbSession
 from app.deps import bearer_token
 from app.oauth import GoogleClient, get_google
-from app.services import sessions
-from app.services.google_auth import complete_login
+from app.services import mail, sessions
+from app.services.google_auth import GOOGLE_SCOPES, complete_login
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -28,16 +28,22 @@ def _to_frontend(path: str, **fragment: str) -> RedirectResponse:
 
 
 @router.get("/login")
-async def login(request: Request, google: Google, consent: bool = False) -> Response:
+async def login(
+    request: Request, google: Google, consent: bool = False, gmail: bool = False
+) -> Response:
+    """`gmail=true` also asks for read-only Gmail ("Connect Gmail"). Scopes granted earlier are
+    kept either way (include_granted_scopes)."""
     settings = get_settings()
     if not settings.google_configured:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Google sign-in isn't set up yet.")
+    extra = {"scope": f"{GOOGLE_SCOPES} {mail.SCOPE}"} if gmail else {}
     return await google.authorize_redirect(
         request,
         settings.oauth_redirect_url,
         access_type="offline",
         include_granted_scopes="true",
-        prompt="consent select_account" if consent else "select_account",
+        prompt="consent select_account" if consent or gmail else "select_account",
+        **extra,
     )
 
 

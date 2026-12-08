@@ -289,3 +289,41 @@ def test_week_shows_only_your_own_tasks(client: TestClient, db: Any, google: Fak
     week = client.get("/api/calendar/week", headers=eva_headers).json()
     assert all(not d["items"] for d in week["days"])
     assert db.scalar(select(Task.user_id)) == noa.id
+
+
+# The month view
+
+
+def test_month_grid_is_whole_weeks_from_sunday() -> None:
+    from datetime import date
+
+    from app.services import agenda
+
+    # December 2026 starts on a Tuesday and ends on a Thursday: Nov 29 to Jan 2.
+    assert agenda.month_grid(2026, 12) == (date(2026, 11, 29), 35)
+    # August 2026 starts on a Saturday: six rows.
+    assert agenda.month_grid(2026, 8) == (date(2026, 7, 26), 42)
+    # February 2026 starts on a Sunday and has 28 days: four rows.
+    assert agenda.month_grid(2026, 2) == (date(2026, 2, 1), 28)
+
+
+def test_month_view_has_events_and_tasks(client: TestClient, db: Any, google: FakeGoogle) -> None:
+    user, headers = make_user(db, "eva@example.com", "Eva")
+    connect(db, user)
+    client.post("/api/tasks", headers=headers, json={"text": "Pay arnona", "due_at": due(1)})
+    day = datetime.fromisoformat(due(1)).date()
+    google.items = [
+        {
+            "id": "trip",
+            "summary": "Eilat",
+            "start": {"date": day.isoformat()},
+            "end": {"date": (day + timedelta(days=1)).isoformat()},
+        },
+    ]
+    calendar.clear_cache()
+    month = client.get(f"/api/calendar/month?month={day:%Y-%m}", headers=headers).json()
+    assert len(month["days"]) % 7 == 0
+    items = {d["date"]: [i["title"] for i in d["items"]] for d in month["days"]}
+    assert items[day.isoformat()] == ["Eilat", "Pay arnona"]
+    bad = client.get("/api/calendar/month?month=2026-13", headers=headers)
+    assert bad.status_code == 422

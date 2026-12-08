@@ -19,6 +19,7 @@ class NotificationType(enum.StrEnum):
     food_summary = "food_summary"
     food_over = "food_over"
     task_due = "task_due"
+    mail_summary = "mail_summary"
     test = "test"
 
 
