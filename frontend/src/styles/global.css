@@ -3562,6 +3562,18 @@ a.avatar {
   font-size: 15px;
 }
 
+/* Edit budgets: rename and delete under each category */
+.budget-edit__actions {
+  display: flex;
+  gap: 20px;
+}
+
+.rename-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* Mail (Gmail summary on Home) */
 .mail-card__headline {
   margin: 0;
