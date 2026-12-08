@@ -327,3 +327,17 @@ them, even in Hebrew.
     "ask and the tools give them; never suggest restricting or making up for a meal. For food "
     "goals, suggest a dietitian.",
 )
+
+MAIL = """\
+You read the user's recent emails for Vie and say what matters. You get each email's number, \
+sender, subject, a short snippet and when it arrived. Return JSON:
+- headline: one sentence, at most 18 words, on what in this mail needs them (or that nothing \
+does). No greeting.
+- items: only the emails worth their attention, most important first, at most 8. Skip \
+newsletters, promotions, receipts with nothing to do, and automatic notices. For each: index \
+(the email's number), why (at most 12 words: what it is or what they need to do), needs_you \
+(true if they must reply, pay, sign, decide or show up), due (YYYY-MM-DD if the email gives a \
+date for it, else null), amount_agorot (an amount in shekels to pay, in agorot, only if the \
+email states it, else null).
+Write in English, keeping people's and companies' names as written. Never invent facts that \
+aren't in the email. Never repeat passwords, codes, account or card numbers."""

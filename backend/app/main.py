@@ -18,6 +18,7 @@ from app.routers import (
     budgets,
     calendar,
     health,
+    mail,
     manifesto,
     me,
     money,
@@ -73,6 +74,7 @@ app.include_router(budgets.router)
 app.include_router(manifesto.router)
 app.include_router(calendar.router)
 app.include_router(body.router)
+app.include_router(mail.router)
 app.include_router(whatsapp.router)
 app.include_router(pages.router)
 

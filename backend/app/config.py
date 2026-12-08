@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     ai_model_food_photo: str = "claude-opus-5-5"
     # Questions on WhatsApp: Claude looks things up with read-only tools, then answers.
     ai_model_ask: str = "claude-opus-5-5"
+    ai_model_mail: str = "claude-sonnet-5-5"
 
     # WhatsApp (services/whatsapp.py). Only "twilio" for now; Meta's Cloud API can be added as
     # another provider behind the same three functions.

@@ -198,6 +198,13 @@ Eva messages Vie's WhatsApp number with a question, and Vie answers from her own
 - **Tone:** Vie's voice in the user's money harshness, the §6 tone rules (without the 2-sentence cap: up to 4 sentences or a 6-line list), English, with names kept as the user wrote them.
 - **Twilio sandbox limits:** each phone must first send the sandbox's "join <words>" message, and Twilio only delivers free-form replies within 24 hours of the user's last message. Vie only ever replies, so that's always true.
 
+### Mail (added and built Nov 23 at Eva's request)
+A Mail card on Home says what in the last 24 hours of Gmail needs the user: replies, bills, dates.
+- **Access:** read-only Gmail (`gmail.readonly`) on the same Google sign-in, asked for only when the user taps "Connect Gmail" (`/api/auth/login?gmail=true`; earlier scopes are kept). The Gmail API is enabled in the `vie-app` Google Cloud project; like `calendar.events`, the scope isn't listed on the consent screen, so Google shows its "unverified app" warning (fine for a few friends; no verification review).
+- **Summary:** `services/mail.py` fetches inbox mail without promotions and social (sender, subject, a 200-character snippet), and Claude (`mail` job, Sonnet, a background job) picks at most 8 that matter: a line on each, whether it needs them, a due date and an amount if the email states them. Sender and subject come from Gmail, not Claude. Only the summary is kept, in `insights` (`mail_day`); never the emails or snippets. Claude is asked again only when the set of emails changed; opening the card refreshes at most every 30 minutes, "Check again" every 2.
+- **Morning summary:** a `mail_summary` notification at 8 AM local when something matters (switch: "Morning summary", `smart_mail_summary`), deep-linking to the card.
+- **On WhatsApp:** not yet (WhatsApp is paused: the Twilio trial can't reach the sandbox settings).
+
 ### Not designed yet (design during the build)
 Settings (reminder times, harshness, quiet hours, connected accounts), and empty states for every screen.
 
@@ -240,6 +247,7 @@ All notifications are stored in `notifications`, which feeds the inbox, then sen
 | Late night | When an expense is logged inside the user's learned risky hours (initially from onboarding answers) |
 | Weekly insight | Sunday, 8:00 AM local time |
 | Month review | One of the new month's first 3 days, from 9 AM |
+| Mail summary (added Nov 23) | 8 AM local, when Gmail is connected and something in the last day matters |
 | Task reminder (added Nov 23 at Eva's request) | At the time of an open to-do that has one (`tasks.send_due`, every minute; once per task and time, so moving the time reminds again). It ignores quiet hours and the daily cap, because the user chose that minute |
 | WhatsApp answer | Only as a reply to the user's own WhatsApp message (not a notification; not in the inbox) |
 
@@ -298,7 +306,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 6. **Money screen:** pace, the daily line, budgets, edit budgets with pushback, the ahead-of-pace job.
 7. **Manifesto and pillars:** free writing, daily pillars, reminders drawn from pillars.
 8. **Google Calendar:** today's schedule, the before-workout trigger.
-8b. ✅ **Editable calendar (added Oct 6, built Oct 7):** a calendar view in Vie where Eva can add and edit events, written back to Google Calendar. Tasks given a time are added to the calendar automatically. Needs Google's calendar write scope (`calendar.events`), so users approve access once more at sign-in. Design the screens on the canvas first.
+8b. ✅ **Editable calendar (added Oct 6, built Oct 7):** a calendar view in Vie where Eva can add and edit events, written back to Google Calendar. Tasks given a time are added to the calendar automatically. Needs Google's calendar write scope (`calendar.events`), so users approve access once more at sign-in. Design the screens on the canvas first. **Month view (added Dec 8 at Eva's request):** a Week / Month toggle on Calendar (remembered on the device). The month is whole weeks, Sunday to Saturday (`agenda.month_grid`, `GET /api/calendar/month?month=YYYY-MM`); each day shows up to 3 chips (events in their Google calendar's color mixed to a pastel, to-dos in `accent`) and "+n". Tapping a day shows its list below, as in the week view.
 9. ✅ **Body (built Oct 7, workouts made flexible Nov 1):** saved workouts, logged workouts toward a weekly goal, meals, the pre-workout tip. A second meal in the same slot counts as a snack.
 10. ✅ **Onboarding (built Oct 8):** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this. Claude may ask one follow-up only on questions the setup depends on (workout days, fixed bills, savings).
 11. **Insights:** the weekly insight and late-night pattern learning. (The month review is built, Nov 10.)

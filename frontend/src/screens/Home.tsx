@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { useMe } from "../auth";
 import { Bell } from "../components/Bell";
 import { CategoryBar } from "../components/CategoryBar";
+import { MailCard } from "../components/MailCard";
 import { ManifestoCard } from "../components/ManifestoCard";
 import { QuickLog } from "../components/QuickLog";
 import { ScheduleCard } from "../components/ScheduleCard";
@@ -107,6 +108,8 @@ export function Home() {
       {body.data && <BodyTiles data={body.data} />}
 
       <TodoCard />
+
+      <MailCard timeZone={me.timezone} />
 
       {schedule.data && <ScheduleCard data={schedule.data} timeZone={me.timezone} />}
     </>

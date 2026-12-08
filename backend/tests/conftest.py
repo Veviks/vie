@@ -58,9 +58,11 @@ class FakeGoogle:
     def __init__(self) -> None:
         self.token: dict[str, Any] = {}
         self.last_prompt: str | None = None
+        self.last_kwargs: dict[str, Any] = {}
 
     async def authorize_redirect(self, request: Request, redirect_uri: str, **kw: Any) -> Response:
         self.last_prompt = kw.get("prompt")
+        self.last_kwargs = kw
         return RedirectResponse("https://accounts.google.test/auth", status_code=302)
 
     async def authorize_access_token(self, request: Request) -> dict[str, Any]:

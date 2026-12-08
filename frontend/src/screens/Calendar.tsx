@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 
 import { useMe } from "../auth";
 import { PageLoader } from "../components/Breath";
-import { calendarApi, type AgendaItem } from "../calendar";
+import { calendarApi, type AgendaItem, type Week } from "../calendar";
 import { CalendarPermission } from "../components/CalendarPermission";
 import { CalendarsSheet } from "../components/CalendarsSheet";
 import { EventSheet } from "../components/EventSheet";
@@ -16,6 +16,26 @@ const longDay = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "U
 const monthYear = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const at = (iso: string) => new Date(`${iso}T12:00:00Z`);
+const LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
+const CHIPS = 3; // per day in the month grid; the rest is "+2"
+const VIEW_KEY = "vie.calendarView";
+
+type View = "week" | "month";
+
+function savedView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "month" ? "month" : "week";
+  } catch {
+    return "week";
+  }
+}
+
+/** "2026-12" plus or minus some months. */
+function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + by, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
 
 export function Calendar() {
   const me = useMe();
@@ -25,9 +45,14 @@ export function Calendar() {
   const [selected, setSelected] = useState(today);
   const [sheet, setSheet] = useState<{ event: AgendaItem | null } | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const week = useAsync(() => calendarApi.week(weekStart), [weekStart]);
+  const [view, setView] = useState<View>(savedView);
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const week = useAsync(() => (view === "week" ? calendarApi.week(weekStart) : Promise.resolve(null)), [view, weekStart]);
+  const grid = useAsync(() => (view === "month" ? calendarApi.month(month) : Promise.resolve(null)), [view, month]);
+  const shown = view === "week" ? week : grid;
+  const data: Week | null = shown.data;
 
-  const day = useMemo(() => week.data?.days.find((d) => d.date === selected), [week.data, selected]);
+  const day = useMemo(() => data?.days.find((d) => d.date === selected), [data, selected]);
   const events = day?.items.filter((i) => i.kind === "event").length ?? 0;
   const todos = day?.items.filter((i) => i.kind === "task").length ?? 0;
 
@@ -37,9 +62,27 @@ export function Calendar() {
     setSelected(next === thisSunday ? today : next);
   };
 
+  const moveMonth = (months: number) => {
+    const next = shiftMonth(month, months);
+    setMonth(next);
+    setSelected(next === today.slice(0, 7) ? today : `${next}-01`);
+  };
+
+  const chooseView = (next: View) => {
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // private mode: the choice just isn't remembered
+    }
+    // Keep the selected day in view when switching.
+    setWeekStart(addDays(selected, -at(selected).getUTCDay()));
+    setMonth(selected.slice(0, 7));
+    setView(next);
+  };
+
   const toggleTask = async (item: AgendaItem) => {
     await tasksApi.setDone(Number(item.id), !item.done).catch(() => undefined);
-    week.reload();
+    shown.reload();
   };
 
   const heading = selected === today ? `Today, ${longDay.format(at(selected))}` : `${longDay.format(at(selected))}, ${shortDate.format(at(selected))}`;
@@ -53,12 +96,12 @@ export function Calendar() {
           </svg>
         </Link>
         <div className="header-actions">
-          {week.data?.connected && (
+          {data?.connected && (
             <button type="button" className="button button--chip" onClick={() => setChoosing(true)}>
               Calendars
             </button>
           )}
-        {week.data?.can_edit && (
+        {data?.can_edit && (
           <button type="button" className="icon-button icon-button--dark" aria-label="Add an event" onClick={() => setSheet({ event: null })}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
@@ -73,8 +116,76 @@ export function Calendar() {
         <h1 className="title">Calendar</h1>
       </div>
 
-      {week.data && !week.data.can_edit && <CalendarPermission connected={week.data.connected} />}
+      {data && !data.can_edit && <CalendarPermission connected={data.connected} />}
 
+      <div className="segmented segmented--card" role="radiogroup" aria-label="View">
+        {(["week", "month"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={view === v}
+            className={"segmented__option" + (view === v ? " segmented__option--on" : "")}
+            onClick={() => chooseView(v)}
+          >
+            {v === "week" ? "Week" : "Month"}
+          </button>
+        ))}
+      </div>
+
+      {view === "month" && (
+        <section className="card month-grid" aria-label="Month">
+          <div className="week-strip__nav">
+            <button type="button" className="text-button" aria-label="Previous month" onClick={() => moveMonth(-1)}>
+              ‹
+            </button>
+            <span className="eyebrow">{monthYear.format(at(`${month}-01`))}</span>
+            <button type="button" className="text-button" aria-label="Next month" onClick={() => moveMonth(1)}>
+              ›
+            </button>
+          </div>
+          <div className="month-grid__days">
+            {LETTERS.map((letter, i) => (
+              <span key={i} className="month-grid__letter" aria-hidden="true">
+                {letter}
+              </span>
+            ))}
+            {(grid.data?.days ?? []).map((d) => {
+              const outside = !d.date.startsWith(month);
+              const more = d.items.length - CHIPS;
+              return (
+                <button
+                  key={d.date}
+                  type="button"
+                  aria-pressed={d.date === selected}
+                  aria-label={`${longDay.format(at(d.date))} ${shortDate.format(at(d.date))}, ${d.items.length} planned`}
+                  className={
+                    "month-day" +
+                    (d.date === selected ? " month-day--on" : "") +
+                    (d.date === today ? " month-day--today" : "") +
+                    (outside ? " month-day--outside" : "")
+                  }
+                  onClick={() => setSelected(d.date)}
+                >
+                  <span className="month-day__num">{at(d.date).getUTCDate()}</span>
+                  {d.items.slice(0, CHIPS).map((item) => (
+                    <span
+                      key={`${item.kind}${item.id}`}
+                      className={"month-chip" + (item.kind === "task" ? " month-chip--task" : "") + (item.done ? " month-chip--done" : "")}
+                      style={item.kind === "event" && item.color ? ({ "--chip": item.color } as CSSProperties) : undefined}
+                    >
+                      {item.title}
+                    </span>
+                  ))}
+                  {more > 0 && <span className="month-day__more">+{more}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {view === "week" && (
       <section className="card week-strip" aria-label="Week">
         <div className="week-strip__nav">
           <button type="button" className="text-button" aria-label="Previous week" onClick={() => moveWeek(-1)}>
@@ -107,6 +218,7 @@ export function Calendar() {
           })}
         </div>
       </section>
+      )}
 
       <div className="card__header card__header--plain">
         <h2 className="section-title">{heading}</h2>
@@ -118,12 +230,12 @@ export function Calendar() {
         )}
       </div>
 
-      {week.error && <p className="body-text">{week.error}</p>}
-      {!week.data && !week.error && <PageLoader />}
-      {week.data && !week.data.available && <p className="body-text">Can't reach Google Calendar right now.</p>}
+      {shown.error && <p className="body-text">{shown.error}</p>}
+      {!data && !shown.error && <PageLoader />}
+      {data && !data.available && <p className="body-text">Can't reach Google Calendar right now.</p>}
 
-      <section className={"card" + (week.data ? "" : " is-hidden")}>
-        {day && day.items.length === 0 && <p className="body-text">Nothing planned. {week.data?.can_edit ? "Tap + to add something." : ""}</p>}
+      <section className={"card" + (data ? "" : " is-hidden")}>
+        {day && day.items.length === 0 && <p className="body-text">Nothing planned. {data?.can_edit ? "Tap + to add something." : ""}</p>}
         <div className="schedule">
           {day?.items.map((item) => {
             const when = item.all_day || !item.start ? "All day" : time(item.start, me.timezone);
@@ -150,7 +262,7 @@ export function Calendar() {
               );
             }
             return (
-              <button key={item.id} type="button" className={cls + " schedule__row--button"} disabled={!week.data?.can_edit} onClick={() => setSheet({ event: item })}>
+              <button key={item.id} type="button" className={cls + " schedule__row--button"} disabled={!data?.can_edit} onClick={() => setSheet({ event: item })}>
                 <span className="schedule__time">{when}</span>
                 <span className="schedule__text">
                   <span className="schedule__title">
@@ -165,7 +277,7 @@ export function Calendar() {
         </div>
       </section>
 
-      {week.data?.can_edit && (
+      {data?.can_edit && (
         <p className="fine-print">
           Tap an event to change it. Everything saves
           <br />
@@ -178,7 +290,7 @@ export function Calendar() {
           onClose={() => setChoosing(false)}
           onSaved={() => {
             setChoosing(false);
-            week.reload();
+            shown.reload();
           }}
         />
       )}
@@ -191,7 +303,7 @@ export function Calendar() {
           onClose={() => setSheet(null)}
           onSaved={() => {
             setSheet(null);
-            week.reload();
+            shown.reload();
           }}
         />
       )}
