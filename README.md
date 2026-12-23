@@ -1,5 +1,7 @@
 # Vie
 
+[![Checks](https://github.com/Veviks/vie/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Veviks/vie/actions/workflows/checks.yml)
+
 **A personal assistant with a soft look and tough love inside.** You write a manifesto about the life you want. Vie turns it into a few lines to live by today, and keeps you on track with your money, body, mind and the people you love.
 
 ### [Try the live demo →](https://vie-taupe.vercel.app/demo)
