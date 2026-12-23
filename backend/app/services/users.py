@@ -31,7 +31,8 @@ def create_user(db: DbSession, email: str, name: str, *, is_admin: bool = False)
 
 
 def list_users(db: DbSession) -> list[User]:
-    return list(db.scalars(select(User).order_by(User.id)))
+    """Everyone invited; demo accounts aren't people."""
+    return list(db.scalars(select(User).where(User.demo_expires_at.is_(None)).order_by(User.id)))
 
 
 def set_active(db: DbSession, email: str, *, active: bool) -> User:

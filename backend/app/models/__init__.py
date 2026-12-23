@@ -8,6 +8,7 @@ from app.models.body import (
     WorkoutLog,
     WorkoutSession,
 )
+from app.models.demo import DemoEvent
 from app.models.insights import Insight
 from app.models.manifesto import Manifesto, Pillar
 from app.models.money import BudgetPlan, Category, CategoryRule, Expense, ExpenseSource
@@ -29,6 +30,7 @@ __all__ = [
     "BudgetPlan",
     "Category",
     "CategoryRule",
+    "DemoEvent",
     "Direction",
     "Expense",
     "ExpenseSource",

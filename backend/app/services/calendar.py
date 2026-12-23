@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.config import get_settings
 from app.models import OAuthToken, User, UserSettings
-from app.services import crypto
+from app.services import crypto, demo_calendar
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +97,8 @@ def _token_row(db: DbSession, user: User) -> OAuthToken | None:
 
 
 def is_connected(db: DbSession, user: User) -> bool:
+    if user.is_demo:
+        return True
     row = _token_row(db, user)
     return row is not None and "calendar" in row.scopes
 
@@ -107,12 +109,12 @@ def _scopes(db: DbSession, user: User) -> list[str]:
 
 
 def can_edit(db: DbSession, user: User) -> bool:
-    return any(s.endswith("/calendar.events") for s in _scopes(db, user))
+    return user.is_demo or any(s.endswith("/calendar.events") for s in _scopes(db, user))
 
 
 def can_list(db: DbSession, user: User) -> bool:
     """Listing the user's calendars needs calendar.readonly (granted at first sign-in)."""
-    return any(s.endswith("/calendar.readonly") for s in _scopes(db, user))
+    return user.is_demo or any(s.endswith("/calendar.readonly") for s in _scopes(db, user))
 
 
 def chosen(db: DbSession, user: User) -> tuple[list[str], str]:
@@ -125,6 +127,11 @@ def chosen(db: DbSession, user: User) -> tuple[list[str], str]:
 
 def list_calendars(db: DbSession, user: User) -> list[Calendar]:
     """The user's calendars, primary first. Without list access, just the primary one."""
+    if user.is_demo:
+        return [
+            Calendar(id_, name, demo_calendar.COLORS[id_], id_ == demo_calendar.PERSONAL, True)
+            for id_, name in demo_calendar.NAMES.items()
+        ]
     if not can_list(db, user):
         return [Calendar(PRIMARY, "Your calendar", None, True, can_edit(db, user))]
     key = ("list", user.id)
@@ -240,6 +247,8 @@ def events_between(
 ) -> list[Event]:
     """Events in the chosen calendars touching first..last (inclusive), all-day first."""
     read, _ = chosen(db, user)
+    if user.is_demo:
+        return _demo_events(db, user, first, last, read)
     key = (user.id, first, last, tuple(read))
     with _cache_lock:
         cached = _cache.get(key)
@@ -291,6 +300,22 @@ def events_between(
         "Fetched %s calendar events for user %s from %s calendars", len(events), user.id, len(read)
     )
     return events
+
+
+def _demo_events(
+    db: DbSession, user: User, first: date, last: date, read: list[str]
+) -> list[Event]:
+    tz = ZoneInfo(user.timezone)
+    calendars = list_calendars(db, user)
+    events = [
+        event
+        for calendar_id, item in demo_calendar.items(db, user, first, last)
+        if any(same_calendar(calendar_id, r, calendars) for r in read)
+        and (event := _parse(item, tz, calendar_id, demo_calendar.COLORS[calendar_id]))
+        and event.last_day >= first
+    ]
+    earliest = datetime.combine(first, time.min, tz)
+    return sorted(events, key=lambda e: (not e.all_day, e.start or earliest))
 
 
 def on_day(events: list[Event], day: date) -> list[Event]:
@@ -388,7 +413,10 @@ def create_event(
     """Adds to calendar_id, or to the user's 'new events go to' calendar."""
     target = calendar_id or chosen(db, user)[1]
     body = _body(user, title, day, starts, ends, all_day)
-    item = _write(db, user, "POST", events_url(target), body)
+    if user.is_demo:
+        target, item = demo_calendar.create(db, user, target, body)
+    else:
+        item = _write(db, user, "POST", events_url(target), body)
     logger.info("User %s added a calendar event", user.id)
     event = _parse(item, ZoneInfo(user.timezone), target)
     assert event is not None
@@ -406,8 +434,15 @@ def update_event(
     all_day: bool = False,
     calendar_id: str = PRIMARY,
 ) -> Event:
-    url = f"{events_url(calendar_id)}/{quote(event_id, safe='')}"
-    item = _write(db, user, "PATCH", url, _body(user, title, day, starts, ends, all_day))
+    body = _body(user, title, day, starts, ends, all_day)
+    if user.is_demo:
+        changed = demo_calendar.update(db, user, event_id, body)
+        if changed is None:
+            raise InvalidEvent("That event is gone.")
+        calendar_id, item = changed
+    else:
+        url = f"{events_url(calendar_id)}/{quote(event_id, safe='')}"
+        item = _write(db, user, "PATCH", url, body)
     logger.info("User %s changed a calendar event", user.id)
     event = _parse(item, ZoneInfo(user.timezone), calendar_id)
     assert event is not None
@@ -415,6 +450,9 @@ def update_event(
 
 
 def delete_event(db: DbSession, user: User, event_id: str, calendar_id: str = PRIMARY) -> None:
+    if user.is_demo:
+        demo_calendar.remove(db, user, event_id)
+        return
     _write(db, user, "DELETE", f"{events_url(calendar_id)}/{quote(event_id, safe='')}")
     logger.info("User %s deleted a calendar event", user.id)
 

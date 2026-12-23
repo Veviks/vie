@@ -39,6 +39,7 @@ def test_invited_user_signs_in(client: TestClient, google: FakeGoogle, db: Any) 
         "timezone": "Asia/Jerusalem",
         "needs_onboarding": True,
         "calendar_connected": True,
+        "is_demo": False,
     }
 
 

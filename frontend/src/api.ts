@@ -45,6 +45,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const loginUrl = `${API_URL}/api/auth/login`;
 
+/** A new demo account in the visitor's own timezone; returns its session token. */
+export async function startDemo(): Promise<string> {
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const demo = await api<{ token: string }>("/api/auth/demo", { method: "POST", body: JSON.stringify({ timezone }) });
+  return demo.token;
+}
+
 export type Me = {
   id: number;
   email: string;
@@ -53,6 +60,8 @@ export type Me = {
   timezone: string;
   needs_onboarding: boolean;
   calendar_connected: boolean;
+  /** A throwaway account with made-up data, opened with "Try the demo". */
+  is_demo: boolean;
 };
 
 export type Health = { status: "ok" | "degraded"; database: "ok" | "unavailable" };

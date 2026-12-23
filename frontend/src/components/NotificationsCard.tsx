@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 
 import { ApiError } from "../api";
+import { useMe } from "../auth";
 import { isIOS, pushState, sendTest, turnOff, turnOn, type PushState } from "../push";
 
 /** Turning push on, with the iPhone Home Screen step explained, plus a test button. */
 export function NotificationsCard({ compact = false }: { compact?: boolean }) {
+  const { is_demo: demo } = useMe();
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function NotificationsCard({ compact = false }: { compact?: boolean }) {
     }
   };
 
-  if (state === null || (compact && state === "on")) return null;
+  if (demo || state === null || (compact && state === "on")) return null;
 
   return (
     <section className="card card--roomy">

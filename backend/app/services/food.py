@@ -170,6 +170,8 @@ def read_photo(
     db: DbSession, user: User, image_b64: str, media_type: str, note: str | None
 ) -> PhotoGuess:
     """What's on the plate and about how many calories. The photo is never stored."""
+    if user.is_demo:
+        raise Invalid("Reading photos is off in the demo. Type what you ate instead.")
     if media_type not in PHOTO_TYPES:
         raise Invalid("Send a photo (JPEG, PNG, WebP or HEIC).")
     try:
@@ -449,7 +451,7 @@ def run(db: DbSession, now: datetime | None = None) -> int:
         select(User)
         .join(UserSettings, UserSettings.user_id == User.id)
         .where(
-            User.is_active.is_(True),
+            User.gets_jobs(),
             (UserSettings.track_calories.is_(True)) | User.id.in_(recent),
         )
     ).all()

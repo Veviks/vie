@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DbSession
 
 from app.models import Insight, NotificationType, OAuthToken, User, UserSettings
-from app.services import agent, calendar, notifications, prompts
+from app.services import agent, calendar, demo_answers, notifications, prompts
 from app.services.money_format import format_shekels
 
 logger = logging.getLogger(__name__)
@@ -83,6 +83,8 @@ class Summary:
 
 
 def is_connected(db: DbSession, user: User) -> bool:
+    if user.is_demo:
+        return True
     row = db.scalar(
         select(OAuthToken).where(OAuthToken.user_id == user.id, OAuthToken.provider == "google")
     )
@@ -202,6 +204,8 @@ def refresh(
     """Today's summary, fetched again when it's stale. Claude is only asked when the mail
     changed. None if Gmail isn't connected or nothing could be made."""
     now = now or datetime.now(UTC)
+    if user.is_demo:
+        return Summary(*demo_answers.mail(user, now), now)
     if not is_connected(db, user):
         return None
     day = now.astimezone(ZoneInfo(user.timezone)).date().isoformat()
@@ -289,7 +293,7 @@ def run(db: DbSession, now: datetime | None = None) -> int:
     users = db.scalars(
         select(User)
         .join(UserSettings, UserSettings.user_id == User.id)
-        .where(User.is_active.is_(True), UserSettings.smart_mail_summary.is_(True))
+        .where(User.gets_jobs(), UserSettings.smart_mail_summary.is_(True))
     ).all()
     sent = 0
     for user in users:

@@ -3,11 +3,11 @@ from itertools import groupby
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from app.config import get_settings
 from app.db import DbSession
-from app.deps import CurrentUser
+from app.deps import CurrentUser, not_in_demo
 from app.models import Notification, NotificationType
 from app.schemas.alerts import (
     AlertDay,
@@ -96,12 +96,18 @@ def feedback(alert_id: int, body: FeedbackIn, user: CurrentUser, db: DbSession) 
 def push_status(user: CurrentUser, db: DbSession) -> PushStatus:
     settings = get_settings()
     return PushStatus(
-        public_key=settings.vapid_public_key if settings.push_configured else None,
+        public_key=settings.vapid_public_key
+        if settings.push_configured and not user.is_demo
+        else None,
         devices=push.device_count(db, user),
     )
 
 
-@router.post("/push/subscriptions", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/push/subscriptions",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(not_in_demo)],
+)
 def subscribe(body: SubscriptionIn, request: Request, user: CurrentUser, db: DbSession) -> Response:
     push.subscribe(
         db, user, body.endpoint, body.keys.p256dh, body.keys.auth, request.headers.get("User-Agent")

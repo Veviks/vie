@@ -10,7 +10,8 @@ from app.config import get_settings
 from app.db import DbSession
 from app.deps import bearer_token
 from app.oauth import GoogleClient, get_google
-from app.services import mail, sessions
+from app.schemas.demo import DemoIn, DemoOut
+from app.services import demo, mail, sessions
 from app.services.google_auth import GOOGLE_SCOPES, complete_login
 
 logger = logging.getLogger(__name__)
@@ -71,5 +72,25 @@ async def callback(request: Request, db: DbSession, google: Google) -> Response:
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(request: Request, db: DbSession) -> None:
     token = bearer_token(request)
-    if token:
+    if not token:
+        return
+    user = sessions.user_for_token(db, token)
+    if user is not None and user.is_demo:
+        demo.remove(db, user)  # leaving the demo deletes it
+    else:
         sessions.revoke(db, token)
+
+
+@router.post("/demo", response_model=DemoOut, status_code=status.HTTP_201_CREATED)
+def start_demo(body: DemoIn, request: Request, db: DbSession) -> DemoOut:
+    """A private demo account with made-up data. No sign-in, no Google, no Claude."""
+    # Railway's proxy sets X-Real-IP itself, so a visitor can't choose it.
+    fallback = request.client.host if request.client else "unknown"
+    try:
+        user = demo.start(db, request.headers.get("X-Real-IP", fallback), body.timezone)
+    except demo.Unavailable as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
+    except demo.TooMany as exc:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, str(exc)) from exc
+    assert user.demo_expires_at is not None
+    return DemoOut(token=sessions.create(db, user), expires_at=user.demo_expires_at)

@@ -216,9 +216,7 @@ def run_morning(db: DbSession, now: datetime | None = None) -> int:
     now = now or datetime.now(UTC)
     made = 0
     users = db.scalars(
-        select(User)
-        .join(UserSettings, UserSettings.user_id == User.id)
-        .where(User.is_active.is_(True))
+        select(User).join(UserSettings, UserSettings.user_id == User.id).where(User.gets_jobs())
     ).all()
     for user in users:
         local = now.astimezone(ZoneInfo(user.timezone))

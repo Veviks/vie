@@ -11,6 +11,7 @@ import { Alerts } from "./screens/Alerts";
 import { AuthCallback } from "./screens/AuthCallback";
 import { Calendar } from "./screens/Calendar";
 import { Body } from "./screens/Body";
+import { Demo } from "./screens/Demo";
 import { EditBudgets } from "./screens/EditBudgets";
 import { EditRoutine } from "./screens/EditRoutine";
 import { History } from "./screens/History";
@@ -26,6 +27,7 @@ import "./styles/global.css";
 
 const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
+  { path: "/demo", element: <Demo /> },
   { path: "/not-invited", element: <NotInvited /> },
   { path: "/auth", element: <AuthCallback /> },
   {

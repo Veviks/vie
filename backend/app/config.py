@@ -53,6 +53,13 @@ class Settings(BaseSettings):
     token_encryption_key: str = DEV_TOKEN_ENCRYPTION_KEY
     session_days: int = 60
 
+    # The public demo (services/demo.py). DEMO_ENABLED=false turns it off.
+    demo_enabled: bool = True
+    demo_hours: int = 24
+    demo_max_live: int = 300  # demo accounts at once
+    demo_per_visitor_hour: int = 6  # new demos from one address
+    demo_max_changes: int = 400  # writes in one demo account
+
     # Set automatically by Railway on every deploy.
     railway_environment: str | None = None
 

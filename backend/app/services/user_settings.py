@@ -6,7 +6,7 @@ from app.schemas.user import MeResponse, SettingsUpdate
 
 
 def me(db: DbSession, user: User) -> MeResponse:
-    calendar_connected = (
+    calendar_connected = user.is_demo or (
         db.scalar(
             select(OAuthToken.id).where(
                 OAuthToken.user_id == user.id,
@@ -24,6 +24,7 @@ def me(db: DbSession, user: User) -> MeResponse:
         timezone=user.timezone,
         needs_onboarding=user.onboarding_completed_at is None,
         calendar_connected=calendar_connected,
+        is_demo=user.is_demo,
     )
 
 

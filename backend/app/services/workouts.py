@@ -111,7 +111,7 @@ def run(db: DbSession, now: datetime | None = None) -> int:
     users = db.scalars(
         select(User)
         .join(UserSettings, UserSettings.user_id == User.id)
-        .where(User.is_active.is_(True), UserSettings.smart_before_workouts.is_(True))
+        .where(User.gets_jobs(), UserSettings.smart_before_workouts.is_(True))
     ).all()
     sent = 0
     for user in users:

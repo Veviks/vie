@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy import (
     ARRAY,
     Boolean,
+    ColumnElement,
     DateTime,
     Enum,
     ForeignKey,
@@ -12,6 +13,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Time,
+    and_,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -51,9 +53,21 @@ class User(Base):
     whatsapp_code_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     whatsapp_code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # Set only on a demo account (services/demo.py): made-up data, deleted once this passes.
+    demo_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
     settings: Mapped["UserSettings | None"] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+
+    @property
+    def is_demo(self) -> bool:
+        return self.demo_expires_at is not None
+
+    @classmethod
+    def gets_jobs(cls) -> ColumnElement[bool]:
+        """Who the scheduled jobs run for: active people, not demo accounts."""
+        return and_(cls.is_active.is_(True), cls.demo_expires_at.is_(None))
 
 
 class UserSettings(Base):

@@ -203,7 +203,7 @@ def send_due(db: DbSession, now: datetime | None = None) -> int:
     rows = db.execute(
         select(User, UserSettings)
         .join(UserSettings, UserSettings.user_id == User.id)
-        .where(User.is_active.is_(True), func.cardinality(UserSettings.reminder_times) > 0)
+        .where(User.gets_jobs(), func.cardinality(UserSettings.reminder_times) > 0)
     ).all()
     sent = 0
     for user, settings in rows:

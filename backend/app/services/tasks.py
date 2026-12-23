@@ -264,7 +264,7 @@ def send_due(db: DbSession, now: datetime | None = None) -> int:
         select(Task, User)
         .join(User, User.id == Task.user_id)
         .where(
-            User.is_active.is_(True),
+            User.gets_jobs(),
             Task.done_at.is_(None),
             Task.due_at <= now,
             Task.due_at > now - CATCH_UP,
