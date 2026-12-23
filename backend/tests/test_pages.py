@@ -13,7 +13,9 @@ def test_public_pages_need_no_sign_in(client: TestClient, path: str) -> None:
 def test_privacy_covers_what_google_asks_for(client: TestClient) -> None:
     text = client.get("/privacy").text
     for phrase in (
-        "Google Calendar, read-only",
+        "adds, changes and deletes events",
+        "It can't send, change or delete email",
+        "Twilio",
         "never sold",
         "Anthropic",
         "can technically access the database",
