@@ -2,30 +2,23 @@
 
 This file is the source of truth for building Vie. Read it at the start of every session. When a decision here conflicts with a guess, follow this file. When something is missing, ask Eva before inventing it.
 
-Designs: https://claude.ai/artifact/BxixYHaAkHz8YFmUutvSxm (Eva's design canvas: every screen below, plus the design tokens).
+Designs: Eva's private design canvas, with every screen below and the design tokens. The link isn't kept in this repo; ask Eva.
 
 ---
 
-## 0. Current status (October 5, 2026)
+## 0. Current status (December 23, 2026)
 
-| Piece | Status |
+Vie is live, and milestones 1–10 are built. Milestone 11 is partly built: the month review is done; the weekly money insight and learned late-night alerts aren't.
+
+| Piece | Where |
 |---|---|
-| GitHub | ✅ `Veviks/vie`, private and **empty** (no README, .gitignore or license). Push the local project into it as the first commit. |
-| Railway | ✅ Project `vie`, environment `production`, with a **Postgres** service already **online**. The backend service doesn't exist yet. Create it from the GitHub repo in milestone 1 and set its `DATABASE_URL` to the Postgres service's variable (Railway reference variable `${{Postgres.DATABASE_URL}}`). |
-| Railway plan | ✅ Hobby ($5 a month, includes $5 of usage), since Nov 1. |
-| Google Cloud (OAuth) | ⏳ Not set up. This happens after milestone 1, once the backend has its Railway URL for the redirect. Needs: a project, the consent screen in **production** status, a web OAuth client, and redirect URLs for local and Railway. |
-| Frontend hosting | ⏳ Not set up. A Vercel or Netlify account is needed. |
-| Anthropic API key | ⏳ Not created yet. Needed in milestone 4. |
-| Claude Code | ⏳ Eva is installing it. |
+| Code | GitHub `Veviks/vie`. Lint, migration, test and build checks run on every push (`.github/workflows/checks.yml`). |
+| Backend and Postgres | Railway project `vie`. Every push to `main` deploys the backend. |
+| Frontend | Vercel, deployed by hand from the repo root: `vercel deploy --prod`. |
+| Demo | `/demo` on the live site (see "Demo" in §5). |
+| WhatsApp | Built, but paused: the Twilio trial can't reach the sandbox settings. |
 
-Milestone 1 scope: the backend goes live on Railway, and the frontend shell lives in the repo and runs locally. Frontend hosting comes later.
-
-Railway backend settings for milestone 1:
-- Root directory: `backend`
-- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Pre-deploy command: `alembic upgrade head`
-- Health check path: `/api/health` (it reports the database connection)
-- Generate a public domain
+Settings and commands for running it: `docs/operations.md`. A new data source, or a new service that receives user data, must be added to the privacy policy (`backend/app/pages/privacy.html`) in the same change.
 
 ---
 
@@ -44,7 +37,7 @@ Owner and admin: Eva (backend developer, Python/FastAPI, works on macOS). First 
 ## 2. Users and access
 
 - **Invite-only.** There is no public signup. Only the admin creates users.
-- **Sign in with Google is the only login method.** The same OAuth flow also grants Google Calendar read access.
+- **Sign in with Google is the only login method.** The same OAuth flow also grants access to read and edit Google Calendar.
 - **Allowlist check:** after the Google callback, look up the email in `users`. If it isn't there, reject the login with the "You're not on the list yet" screen and create nothing.
 - **Admin CLI:** `python -m app.admin create-user <email> "<name>"`, plus `list-users` and `disable-user <email>`. Users have an `is_admin` flag, and Eva is admin.
 - **First login with an incomplete profile** goes straight to the onboarding questionnaire.
@@ -65,10 +58,10 @@ Owner and admin: Eva (backend developer, Python/FastAPI, works on macOS). First 
 | Push | Web Push with `pywebpush` and VAPID keys. On iPhone this only works after the PWA is added to the Home Screen (iOS 16.4+). |
 | AI | Anthropic Python SDK, called **only from the backend**. The API key never reaches the client. Use the current recommended Claude model from docs.claude.com rather than hardcoding an old one. |
 | Calendar | Google Calendar API through the same Google OAuth (Authlib). Refresh tokens are stored encrypted. |
-| Frontend | React + Vite + TypeScript as an installable PWA (`vite-plugin-pwa`), hosted on Vercel or Netlify. |
+| Frontend | React + Vite + TypeScript as an installable PWA (`vite-plugin-pwa`), hosted on Vercel. |
 | Hosting | Railway for the backend and Postgres, with autodeploy from GitHub. |
 
-Suggested repo layout:
+Repo layout:
 
 ```
 backend/
@@ -213,9 +206,6 @@ A Mail card on Home says what in the last 24 hours of Gmail needs the user: repl
 - `/demo` never replaces a session already on the device.
 - A new feature should add something to Maya's data, and a new Claude job a saved reply.
 
-### Not designed yet (design during the build)
-Settings (reminder times, harshness, quiet hours, connected accounts), and empty states for every screen.
-
 ---
 
 ## 6. The agent (Claude): what it does and the rules
@@ -319,7 +309,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 10. ✅ **Onboarding (built Oct 8):** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this. Claude may ask one follow-up only on questions the setup depends on (workout days, fixed bills, savings).
 11. **Insights:** the weekly insight and late-night pattern learning. (The month review is built, Nov 10.)
 
-### Backlog (ideas from Eva, placed but not yet built)
+### Backlog (ideas from Eva, all built so far)
 
 | Idea | Placement | Notes |
 |---|---|---|
