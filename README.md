@@ -1,62 +1,106 @@
 # Vie
 
-A whole life, and you on it. See `CLAUDE.md` for the full brief.
+**A personal assistant with a soft look and tough love inside.** You write a manifesto about the life you want. Vie turns it into a few lines to live by today, and keeps you on track with your money, body, mind and the people you love.
 
-## Backend (FastAPI)
+### [Try the live demo →](https://vie-taupe.vercel.app/demo)
+
+No sign-in. You get your own copy of a made-up person's Vie, and you can change anything in it.
+
+![Home on a computer: today's line from the manifesto, spending, to-dos and a mail summary](docs/images/desktop-home.png)
+
+| Log a coffee | See the month | Live by your own words | Plan ahead |
+|---|---|---|---|
+| ![Logging "coffee 18" gets a blunt reply with the month's total](docs/images/quick-log.png) | ![The month's spending, what's left and a daily amount](docs/images/money.png) | ![Today's pillars, each quoting the manifesto](docs/images/manifesto.png) | ![A month calendar with events and to-dos](docs/images/calendar.png) |
+
+## What it does
+
+- **Money.** Type "coffee 18" and it's sorted into a category, with an instant reaction as soft or as brutal as you chose. Budgets show where the month is heading while there's still time to change it.
+- **Manifesto.** Claude reads what you wrote and makes today's pillars, each one quoting your own words or giving its reason ("Lower body at 6:00 PM today").
+- **Body.** Workouts toward a weekly goal, where nothing is ever "missed". Meals in free text or from a photo, with how they felt.
+- **Calendar, to-dos and mail.** Google Calendar both ways, reminders at the minute you pick, and a morning summary of the emails that need you.
+- **Alerts.** Web push on the phone, with quiet hours, a daily cap and an inbox. Marking a purchase "It was planned" stops Vie nagging about it.
+
+It's a real, deployed app, invite-only for its author and a few friends.
+
+## How it's built
+
+```mermaid
+flowchart LR
+    PWA["React PWA<br/>(Vercel)"] -->|JSON, bearer token| API
+
+    subgraph Railway
+        API["FastAPI<br/>routers"] --> S["Services<br/>pace, budgets, pillars, ..."]
+        J["APScheduler<br/>reminders, reviews"] --> S
+        S --> DB[(Postgres)]
+        S --> A["agent.py<br/>limits, usage, fallbacks"]
+    end
+
+    A --> Claude["Claude API"]
+    S ----> Google["Google Calendar<br/>and Gmail"]
+    S ----> Phone["Web Push<br/>to the phone"]
+```
+
+| | |
+|---|---|
+| **Backend** | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Postgres, APScheduler |
+| **Frontend** | React, TypeScript, Vite, installable PWA |
+| **AI** | Claude, through the Anthropic SDK, called only from the backend |
+| **Sign-in** | Google OAuth against an allowlist |
+
+## Decisions worth a look
+
+**Code computes, Claude writes.** Every money total, projection and "₪160 a day" is plain, tested Python ([`pace.py`](backend/app/services/pace.py)). Claude gets finished numbers and only writes the sentence around them, so a wrong total can't come from the model. (Meal calories are the exception: Claude estimates each item, and code adds them up.)
+
+**Claude is allowed to fail.** Every call goes through one module ([`agent.py`](backend/app/services/agent.py)). It picks a model per job, counts usage and enforces a daily limit per user, with a third of it kept back from background jobs for things the user is waiting for. When a call fails, the feature falls back to plain text or a clear message.
+
+**Model output is checked before it's used.** Replies follow a JSON schema, then code checks what a schema can't. A pillar may only show a quote that's really in the manifesto ([`pillars.py`](backend/app/services/pillars.py)), and nutrients that don't fit the meal's calories are dropped ([`food.py`](backend/app/services/food.py)).
+
+**Harsh about the spending, never about the person.** The idea behind Vie is that shame leads to more impulse buying, so even the "brutal" tone is only blunt numbers and a clear instruction. Those rules are part of the prompts ([`prompts.py`](backend/app/services/prompts.py)).
+
+**One user can't reach another's data.** Every query is scoped to the signed-in user, and [isolation tests](backend/tests/test_isolation.py) try to break in. Session tokens are stored only as hashes, Google tokens are encrypted, and logs carry ids and counts, never what people wrote.
+
+**Reminders send once.** Each notification has a unique key in the database, so a restart or an overlapping job can't send it twice ([`notifications.py`](backend/app/services/notifications.py)).
+
+**The demo is the real app.** Each visitor gets a private account that deletes itself within a day. Only the outside world is replaced: saved replies fill in the visitor's own numbers instead of calling Claude, and events live in our database instead of Google. The tests fail if a demo tries to call out ([`demo.py`](backend/app/services/demo.py)).
+
+## What's next
+
+- A weekly money insight, and alerts for the hours when you tend to overspend.
+- Frontend tests. The backend has more than 300; the frontend relies on types and checks by hand.
+- The scheduler runs inside the one API process. That's right for a handful of users; more than one server would need a separate worker.
+
+## Run it locally
+
+You'll need [uv](https://docs.astral.sh/uv/), Node and Postgres.
 
 ```bash
+# Backend, on http://localhost:8000
 cd backend
 uv venv -p 3.12 .venv && uv pip install -p .venv -r requirements-dev.txt
-cp .env.example .env            # point DATABASE_URL at a local Postgres
+cp .env.example .env            # point DATABASE_URL at your Postgres
 .venv/bin/alembic upgrade head
 .venv/bin/uvicorn app.main:app --reload
 ```
 
-Tests: `.venv/bin/pytest` (needs Postgres; set `DATABASE_URL` or use the default in `tests/conftest.py`).
-Lint: `.venv/bin/ruff check . && .venv/bin/ruff format --check .`
-
-Railway: root directory `backend`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`,
-pre-deploy `alembic upgrade head`, health check `/api/health`.
-
-## Demo
-
-`/demo` on the frontend opens a private, throwaway account with made-up data: no sign-in, and no
-calls to Claude or Google. See `backend/app/services/demo.py`.
-
-## Users (invite-only)
-
 ```bash
-cd backend
-.venv/bin/python -m app.admin create-user someone@gmail.com "Their name" [--admin]
-.venv/bin/python -m app.admin list-users
-.venv/bin/python -m app.admin disable-user someone@gmail.com   # also signs them out everywhere
-.venv/bin/python -m app.admin enable-user someone@gmail.com
-```
-
-On Railway, run the same commands inside the backend container:
-`railway ssh --service backend -- python -m app.admin list-users`
-
-Sign-in: Google redirects to `/api/auth/callback`; the backend checks the allowlist, stores the
-Calendar refresh token encrypted, creates a session and sends the browser to
-`FRONTEND_URL/auth#token=…`. The frontend keeps that token and sends it as `Authorization: Bearer`.
-
-## Claude
-
-Every call goes through `app/services/agent.py`: one model per job (`AI_MODEL_*`), usage counted in
-`ai_usage`, and `DAILY_AI_CALL_LIMIT` per user. Any failure falls back to non-AI behavior.
-
-To compare models for a job on the app's real prompts (spends a few cents):
-`cd backend && .venv/bin/python -m scripts.compare_models --models claude-opus-5-5 claude-sonnet-5-5 --out ../reports/model-comparison.html`
-
-## Frontend (React + Vite PWA)
-
-```bash
+# Frontend, on http://localhost:5173
 cd frontend
 npm install
-cp .env.example .env.local      # VITE_API_URL=http://localhost:8000 or the Railway URL
+cp .env.example .env.local
 npm run dev
 ```
 
-Design tokens live in `frontend/src/styles/tokens.css`.
+Then open http://localhost:5173/demo. It works without any Google or Claude keys.
 
-New user setup: `create-user`, then `seed-categories <email>` for the starter categories (no budgets).
+Tests and lint, from `backend/`. The tests **erase** the database they run on, so give them their own:
+
+```bash
+TEST_DATABASE_URL=postgresql://postgres@localhost:5432/vie_test .venv/bin/pytest
+.venv/bin/ruff check app tests && .venv/bin/ruff format --check app tests
+```
+
+Deploying and managing users: [docs/operations.md](docs/operations.md).
+
+## How it was made
+
+Vie was designed and directed by Eva, a backend developer, and built together with [Claude Code](https://claude.com/claude-code). The product, the rules and the decisions above are hers.
