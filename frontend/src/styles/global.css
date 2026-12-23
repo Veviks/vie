@@ -226,11 +226,35 @@ textarea::placeholder {
   align-self: flex-start;
 }
 
+.button--wide {
+  height: var(--button-height);
+  font-size: 16px;
+  align-self: stretch;
+}
+
 .button--quiet {
   height: var(--touch);
   background: transparent;
   color: var(--subtleText);
   font-size: 14px;
+}
+
+/* The demo's note on Home */
+.demo-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-row);
+  background: var(--softTone);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.demo-note p {
+  margin: 0;
 }
 
 /* Login, Not invited */
@@ -3804,7 +3828,7 @@ a.avatar {
     margin-bottom: var(--section-gap);
   }
 
-  .screen--wide > :is(.home-header, .greeting, .stat-pills, .segmented--card, .page-loader, .body-text, .notice) {
+  .screen--wide > :is(.home-header, .demo-note, .greeting, .stat-pills, .segmented--card, .page-loader, .body-text, .notice) {
     column-span: all;
   }
 

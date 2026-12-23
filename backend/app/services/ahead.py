@@ -126,7 +126,7 @@ def run(db: DbSession, now: datetime | None = None) -> int:
     rows = db.execute(
         select(User, UserSettings)
         .join(UserSettings, UserSettings.user_id == User.id)
-        .where(User.is_active.is_(True), UserSettings.smart_ahead_of_pace.is_(True))
+        .where(User.gets_jobs(), UserSettings.smart_ahead_of_pace.is_(True))
     ).all()
     sent = 0
     for user, settings in rows:

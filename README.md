@@ -18,6 +18,11 @@ Lint: `.venv/bin/ruff check . && .venv/bin/ruff format --check .`
 Railway: root directory `backend`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`,
 pre-deploy `alembic upgrade head`, health check `/api/health`.
 
+## Demo
+
+`/demo` on the frontend opens a private, throwaway account with made-up data: no sign-in, and no
+calls to Claude or Google. See `backend/app/services/demo.py`.
+
 ## Users (invite-only)
 
 ```bash

@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.config import get_settings
 from app.models import AIUsage, User
+from app.services import demo_answers
 
 logger = logging.getLogger(__name__)
 
@@ -182,6 +183,9 @@ def ask(
 ) -> str | None:
     from app.services.money import local_today  # avoid an import cycle
 
+    if user.is_demo:
+        return demo_answers.reply(user, job, content)  # a demo never reaches Claude
+
     settings = get_settings()
     if not settings.anthropic_api_key:
         return None
@@ -274,7 +278,7 @@ def converse(
     from app.services.money import local_today  # avoid an import cycle
 
     settings = get_settings()
-    if not settings.anthropic_api_key:
+    if user.is_demo or not settings.anthropic_api_key:
         return None
     today = local_today(user)
     model = model_for(job)

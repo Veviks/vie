@@ -14,6 +14,7 @@ class MeResponse(BaseModel):
     timezone: str
     needs_onboarding: bool
     calendar_connected: bool
+    is_demo: bool
 
 
 class SettingsResponse(BaseModel):

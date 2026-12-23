@@ -5,6 +5,7 @@ import { useMe } from "../auth";
 import { Bell } from "../components/Bell";
 import { CategoryBar } from "../components/CategoryBar";
 import { MailCard } from "../components/MailCard";
+import { DemoNote } from "../components/DemoNote";
 import { ManifestoCard } from "../components/ManifestoCard";
 import { QuickLog } from "../components/QuickLog";
 import { ScheduleCard } from "../components/ScheduleCard";
@@ -72,6 +73,8 @@ export function Home() {
           </span>
         </div>
       )}
+
+      {me.is_demo && <DemoNote />}
 
       {me.needs_onboarding && (
         <Link to="/onboarding" className="card card--accent finish-setup">

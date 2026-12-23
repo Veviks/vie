@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 
 import { loginUrl } from "../api";
 import { useAuth } from "../auth";
@@ -28,6 +28,9 @@ export function Login() {
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
         </a>
+        <Link className="button button--secondary button--wide" to="/demo">
+          Try the demo
+        </Link>
         <p className="fine-print">
           Vie is invite-only.
           <br />

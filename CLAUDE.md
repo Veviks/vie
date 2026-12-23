@@ -205,6 +205,14 @@ A Mail card on Home says what in the last 24 hours of Gmail needs the user: repl
 - **Morning summary:** a `mail_summary` notification at 8 AM local when something matters (switch: "Morning summary", `smart_mail_summary`), deep-linking to the card.
 - **On WhatsApp:** not yet (WhatsApp is paused: the Twilio trial can't reach the sandbox settings).
 
+### Demo (added Dec 23 at Eva's request, for her CV)
+"Try the demo" on Login, or the shareable link `/demo`, opens Vie with a made-up person's data ("Maya"). No sign-in.
+- **A private account per visitor** (`services/demo.py`, `POST /api/auth/demo`): a user row with `demo_expires_at`, in the visitor's timezone, filled with dates relative to now. Deleted on "Leave", or after `DEMO_HOURS` (24) by the cleanup job. It's the real app: visitors can log, edit and delete anything.
+- **Never reaches the outside:** Claude's replies are saved ones filled with the visitor's real numbers (`demo_answers.py`; the note on Home says they're samples), the calendar is our own rows (`demo_calendar.py`), Mail is a sample, and push, WhatsApp linking and plate photos are off. Scheduled jobs skip demo users (`User.gets_jobs()`; use it in every new job).
+- **Limits:** 6 new demos an hour per address, 300 at once, 400 changes each (`demo_limits.py`, `DEMO_*` settings). `DEMO_ENABLED=false` turns it off.
+- `/demo` never replaces a session already on the device.
+- A new feature should add something to Maya's data, and a new Claude job a saved reply.
+
 ### Not designed yet (design during the build)
 Settings (reminder times, harshness, quiet hours, connected accounts), and empty states for every screen.
 

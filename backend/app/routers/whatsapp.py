@@ -1,11 +1,11 @@
 import logging
 from urllib.parse import parse_qsl
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 
 from app.config import get_settings
 from app.db import DbSession, SessionLocal
-from app.deps import CurrentUser
+from app.deps import CurrentUser, not_in_demo
 from app.schemas.whatsapp import WhatsAppCode, WhatsAppStatus
 from app.services import whatsapp, whatsapp_chat
 
@@ -50,7 +50,7 @@ async def webhook(request: Request, background: BackgroundTasks) -> Response:
 
 def _status(user: CurrentUser) -> WhatsAppStatus:
     return WhatsAppStatus(
-        available=get_settings().whatsapp_configured,
+        available=get_settings().whatsapp_configured and not user.is_demo,
         connected=user.whatsapp_number is not None,
         number=user.whatsapp_number,
         vie_number=whatsapp.display_number(),
@@ -62,7 +62,7 @@ def read_status(user: CurrentUser) -> WhatsAppStatus:
     return _status(user)
 
 
-@router.post("/code", response_model=WhatsAppCode)
+@router.post("/code", response_model=WhatsAppCode, dependencies=[Depends(not_in_demo)])
 def new_code(user: CurrentUser, db: DbSession) -> WhatsAppCode:
     if not get_settings().whatsapp_configured:
         raise HTTPException(status.HTTP_409_CONFLICT, "WhatsApp isn't set up on Vie yet.")

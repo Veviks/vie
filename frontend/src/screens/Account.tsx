@@ -22,15 +22,21 @@ export function Account() {
       <h1 className="title">Account</h1>
       <section className="card">
         <p className="body-text">
-          Signed in as <span className="emphasis">{me.email}</span>
-          {me.is_admin && " · admin"}
+          {me.is_demo ? (
+            <>You're in the demo, as Maya.</>
+          ) : (
+            <>
+              Signed in as <span className="emphasis">{me.email}</span>
+              {me.is_admin && " · admin"}
+            </>
+          )}
         </p>
         <span className="status">
           <span className={"status__dot " + (me.calendar_connected ? "status__dot--ok" : "status__dot--down")} />
-          {me.calendar_connected ? "Google Calendar connected" : "Google Calendar not connected"}
+          {me.is_demo ? "A sample calendar" : me.calendar_connected ? "Google Calendar connected" : "Google Calendar not connected"}
         </span>
         <button className="button button--secondary" onClick={() => void signOut()}>
-          Sign out
+          {me.is_demo ? "Leave the demo" : "Sign out"}
         </button>
       </section>
       <ThemeCard />

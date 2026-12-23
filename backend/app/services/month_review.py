@@ -412,7 +412,7 @@ def run(db: DbSession, now: datetime | None = None) -> int:
     rows = db.execute(
         select(User)
         .join(UserSettings, UserSettings.user_id == User.id)
-        .where(User.is_active.is_(True), UserSettings.smart_month_review.is_(True))
+        .where(User.gets_jobs(), UserSettings.smart_month_review.is_(True))
     ).scalars()
     sent = 0
     for user in rows:
