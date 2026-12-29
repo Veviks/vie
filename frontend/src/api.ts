@@ -46,6 +46,15 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
+/** Tell the admin a screen crashed: which one, the error's type and its place in the code. Never its message. */
+export function reportCrash(error: unknown): void {
+  if (!import.meta.env.PROD || !getToken()) return;
+  const known = error instanceof Error;
+  const where = (known && error.stack?.match(/[\w.-]+\.js:\d+:\d+/)?.[0]) || "";
+  const body = JSON.stringify({ path: window.location.pathname.slice(0, 200), error: known ? error.name.slice(0, 80) : "Error", where });
+  void api("/api/problems/screen", { method: "POST", body }).catch(() => undefined);
+}
+
 export const loginUrl = `${API_URL}/api/auth/login`;
 
 /** A new demo account in the visitor's own timezone; returns its session token. */

@@ -1,12 +1,17 @@
 import { useEffect } from "react";
 import { isRouteErrorResponse, useRouteError } from "react-router";
 
+import { reportCrash } from "../api";
 import { Brand } from "../components/Brand";
 
 /** Any page that doesn't exist, or a screen that broke. */
 export function ErrorPage() {
   const error = useRouteError();
   const missing = isRouteErrorResponse(error) && error.status === 404;
+
+  useEffect(() => {
+    if (!missing) reportCrash(error);
+  }, [error, missing]);
 
   // The page may exist in a newer version than the one saved on this device: look for it now.
   // main.tsx reloads by itself once it's in.

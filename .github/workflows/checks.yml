@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.ref }}
+  # Each push to main finishes its own checks: Railway only deploys a commit whose checks passed.
+  group: checks-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:

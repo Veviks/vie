@@ -96,7 +96,11 @@ def pushed_today(db: DbSession, user: User, now: datetime) -> int:
     return db.scalar(
         select(func.count())
         .select_from(Notification)
-        .where(Notification.user_id == user.id, Notification.sent_at >= start)
+        .where(
+            Notification.user_id == user.id,
+            Notification.sent_at >= start,
+            Notification.type != T.problem,
+        )
     )
 
 
@@ -104,11 +108,12 @@ def deliver(
     db: DbSession, user: User, notification: Notification, now: datetime | None = None
 ) -> int:
     """Push it now unless it's quiet hours or the daily cap is reached. It stays in the inbox.
-    Reminders the user timed themselves always go: they chose that minute."""
+    Reminders the user timed themselves always go: they chose that minute. So do problem alerts,
+    which wait out quiet hours on their own (services/problems.py)."""
     now = now or datetime.now(UTC)
     settings = db.scalar(select(UserSettings).where(UserSettings.user_id == user.id))
     local = now.astimezone(ZoneInfo(user.timezone)).time()
-    if notification.type not in (T.test, T.task_due):
+    if notification.type not in (T.test, T.task_due, T.problem):
         if in_quiet_hours(settings, local):
             logger.info("Held notification %s for quiet hours", notification.id)
             return 0

@@ -27,11 +27,13 @@ from app.routers import (
     onboarding,
     pages,
     pauses,
+    problems,
     tasks,
     whatsapp,
     wishes,
     year,
 )
+from app.services import problems as problem_alerts
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -41,7 +43,10 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    jobs = scheduler.start() if settings.scheduler_enabled else None
+    jobs = None
+    if settings.scheduler_enabled:
+        problem_alerts.watch()
+        jobs = scheduler.start()
     yield
     if jobs:
         jobs.shutdown(wait=False)
@@ -84,6 +89,7 @@ app.include_router(crew.router)
 app.include_router(check_ins.router)
 app.include_router(pauses.router)
 app.include_router(year.router)
+app.include_router(problems.router)
 app.include_router(pages.router)
 
 

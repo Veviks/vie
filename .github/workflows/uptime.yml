@@ -1,0 +1,22 @@
+# Vie can report its own errors, but not when the whole server is down. This asks from outside.
+# When it fails, GitHub emails whoever last edited the schedule below.
+name: Is Vie up
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # About 3 minutes of tries, so a deploy or a short hiccup isn't an email.
+      - name: The server and its database
+        run: curl -fsS --max-time 20 --retry 6 --retry-delay 25 --retry-all-errors https://backend-production-2423.up.railway.app/api/health
+      - name: The site
+        if: always()
+        run: curl -fsS -o /dev/null --max-time 20 --retry 6 --retry-delay 25 --retry-all-errors https://vie-taupe.vercel.app/

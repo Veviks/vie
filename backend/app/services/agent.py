@@ -179,6 +179,27 @@ def _record(db: DbSession, user: User, today: date, reply: Reply | None) -> None
     db.commit()
 
 
+# These don't pass by themselves: an expired key, no credits, a model that's gone.
+_NEEDS_FIXING = (
+    anthropic.AuthenticationError,
+    anthropic.PermissionDeniedError,
+    anthropic.BadRequestError,
+    anthropic.NotFoundError,
+)
+
+
+def _failed(job: Job, user: User, exc: anthropic.APIError) -> None:
+    """Log it, never the content. An error reaches the admin (services/problems.py)."""
+    name = type(exc).__name__
+    logger.warning("Claude %s call failed for user %s: %s", job, user.id, name)
+    if isinstance(exc, _NEEDS_FIXING):
+        logger.error(
+            "Claude is refusing Vie's calls (%s), so people get the plain backup texts. "
+            "The API key may have expired, or the credits may have run out",
+            name,
+        )
+
+
 def ask(
     db: DbSession,
     user: User,
@@ -210,7 +231,7 @@ def ask(
         reply = _send(model, system, content, max_tokens, schema)
     except anthropic.APIError as exc:
         # Includes running out of credits, rate limits and timeouts. Never log the content.
-        logger.warning("Claude %s call failed for user %s: %s", job, user.id, type(exc).__name__)
+        _failed(job, user, exc)
         _record(db, user, today, None)
         return None
 
@@ -298,9 +319,7 @@ def converse(
         try:
             turn = _send_turn(model, system, messages, tools, max_tokens)
         except anthropic.APIError as exc:
-            logger.warning(
-                "Claude %s call failed for user %s: %s", job, user.id, type(exc).__name__
-            )
+            _failed(job, user, exc)
             _record(db, user, today, None)
             return None
         _record(db, user, today, Reply("", turn.stop_reason, turn.input_tokens, turn.output_tokens))

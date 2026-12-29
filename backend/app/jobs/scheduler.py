@@ -15,6 +15,7 @@ from app.services import (
     month_review,
     pauses,
     pillars,
+    problems,
     reminders,
     tasks,
     workouts,
@@ -39,6 +40,11 @@ def run_reminders() -> None:
             pauses.send_due(db)
     except Exception:
         logger.exception("Sit on it job failed")
+    try:
+        with SessionLocal() as db:
+            problems.send_due(db)
+    except Exception:
+        logger.exception("Problem alerts job failed")
 
 
 def run_ahead_of_pace() -> None:

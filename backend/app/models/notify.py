@@ -22,6 +22,7 @@ class NotificationType(enum.StrEnum):
     mail_summary = "mail_summary"
     sit_on_it = "sit_on_it"
     day_recap = "day_recap"
+    problem = "problem"
     test = "test"
 
 

@@ -13,7 +13,7 @@ Vie is live, and milestones 1–11 are built, plus the 2027 redesign (see "The 2
 | Piece | Where |
 |---|---|
 | Code | GitHub `Veviks/vie`. Lint, migration, test and build checks run on every push (`.github/workflows/checks.yml`). |
-| Backend and Postgres | Railway project `vie`. Every push to `main` deploys the backend. |
+| Backend and Postgres | Railway project `vie`. A push to `main` that changes the backend deploys it once the checks pass. |
 | Frontend | Vercel, deployed by hand from the repo root: `vercel deploy --prod`. |
 | Demo | `/demo` on the live site (see "Demo" in §5). |
 | WhatsApp | Built, but paused: the Twilio trial can't reach the sandbox settings. |
@@ -274,6 +274,7 @@ All notifications are stored in `notifications`, which feeds the inbox, then sen
 | Month review | One of the new month's first 3 days, from 9 AM |
 | Mail summary (added Nov 23) | 8 AM local, when Gmail is connected and something in the last day matters |
 | Task reminder (added Nov 23 at Eva's request) | At the time of an open to-do that has one (`tasks.send_due`, every minute; once per task and time, so moving the time reminds again). It ignores quiet hours and the daily cap, because the user chose that minute |
+| Something broke (added Dec 29) | To the admin only, within a minute of an error (`services/problems.py`): each problem once a day, at most 5, plus 2 from crashed screens. Waits out quiet hours; doesn't count toward the daily cap. Never quotes an exception's text, which could hold a user's data |
 | WhatsApp answer | Only as a reply to the user's own WhatsApp message (not a notification; not in the inbox) |
 
 Deep links: Money, a specific category, Body, Manifesto. Feedback buttons apply to money alerts.
@@ -353,6 +354,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 - Python: type hints everywhere, `ruff` for linting and formatting, `pytest`. Business logic goes in `services/`, not in routers.
 - API under `/api/...`, with Pydantic request and response schemas. Errors are JSON with a clear message.
 - Never log secrets, tokens, or the contents of expenses and manifestos. Log ids and counts instead.
+- `logger.error` and `logger.exception` notify the admin. Use them for what needs fixing, and `warning` for what passes by itself.
 - Every endpoint and job is scoped by user. Every new table gets `user_id` and an index on it.
 - Use migrations only; never edit the database by hand in production.
 - Frontend: design tokens live in one file, components match the canvas, and nothing is hardcoded in px colors outside the tokens.

@@ -5,9 +5,20 @@ Deploying Vie and managing its users. The [README](../README.md) covers what it 
 ## Deploying
 
 Railway: root directory `backend`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`,
-pre-deploy `alembic upgrade head`, health check `/api/health`. Every push to `main` deploys the backend.
+pre-deploy `alembic upgrade head`, health check `/api/health`. A push to `main` that changes `backend/`
+deploys it once GitHub's checks pass (Railway's "Wait for CI"); if they fail, the running version stays.
 
 The frontend goes to Vercel from the repo root: `vercel deploy --prod`.
+
+## When something breaks
+
+- **An error in Vie** (a request, a scheduled job, a refused Claude key, a screen that crashed on a phone):
+  a notification to the admin, "Something broke in Vie", saying which part and where in the code.
+  `app/services/problems.py` listens to the log, so a new job only has to `logger.exception(...)`. Log ids
+  and counts, never contents: the message is what the alert says. The details are in Railway's logs.
+- **The whole server or site is down:** `.github/workflows/uptime.yml` checks both twice an hour, and
+  GitHub emails when it fails. GitHub pauses scheduled workflows after 60 days without a commit; it emails
+  first, and the Actions tab turns it back on.
 
 ## Users (invite-only)
 
