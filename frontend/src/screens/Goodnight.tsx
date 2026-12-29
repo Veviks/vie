@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { useNavigate } from "react-router";
 
 import { ApiError } from "../api";
+import { Friend } from "../components/Friend";
+import { Grow } from "../components/Grow";
+import { TickFace } from "../components/TickFace";
 import { animate } from "../friends";
 import { checkInApi } from "../life";
 import { useLook } from "../look";
@@ -9,11 +12,12 @@ import { useAsync } from "../useAsync";
 
 const MOODS = ["Heavy", "Meh", "Okay", "Good", "Lovely"];
 
-/** The end of the day: how it felt, one line of your own, and tomorrow's one thing. */
+/** The end of the day: how it went in Vie's words, how it felt, one line of your own, and tomorrow's one thing. */
 export function Goodnight() {
   useLook("night");
   const navigate = useNavigate();
   const tonight = useAsync(() => checkInApi.tonight(), []);
+  const recap = useAsync(() => checkInApi.recap(), []);
   const [mood, setMood] = useState(3);
   const [line, setLine] = useState("");
   const [tomorrow, setTomorrow] = useState("");
@@ -50,7 +54,30 @@ export function Goodnight() {
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </button>
-        <h1 className="title">How did today feel?</h1>
+        <h1 className="title">{recap.data ? `Your ${dayName(recap.data.date)}` : "Your day"}</h1>
+        {(recap.data || !recap.error) && (
+          <Grow>
+            {recap.data ? (
+              <section className="card recap" aria-label="How your day went">
+                <p className="recap__says">{recap.data.text}</p>
+                {recap.data.rows.map((r) => (
+                  <div key={r.area} className="recap__row">
+                    <span className="recap__who">{r.area === "todo" ? <TickFace done={r.level >= 4} tint="mind" /> : <Friend area={r.area} level={r.level} size={40} />}</span>
+                    <span>
+                      {r.title}
+                      {r.note && <span className="eyebrow">{r.note}</span>}
+                    </span>
+                  </div>
+                ))}
+              </section>
+            ) : (
+              <p className="recap__wait" role="status">
+                Looking back at your day…
+              </p>
+            )}
+          </Grow>
+        )}
+        <h2 className="goodnight__ask">How did it feel?</h2>
         <Cloud mood={mood} asleep={state === "asleep"} />
         <div className="moods" role="radiogroup" aria-label="How today felt">
           {MOODS.map((m, i) => (
@@ -82,6 +109,8 @@ export function Goodnight() {
     </main>
   );
 }
+
+const dayName = (iso: string) => new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
 function Cloud({ mood, asleep }: { mood: number; asleep: boolean }) {
   const el = useRef<SVGSVGElement>(null);

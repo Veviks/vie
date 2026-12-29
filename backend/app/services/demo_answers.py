@@ -183,6 +183,27 @@ def _week(facts: str) -> str | None:
     return f"{text} {day.group(1)} was the heavy day, with {day.group(2)}."
 
 
+def _day(user: User, facts: str) -> str | None:
+    """What she did, then the money, in the words Claude would use."""
+    moved = _find(r"Moved: ([^,.]+)", facts)
+    love = _find(r"people they love: ([^.]+)\.", facts)
+    head = _find(r"own head: ([^.]+)\.", facts)
+    money = re.search(r"Spent: (₪[\d,]+(?:\.\d\d)?)\.(?: That's (₪\S+) (over|under))?", facts)
+    did = [x.split(" and ")[0] for x in (moved, head, love) if x]
+    first = f"{', '.join(did[:2])}: that's the part worth keeping." if did else ""
+    if money is None:
+        return first or None
+    if money.group(3) == "over":
+        second = (
+            f"{money.group(1)} went out, {money.group(2)} more than the day had. It's done now."
+        )
+    elif money.group(3) == "under":
+        second = f"You spent {money.group(1)} and left {money.group(2)} alone."
+    else:
+        second = f"You spent {money.group(1)}."
+    return f"{first} {second}".strip()
+
+
 def _month(user: User, facts: str) -> str | None:
     spent = _find(r"Spent: (₪\d+(?:,\d{3})*(?:\.\d\d)?)", facts)
     versus = _find(r"budget \((₪\d+(?:,\d{3})*(?:\.\d\d)? (?:more|less) than) the budget\)", facts)
@@ -345,6 +366,7 @@ _JOBS: dict[str, Callable[[User, str], str | None]] = {
     "pillars": _pillars,
     "food": _food,
     "food_insight": _food_insight,
+    "day": _day,
 }
 
 

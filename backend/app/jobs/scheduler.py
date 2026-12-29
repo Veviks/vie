@@ -7,6 +7,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from app.db import SessionLocal
 from app.services import (
     ahead,
+    day_recap,
     demo,
     food,
     mail,
@@ -88,6 +89,14 @@ def run_money_week() -> None:
         logger.exception("Weekly money insight job failed")
 
 
+def run_day_recap() -> None:
+    try:
+        with SessionLocal() as db:
+            day_recap.run(db)
+    except Exception:
+        logger.exception("Evening summary job failed")
+
+
 def run_mail() -> None:
     try:
         with SessionLocal() as db:
@@ -138,6 +147,16 @@ def start() -> BackgroundScheduler:
     # Hourly; last week's money insight goes out on Sunday at 8 AM local time.
     scheduler.add_job(
         run_money_week, "cron", minute=0, second=30, id="money_week", max_instances=1, coalesce=True
+    )
+    # Every 5 minutes: how the day went, about an hour before each user's bedtime.
+    scheduler.add_job(
+        run_day_recap,
+        "cron",
+        minute="*/5",
+        second=35,
+        id="day_recap",
+        max_instances=1,
+        coalesce=True,
     )
     # Hourly; the Gmail summary goes out during each user's local 8 AM hour.
     scheduler.add_job(run_mail, "cron", minute=6, id="mail", max_instances=1, coalesce=True)

@@ -85,6 +85,19 @@ class TonightOut(BaseModel):
     recent: list[CheckInOut]
 
 
+class RecapRow(BaseModel):
+    area: str  # money, body, mind, love, todo
+    level: int
+    title: str
+    note: str
+
+
+class RecapOut(BaseModel):
+    date: date
+    text: str
+    rows: list[RecapRow]
+
+
 # Sit on it
 
 

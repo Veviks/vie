@@ -31,6 +31,7 @@ export type Settings = {
   smart_weekly_insight: boolean;
   smart_month_review: boolean;
   smart_mail_summary: boolean;
+  smart_day_recap: boolean;
   money_harshness: "soft" | "direct" | "brutal";
   budget_cycle_day: number;
   quiet_hours_start: string | null;

@@ -122,11 +122,14 @@ All screens are on the design canvas. The UI is in English, mobile-first at 390p
 - **The living bubble** on Home holds the friends. Tapping one brings it to the middle with its number, its line for today and, for Mind and Love, its small things to tick.
 - **Small things:** little daily habits for Mind and Love ("20 pages", "Call mom").
 - **Tell Vie** (`services/tell.py`, `POST /api/tell`): one line for anything ("coffee 18, call mom at 7, ran 30 min"). It's sorted into expenses, to-dos, workouts and meals, with Undo; a question gets an answer.
-- **Good night** (`/goodnight`, `services/check_ins.py`): offered on Home in the evening. How the day felt, one line about it, and tomorrow's one thing, which becomes a to-do.
+- **Good night** (`/goodnight`, `services/check_ins.py`): offered on Home in the evening. How the day felt, one line about it, and tomorrow's one thing, which becomes a to-do. It opens with the evening summary.
+- **Evening summary** (`services/day_recap.py`, `GET /api/check-in/recap`): how the day went, at the top of Good night and as a notification before bed. Code gathers spending against the day's line, workouts, small things, to-dos and the calendar; Claude (`day` job) says it once in the reminder tone, kept in `insights` (`day`) until the facts change. A day without a workout is a rest day, never a missed one. What the user writes at night is never sent to Claude.
 - **Sit on it** (`/sit/:id`, `services/pauses.py`): the user says what they nearly bought, breathes with the coin, sees its cost in days of the daily line, and Vie asks again the next day at 10 AM. Let it go, put it on the wish list, or buy it (logs the expense).
 - **The year** (`/year`, `services/year.py`, `year_questions.py`): Vie asks questions and builds the goals with the user from their own words. Nothing is saved until they approve it. After that: a dot for every day in its mood's color, and progress per goal. Outside the tab's weeks it opens from Manifesto.
 - **Friends' progress is private.** Showing it to each other was left out; it needs an opt-in first.
 - **Times** (`components/TimeField.tsx`): every time in the app is picked from a list. Moving an event's start moves its end and keeps the length; ends show how long the event would be. Use it for any new time field.
+- **Motion and loading:** movement that must stay smooth on a phone is CSS (the friends' travel and float), not a frame loop. `useAsync(..., key)` and `kept.ts` keep what a screen last showed, so coming back to a tab never starts empty; it's cleared when the session changes. `Grow` glides a changing height, `leave()` slides a closing sheet away.
+- **Text on a friend's color** uses `--face` for all of it: such a surface redefines `--text` and `--subtleText` (see the end of `life.css`).
 
 ### Home
 - The header has an avatar initial, the date and a greeting for the hour, and notifications (bell with an unread dot).
@@ -267,6 +270,7 @@ All notifications are stored in `notifications`, which feeds the inbox, then sen
 | Late night | When an expense is logged inside the user's learned risky hours (initially from onboarding answers) |
 | Sit on it (added Dec 29) | 10 AM the day after, once per thing |
 | Weekly insight | Sunday, 8:00 AM local time: one for money, one for food |
+| Evening summary (added Dec 29) | An hour before `sleep_time` (9:30 PM without one), before quiet hours start, between 8 and 11:30 PM; not after they've said good night, or when nothing happened (switch: "Evening summary", `smart_day_recap`) |
 | Month review | One of the new month's first 3 days, from 9 AM |
 | Mail summary (added Nov 23) | 8 AM local, when Gmail is connected and something in the last day matters |
 | Task reminder (added Nov 23 at Eva's request) | At the time of an open to-do that has one (`tasks.send_due`, every minute; once per task and time, so moving the time reminds again). It ignores quiet hours and the daily cap, because the user chose that minute |

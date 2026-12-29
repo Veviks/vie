@@ -123,6 +123,12 @@ export function RemindersCard({ onChange }: { onChange?: () => void }) {
           checked={settings.smart_after_purchase}
           onToggle={() => save({ smart_after_purchase: !settings.smart_after_purchase })}
         />
+        <SwitchRow
+          label="Evening summary"
+          hint="How your day went, about an hour before bed"
+          checked={settings.smart_day_recap}
+          onToggle={() => save({ smart_day_recap: !settings.smart_day_recap })}
+        />
       </div>
 
       {error && (

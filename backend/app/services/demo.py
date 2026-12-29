@@ -53,6 +53,7 @@ from app.services import (
     ahead,
     calendar,
     cycles,
+    day_recap,
     demo_answers,
     demo_calendar,
     demo_limits,
@@ -688,6 +689,15 @@ def _alerts(db: DbSession, user: User, clock: _Clock) -> None:
                 "/manifesto",
                 read=day != today,
             )
+    recap = day_recap.gather(db, user, yesterday)
+    alert(
+        NotificationType.day_recap,
+        clock.on(yesterday, day_recap.DEFAULT_AT),
+        f"Your {yesterday:%A}",
+        day_recap.words(db, user, recap),
+        f"{day_recap.KIND}:{yesterday.isoformat()}",
+        "/goodnight",
+    )
     headline, _ = demo_answers.mail(user, clock.now)
     alert(
         NotificationType.mail_summary,

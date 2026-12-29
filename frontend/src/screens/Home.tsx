@@ -103,8 +103,8 @@ export function Home() {
       {tonight.data?.evening && !tonight.data.saved && (
         <Link to="/goodnight" className="card night-card">
           <span>
-            <span className="section-title">How did today feel?</span>
-            <span className="eyebrow">One tap and one line before bed</span>
+            <span className="section-title">How did today go?</span>
+            <span className="eyebrow">Vie sums it up, you add how it felt</span>
           </span>
           <span className="night-card__moon" aria-hidden="true" />
         </Link>

@@ -34,6 +34,7 @@ class SettingsResponse(BaseModel):
     smart_weekly_insight: bool
     smart_month_review: bool
     smart_mail_summary: bool
+    smart_day_recap: bool
     budget_cycle_day: int
     track_calories: bool
     calorie_target: int | None
@@ -68,6 +69,7 @@ class SettingsUpdate(BaseModel):
     smart_weekly_insight: bool | None = None
     smart_month_review: bool | None = None
     smart_mail_summary: bool | None = None
+    smart_day_recap: bool | None = None
     budget_cycle_day: int | None = Field(default=None, ge=1, le=28)
     track_calories: bool | None = None
     calorie_target: int | None = Field(default=None, ge=800, le=6000)

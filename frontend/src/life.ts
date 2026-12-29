@@ -21,6 +21,8 @@ export type Told = { logged: Logged[]; missed: string[]; answer: string | null }
 export type CheckIn = { date: string; mood: number; line: string | null; tomorrow: string | null };
 export type Tonight = { date: string; evening: boolean; saved: CheckIn | null; notes: string[]; recent: CheckIn[] };
 
+export type Recap = { date: string; text: string; rows: { area: Crew["area"] | "todo"; level: number; title: string; note: string }[] };
+
 export type Pause = { id: number; name: string; price: number; put_aside: number; days_of_line: number | null; ask_at: string };
 export type Pauses = { waiting: Pause[]; let_go: number };
 
@@ -91,6 +93,7 @@ export const tellApi = {
 
 export const checkInApi = {
   tonight: () => api<Tonight>("/api/check-in"),
+  recap: () => api<Recap>("/api/check-in/recap"),
   save: (mood: number, line: string, tomorrow: string) => api<Tonight>("/api/check-in", send("PUT", { mood, line: line || null, tomorrow: tomorrow || null })),
 };
 
