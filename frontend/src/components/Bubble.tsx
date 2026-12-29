@@ -14,46 +14,56 @@ const SEATS = [
 ];
 const CHEER_SECONDS = 6;
 
+const grown = SEATS.map(() => 0); // how full each friend looks; kept, so they don't start over on every visit
+
 /** Where friend `i` sits: around the bubble, in the middle when picked, out at the edge when another one is. */
 function seat(i: number, picked: number): [number, number, number] {
   const [x, y] = SEATS[i];
   return picked < 0 ? [x, y, 0.64] : picked === i ? [0, -30, 0.98] : [x * 2.05, y * 1.9, 0.42];
 }
 
+const place = ([x, y, scale]: [number, number, number]) => `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+
 /** The living bubble on Home: a soft ball that takes on the colors of what's going well, with the four friends in it. */
 export function Bubble({ crew, picked, asleep, onPick }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const ball = useRef<HTMLDivElement>(null);
   const live = useRef({ crew, picked, asleep });
   live.current = { crew, picked, asleep };
 
   useEffect(() => {
     const el = root.current;
-    if (!el || !canvas.current) return;
-    const orb = makeOrb(canvas.current);
+    if (!el || !ball.current) return;
+    const orb = theOrb(ball.current);
     el.classList.toggle("living--plain", !orb);
     const calm = still();
-    const at = SEATS.map((_, i) => seat(i, -1) as number[]);
-    const full: number[] = SEATS.map(() => (calm ? 1 : 0));
+    const lively = SEATS.map(() => 0);
+    let last = 0;
+    const moves = new Map<string, ReturnType<typeof parts>>();
+    const full: number[] = calm ? SEATS.map(() => 1) : grown;
     const was: (number | undefined)[] = [];
     const cheerUntil: number[] = [0, 0, 0, 0];
 
     const frame = (t: number) => {
       const now = live.current;
+      const dt = Math.min(0.07, Math.max(0, t - last)); // the same speed on every screen, and no leap after a pause
+      last = t;
       const pick = now.crew.findIndex((c) => c.area === now.picked);
       now.crew.forEach((c, i) => {
         const size = Math.max(0, Math.min(1, c.percent / 100));
         const before = was[i];
         if (before !== undefined && size > before) cheerUntil[i] = t + CHEER_SECONDS;
         was[i] = size;
-        full[i] = calm ? size : full[i] + (size - full[i]) * 0.09;
-        const to = seat(i, pick);
-        at[i] = at[i].map((v, k) => (calm ? to[k] : v + (to[k] - v) * 0.1));
-        const spot = el.querySelector<HTMLElement>(`[data-spot="${c.area}"]`);
-        if (!spot) return;
-        const [x, y, s] = at[i];
-        spot.style.transform = `translate(${(x + 4 * Math.sin(t * 0.5 + i * 2)).toFixed(1)}px, ${(y + 5 * Math.sin(t * 0.7 + i * 1.6)).toFixed(1)}px) scale(${s.toFixed(3)})`;
-        parts(spot)(pose(c.area, t, { level: c.level, size: full[i], lively: pick === i || cheerUntil[i] > t, asleep: now.asleep }));
+        full[i] = calm ? size : full[i] + (size - full[i]) * ease(3, dt);
+        const up = pick === i || cheerUntil[i] > t ? 1 : 0;
+        lively[i] = calm ? up : lively[i] + (up - lively[i]) * ease(5, dt);
+        let put = moves.get(c.area);
+        if (!put) {
+          const spot = el.querySelector(`[data-spot="${c.area}"]`);
+          if (!spot) return;
+          moves.set(c.area, (put = parts(spot)));
+        }
+        put(pose(c.area, t, { level: c.level, size: full[i], lively: lively[i], asleep: now.asleep }));
       });
       orb?.(t, full.map((n, i) => (pick < 0 ? 0.15 + 0.85 * n : i === pick ? 1.6 : 0.06)));
     };
@@ -68,26 +78,31 @@ export function Bubble({ crew, picked, asleep, onPick }: Props) {
     };
   }, []);
 
+  const at = crew.findIndex((c) => c.area === picked);
   const chosen = crew.find((c) => c.area === picked);
   return (
     <div className="living" ref={root} data-state={`${picked}-${asleep}-${crew.map((c) => `${c.percent}.${c.level}`).join("-")}`}>
       <div className="living__plain" aria-hidden="true" />
-      <canvas ref={canvas} className="living__orb" width={900} height={900} aria-hidden="true" />
-      {crew.map((c) => (
+      <div ref={ball} aria-hidden="true" />
+      {/* CSS carries the friends around and lets them float, so it stays smooth on a phone that's busy or saving battery. */}
+      {crew.map((c, i) => (
         <button
           key={c.area}
           type="button"
           data-spot={c.area}
           className="living__friend"
+          style={{ transform: place(seat(i, at)), "--i": i } as CSSProperties}
           aria-label={`${AREA_NAMES[c.area]}: ${c.value} ${c.label}`}
           aria-pressed={c.area === picked}
           onClick={() => onPick(c.area === picked ? null : c.area)}
         >
-          <FriendArt area={c.area} level={c.level} asleep={asleep} size={168} shade />
+          <span className="living__float">
+            <FriendArt area={c.area} level={c.level} asleep={asleep} size={168} shade />
+          </span>
         </button>
       ))}
       {chosen && (
-        <button type="button" className="living__value" aria-label="Back to everyone" onClick={() => onPick(null)}>
+        <button key={chosen.area} type="button" className="living__value" aria-label="Back to everyone" onClick={() => onPick(null)}>
           <strong>{chosen.value}</strong>
           <span>{chosen.label}</span>
         </button>
@@ -145,6 +160,29 @@ void main(){
   gl_FragColor=vec4(mix(min(gc,1.)*g,min(c,1.)*(1.-.1*dark),m),al);
 }`;
 
+type Orb = (t: number, weights: number[]) => void;
+let made: { canvas: HTMLCanvasElement; paint: Orb } | null = null;
+
+/** The ball is set up once and moves back in whenever Home opens, so returning to Home doesn't stutter. */
+function theOrb(host: HTMLElement): Orb | null {
+  if (!made) {
+    const canvas = document.createElement("canvas");
+    canvas.className = "living__orb";
+    canvas.width = canvas.height = 640; // soft enough to need no more, and half the work for a phone
+    const paint = makeOrb(canvas);
+    if (!paint) return null;
+    made = { canvas, paint };
+    // The phone can take the graphics away in the background: show the plain ball, and set up again next time.
+    canvas.addEventListener("webglcontextlost", () => {
+      made = null;
+      canvas.closest(".living")?.classList.add("living--plain");
+      canvas.remove();
+    });
+  }
+  host.replaceChildren(made.canvas);
+  return made.paint;
+}
+
 /** Paints the ball. Null when the device can't, and a plain gradient shows instead. */
 function makeOrb(canvas: HTMLCanvasElement): ((t: number, weights: number[]) => void) | null {
   const gl = canvas.getContext("webgl", { premultipliedAlpha: true });
@@ -174,9 +212,11 @@ function makeOrb(canvas: HTMLCanvasElement): ((t: number, weights: number[]) => 
 
   let seen = "";
   let weights: number[] | null = null;
+  let last = 0;
   const calm = still();
   return (t, want) => {
-    weights = weights && !calm ? weights.map((x, i) => x + (want[i] - x) * 0.08) : want;
+    weights = weights && !calm ? weights.map((x, i) => x + (want[i] - x) * ease(3.2, Math.min(0.07, t - last))) : want;
+    last = t;
     const html = document.documentElement;
     const look = `${html.dataset.palette}/${html.dataset.look}`;
     if (look !== seen) {
@@ -190,5 +230,8 @@ function makeOrb(canvas: HTMLCanvasElement): ((t: number, weights: number[]) => 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 }
+
+/** How far to go this frame toward a goal, whatever the screen's speed. */
+const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

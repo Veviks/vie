@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { alertsApi, type Settings, type Tone } from "../alerts";
 import { SwitchRow } from "./SwitchRow";
 import { TimeField } from "./TimeField";
+import { useKept } from "../kept";
 
 const SUGGESTED = ["08:00:00", "13:00:00", "18:00:00", "21:30:00"];
 const tones: { value: Tone; label: string }[] = [
@@ -20,13 +21,13 @@ const normalize = (t: string) => (t.length === 5 ? `${t}:00` : t);
 
 /** Reminder times (toggle chips + add), tone, and the smart switches. Saves as you go. */
 export function RemindersCard({ onChange }: { onChange?: () => void }) {
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [settings, setSettings] = useKept<Settings>("settings");
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    alertsApi.settings().then(setSettings).catch(() => setError("Couldn't load your reminders."));
-  }, []);
+    alertsApi.settings().then((fresh) => setSettings((now) => (now === settings ? fresh : now))).catch(() => setError("Couldn't load your reminders."));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!settings) return error ? <p className="body-text">{error}</p> : null;
 

@@ -6,6 +6,7 @@ import { Friend } from "../components/Friend";
 import { YearTalk } from "../components/YearTalk";
 import { shekels } from "../format";
 import { yearApi, type Year as YearData, type YearGoal } from "../life";
+import { keep } from "../kept";
 import { useAsync } from "../useAsync";
 
 const MAX_GOALS = 6;
@@ -18,8 +19,12 @@ const COUNTED: Partial<Record<YearGoal["measure"], string>> = {
 
 /** The year: first a talk that turns into goals, then a dot for every day and how each goal is doing. */
 export function Year() {
-  const loaded = useAsync(() => yearApi.get(), []);
-  const [changed, setChanged] = useState<YearData | null>(null);
+  const loaded = useAsync(() => yearApi.get(), [], "year");
+  const [changed, setNow] = useState<YearData | null>(null);
+  const setChanged = (next: YearData) => {
+    setNow(next);
+    keep("year", next);
+  };
   const [talking, setTalking] = useState(false);
   const data = changed ?? loaded.data;
 

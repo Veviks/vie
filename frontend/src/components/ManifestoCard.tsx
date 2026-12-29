@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
+import { recall } from "../kept";
 import { manifestoApi, type Pillar } from "../manifesto";
 
 /** Home: today's top pillar line, with "I'm on it" and "Open manifesto". */
 export function ManifestoCard() {
-  const [pillar, setPillar] = useState<Pillar | null | undefined>(undefined);
+  const [pillar, setPillar] = useState<Pillar | null | undefined>(() => recall<Pillar[]>("pillars")?.[0]);
 
   useEffect(() => {
     manifestoApi

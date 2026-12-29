@@ -988,8 +988,42 @@ a.avatar {
 }
 
 .segmented__option--on {
-  background: var(--text);
-  color: var(--cards);
+  color: var(--on-ink, var(--cards));
+}
+
+/* One pill glides to whichever option is chosen. */
+.segmented {
+  position: relative;
+}
+
+.segmented::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 4px - 4px * var(--count, 2)) / var(--count, 2));
+  border-radius: var(--radius-pill);
+  background: var(--on, var(--text));
+  box-shadow: var(--on-shadow, none);
+  opacity: 0;
+  transform: translateX(calc((100% + 4px) * var(--at, 0)));
+  transition:
+    transform 0.42s var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.segmented:has(.segmented__option--on)::before { opacity: 1; }
+.segmented:has(> :nth-child(3):last-child) { --count: 3; }
+.segmented:has(> :nth-child(4):last-child) { --count: 4; }
+.segmented:has(> :nth-child(5):last-child) { --count: 5; }
+.segmented:has(> .segmented__option--on:nth-child(2)) { --at: 1; }
+.segmented:has(> .segmented__option--on:nth-child(3)) { --at: 2; }
+.segmented:has(> .segmented__option--on:nth-child(4)) { --at: 3; }
+.segmented:has(> .segmented__option--on:nth-child(5)) { --at: 4; }
+
+.segmented__option {
+  position: relative;
 }
 
 /* Header */
@@ -1032,7 +1066,7 @@ a.avatar {
 }
 
 .alert--read {
-  opacity: 0.7;
+  opacity: 0.88;
 }
 
 .alert__meta {
@@ -1149,10 +1183,10 @@ a.avatar {
   font-size: 16px;
 }
 
-.segmented--soft .segmented__option--on {
-  background: var(--cards);
-  color: var(--text);
-  box-shadow: 0 1px 4px var(--overlay);
+.segmented--soft {
+  --on: var(--cards);
+  --on-ink: var(--text);
+  --on-shadow: 0 1px 4px var(--overlay);
 }
 
 .switch-list {
@@ -1193,11 +1227,6 @@ a.avatar {
   flex-shrink: 0;
   font-size: 14px;
   color: var(--subtleText);
-}
-
-.schedule__row--next .schedule__time {
-  color: var(--face);
-  opacity: 0.8;
 }
 
 .schedule__text {
@@ -1690,11 +1719,11 @@ a.avatar {
 }
 
 .week-day__dot--on {
-  background: var(--softTone);
+  background: var(--subtleText);
 }
 
 .week-day--on .week-day__dot--on {
-  background: var(--accent);
+  background: var(--cards);
 }
 
 .schedule__row--allday {
@@ -1832,13 +1861,9 @@ a.avatar {
   justify-content: center;
 }
 
-/* Each screen fades in with a slight rise; its first sections follow just after. */
-.page {
-  animation: page-in var(--dur) var(--ease) both;
-}
-
+/* Each screen's sections fade in with a slight rise, one just after the other. */
 .page > * {
-  animation: rise var(--dur) var(--ease) both;
+  animation: rise var(--dur) var(--ease) backwards;
 }
 
 .page > :nth-child(2) { animation-delay: 30ms; }
@@ -1856,7 +1881,7 @@ a.avatar {
 .todo-time,
 .pushback,
 .confirm-box {
-  animation: rise var(--dur) var(--ease) both;
+  animation: rise var(--dur) var(--ease) backwards;
 }
 
 /* The nav pill glides open and closed. */
@@ -1887,6 +1912,23 @@ a.avatar {
 
 .sheet[open]::backdrop {
   animation: fade-in var(--dur) var(--ease) both;
+}
+
+/* A closed sheet slides back down (components/leave.ts). */
+.sheet--leaving[open] {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  animation: sheet-down var(--dur) cubic-bezier(0.4, 0, 0.8, 0.4) both;
+}
+
+.sheet-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--overlay);
+  pointer-events: none;
+  animation: fade-in var(--dur) var(--ease) reverse both;
 }
 
 /* A small press response on anything tappable. */
@@ -1924,11 +1966,6 @@ a.avatar {
   transition: width var(--dur-slow) var(--ease);
 }
 
-@keyframes page-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
@@ -1942,6 +1979,10 @@ a.avatar {
 @keyframes sheet-up {
   from { transform: translateY(100%); }
   to { transform: none; }
+}
+
+@keyframes sheet-down {
+  to { transform: translateY(100%); }
 }
 
 @keyframes breath {
@@ -3691,7 +3732,7 @@ a.avatar {
 }
 
 .month-day--outside {
-  opacity: 0.4;
+  opacity: 0.6;
 }
 
 .month-chip {

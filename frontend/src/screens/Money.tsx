@@ -30,12 +30,12 @@ export function Money() {
   const me = useMe();
   useLook("money");
   const [period, setPeriod] = useState<Period>("today");
-  const pace = useAsync(() => moneyApi.pace(), []);
-  const crew = useAsync(() => crewApi.all(), []);
-  const today = useAsync(() => moneyApi.today(), []);
-  const compare = useAsync(() => moneyApi.compare(), []);
-  const week = useAsync(() => moneyApi.week(), []);
-  const categories = useAsync(() => moneyApi.categories(), []);
+  const pace = useAsync(() => moneyApi.pace(), [], "pace");
+  const crew = useAsync(() => crewApi.all(), [], "crew");
+  const today = useAsync(() => moneyApi.today(), [], "money.today");
+  const compare = useAsync(() => moneyApi.compare(), [], "compare");
+  const week = useAsync(() => moneyApi.week(), [], "money.week");
+  const categories = useAsync(() => moneyApi.categories(), [], "categories");
   const [editing, setEditing] = useState<Expense | null>(null);
   const now = new Date();
 

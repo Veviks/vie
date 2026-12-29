@@ -7,7 +7,7 @@ import { wishesApi, type Wish } from "../wishes";
 
 /** Things you want to buy, with money put aside toward each. Buying one logs it as spent. */
 export function WishListCard({ onBought }: { onBought: () => void }) {
-  const wishes = useAsync(() => wishesApi.all(), []);
+  const wishes = useAsync(() => wishesApi.all(), [], "wishes");
   const [list, setList] = useState<Wish[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);

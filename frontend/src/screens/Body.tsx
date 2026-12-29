@@ -15,6 +15,7 @@ import { dayLabel } from "../format";
 import { crewApi } from "../life";
 import { useLook } from "../look";
 import { useAsync } from "../useAsync";
+import { leave } from "../components/leave";
 
 const today = new Intl.DateTimeFormat("en-US", {
   weekday: "long",
@@ -26,11 +27,11 @@ const dayNum = (iso: string) => Number(iso.slice(8, 10));
 export function Body() {
   const me = useMe();
   useLook("body");
-  const data = useAsync(() => bodyApi.today(), []);
-  const crew = useAsync(() => crewApi.all(), []);
-  const routine = useAsync(() => bodyApi.routine(), []);
-  const recent = useAsync(() => bodyApi.workouts(14), []);
-  const insights = useAsync(() => bodyApi.foodInsights(), []);
+  const data = useAsync(() => bodyApi.today(), [], "body.today");
+  const crew = useAsync(() => crewApi.all(), [], "crew");
+  const routine = useAsync(() => bodyApi.routine(), [], "routine");
+  const recent = useAsync(() => bodyApi.workouts(14), [], "workouts");
+  const insights = useAsync(() => bodyApi.foodInsights(), [], "food");
   const foodChanged = () => {
     data.reload();
     insights.reload();
@@ -234,7 +235,7 @@ function GoalSheet({ goal, onClose, onSaved }: { goal: number | null; onClose: (
   useEffect(() => {
     const el = dialog.current;
     el?.showModal();
-    return () => el?.close();
+    return () => leave(el);
   }, []);
 
   const save = async () => {

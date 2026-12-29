@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../api";
 import { amountInput, time } from "../format";
 import { moneyApi, type Category, type Expense } from "../money";
+import { leave } from "./leave";
 
 type Props = {
   expense: Expense;
@@ -27,7 +28,7 @@ export function EditExpenseSheet({ expense, categories, timeZone, onClose, onSav
   useEffect(() => {
     const el = dialog.current;
     el?.showModal();
-    return () => el?.close();
+    return () => leave(el);
   }, []);
 
   const run = async (action: () => Promise<unknown>) => {

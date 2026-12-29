@@ -57,22 +57,23 @@ export type Pose = { body: string; look: string; eye: number; awake: boolean; sh
 export const faceFor = (level: number, asleep = false): Face => (asleep ? ASLEEP : FACES[Math.max(0, Math.min(4, Math.round(level)))]);
 
 /** Where everything is at second `t`. `size` is 0-1: how full it is. */
-export function pose(area: AreaKey, t: number, o: { level: number; size?: number; lively?: boolean; asleep?: boolean }): Pose {
+export function pose(area: AreaKey, t: number, o: { level: number; size?: number; lively?: number; asleep?: boolean }): Pose {
   const i = ORDER.indexOf(area);
-  const { level, size = 1, lively = false, asleep = false } = o;
-  const energy = asleep ? 0 : lively || level >= 3 ? 1 : level === 2 ? 0.55 : 0.15;
+  const { level, size = 1, lively = 0, asleep = false } = o;
+  const own = level >= 3 ? 1 : level === 2 ? 0.55 : 0.15;
+  const energy = asleep ? 0 : own + (1 - own) * lively;
   const a = ACTS[ACT_OF[area]](t + i * 0.7, energy);
   const breath = Math.sin(t * (asleep ? 1.1 : 1.9) + i * 1.4);
-  const droop = !asleep && !lively && level < 2 ? 1 : 0;
-  const s = 0.7 + 0.3 * size + (lively ? 0.06 : 0);
+  const droop = !asleep && level < 2 ? 1 - lively : 0;
+  const s = 0.7 + 0.3 * size + 0.06 * lively;
   const sx = s * (1 + 0.022 * breath) * a.kx;
   const sy = s * (1 - 0.022 * breath - 0.03 * droop) * a.ky;
   const blink = !asleep && (t + i * 1.7) % 4.3 > 4.15;
   const eye = asleep ? ASLEEP.eye : level >= 4 ? 0.01 : blink ? 1 : faceFor(level).eye;
   const sway = area === "money" || area === "love" ? 1.5 : 2;
   return {
-    body: `translate(${a.x.toFixed(1)} ${(62 - 60 * sy + a.y).toFixed(1)}) rotate(${(sway * Math.sin(t * 1.1 + i * 2) + a.r + 4 * droop).toFixed(1)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`,
-    look: `translate(${(3 * Math.sin(t * 0.6 + i)).toFixed(1)} ${area === "body" ? 6 : 0})`,
+    body: `translate(${a.x.toFixed(2)} ${(62 - 60 * sy + a.y).toFixed(2)}) rotate(${(sway * Math.sin(t * 1.1 + i * 2) + a.r + 4 * droop).toFixed(2)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)})`,
+    look: `translate(${(3 * Math.sin(t * 0.6 + i)).toFixed(2)} ${area === "body" ? 6 : 0})`,
     eye,
     awake: !asleep && !blink && level < 4,
     shade: Math.max(0, (50 * s + a.y * 0.8) * (area === "money" ? Math.max(0.35, a.kx) : 1)),

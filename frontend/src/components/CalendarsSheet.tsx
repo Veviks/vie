@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ApiError } from "../api";
 import { calendarApi, type CalendarChoice } from "../calendar";
+import { leave } from "./leave";
 
 /** Choose which Google calendars Vie reads, and where new events go. */
 export function CalendarsSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
@@ -23,7 +24,7 @@ export function CalendarsSheet({ onClose, onSaved }: { onClose: () => void; onSa
         setWrite(c.calendars.find((x) => x.receives_new)?.id ?? c.calendars[0]?.id ?? "primary");
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Couldn't load your calendars."));
-    return () => el?.close();
+    return () => leave(el);
   }, []);
 
   const toggle = (id: string) => {

@@ -4,6 +4,7 @@ import { ApiError } from "../api";
 import { bodyApi, type RoutineItem, type WorkoutLog } from "../body";
 import { addDays, todayIn } from "../format";
 import { TimeField } from "./TimeField";
+import { leave } from "./leave";
 
 type Props = {
   log: WorkoutLog | null; // null = a new one
@@ -32,7 +33,7 @@ export function WorkoutLogSheet({ log, saved, timeZone, onClose, onSaved }: Prop
   useEffect(() => {
     const el = dialog.current;
     el?.showModal();
-    return () => el?.close();
+    return () => leave(el);
   }, []);
 
   const pick = (item: RoutineItem) => {

@@ -1,3 +1,5 @@
+import { forgetAll } from "./kept";
+
 export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
 const TOKEN_KEY = "vie.session";
@@ -11,6 +13,7 @@ export function getToken(): string | null {
 }
 
 export function setToken(token: string | null): void {
+  forgetAll(); // nothing one person saw may show for the next
   try {
     if (token) localStorage.setItem(TOKEN_KEY, token);
     else localStorage.removeItem(TOKEN_KEY);

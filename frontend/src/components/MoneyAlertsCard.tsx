@@ -4,6 +4,7 @@ import { alertsApi, type Settings } from "../alerts";
 import { clock } from "../body";
 import { moneyApi, type RiskyHours } from "../money";
 import { SwitchRow } from "./SwitchRow";
+import { useKept } from "../kept";
 
 type Harshness = Settings["money_harshness"];
 
@@ -30,14 +31,14 @@ function lateHint(hours: RiskyHours | null): string {
 
 /** Harshness and the money alert triggers. Saves as you tap. */
 export function MoneyAlertsCard() {
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [settings, setSettings] = useKept<Settings>("settings");
   const [error, setError] = useState<string | null>(null);
-  const [hours, setHours] = useState<RiskyHours | null>(null);
+  const [hours, setHours] = useKept<RiskyHours>("risky");
 
   useEffect(() => {
-    alertsApi.settings().then(setSettings).catch(() => setError("Couldn't load your settings."));
+    alertsApi.settings().then((fresh) => setSettings((now) => (now === settings ? fresh : now))).catch(() => setError("Couldn't load your settings."));
     moneyApi.riskyHours().then(setHours).catch(() => undefined);
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!settings) return error ? <p className="body-text">{error}</p> : null;
 

@@ -11,6 +11,7 @@ import { DayLine, type Moment } from "../components/DayLine";
 import { DemoNote } from "../components/DemoNote";
 import { Friend } from "../components/Friend";
 import { FriendPanel } from "../components/FriendPanel";
+import { Grow } from "../components/Grow";
 import { MailCard } from "../components/MailCard";
 import { ManifestoCard } from "../components/ManifestoCard";
 import { ScheduleCard } from "../components/ScheduleCard";
@@ -18,9 +19,10 @@ import { TellVie } from "../components/TellVie";
 import { TodoCard } from "../components/TodoCard";
 import { shekels } from "../format";
 import { AREA_NAMES } from "../friends";
+import { keep } from "../kept";
 import { checkInApi, crewApi, type Crew } from "../life";
 import { hourIn, lookAt, useHour, useLook } from "../look";
-import { manifestoApi } from "../manifesto";
+import { manifestoApi, type Pillar } from "../manifesto";
 import { moneyApi } from "../money";
 import { useAsync } from "../useAsync";
 
@@ -35,17 +37,20 @@ export function Home() {
   const look = lookAt(hour);
   useLook(look);
 
-  const money = useAsync(() => moneyApi.today(), []);
-  const schedule = useAsync(() => calendarApi.today(), []);
-  const body = useAsync(() => bodyApi.today(), []);
-  const crew = useAsync(() => crewApi.all(), []);
-  const pillars = useAsync(() => manifestoApi.pillars(), []);
+  const money = useAsync(() => moneyApi.today(), [], "money.today");
+  const schedule = useAsync(() => calendarApi.today(), [], "calendar.today");
+  const body = useAsync(() => bodyApi.today(), [], "body.today");
+  const crew = useAsync(() => crewApi.all(), [], "crew");
+  const pillars = useAsync(() => manifestoApi.pillars(), [], "pillars");
   const tonight = useAsync(() => checkInApi.tonight(), []);
   const [changed, setChanged] = useState<Crew[] | null>(null); // the crew after a tick, until the next load
-  const [picked, setPicked] = useState<Crew["area"] | null>(null);
   const [told, setTold] = useState(0);
   const friends = changed ?? crew.data;
-  const friend = friends?.find((c) => c.area === picked);
+
+  const ticked = (next: Crew[]) => {
+    setChanged(next);
+    keep("crew", next);
+  };
 
   const refresh = () => {
     crew.reload();
@@ -68,21 +73,6 @@ export function Home() {
   const firstName = me.name.split(" ")[0] || "there";
   const date = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: me.timezone }).format(new Date());
 
-  // What the line under the bubble says: the picked friend's own words, or the one who needs you most.
-  const needs = friends?.filter((c) => !c.empty).sort((a, b) => a.level - b.level)[0];
-  const speaking = friend ?? needs;
-  const pillar = friend && pillars.data?.find((p) => p.name.toLowerCase() === friend.area);
-  const line = pillar ? pillar.today_line : speaking ? speaking.line : "Tap someone to give them something small to look after.";
-  const why = pillar
-    ? pillar.reason
-      ? `Because: ${pillar.reason}`
-      : pillar.source_quote
-        ? `From: ${pillar.source_quote}`
-        : ""
-    : !friend && speaking
-      ? `${AREA_NAMES[speaking.area]} says. Tap anyone to hear more.`
-      : "";
-
   return (
     <>
       <div className="home-top">
@@ -100,15 +90,7 @@ export function Home() {
           <Bell />
         </header>
         {friends ? (
-          <>
-            <Bubble crew={friends} picked={picked} asleep={hour >= BEDTIME || hour < 5} onPick={setPicked} />
-            <CrewChips crew={friends} picked={picked} onPick={setPicked} />
-            <div className="home-says" aria-live="polite">
-              <p>{line}</p>
-              {why && <span>{why}</span>}
-            </div>
-            {friend && <FriendPanel key={friend.area} friend={friend} onCrew={setChanged} />}
-          </>
+          <HomeFriends crew={friends} pillars={pillars.data} asleep={hour >= BEDTIME || hour < 5} onCrew={ticked} />
         ) : (
           <div className="living" aria-busy={!crew.error}>
             {crew.error && <p className="body-text living__error">{crew.error}</p>}
@@ -138,7 +120,7 @@ export function Home() {
         </Link>
       )}
 
-      <TodoCard key={told} />
+      <TodoCard version={told} />
 
       <ManifestoCard />
 
@@ -164,6 +146,45 @@ export function Home() {
       {body.data && <BodyTiles data={body.data} level={levelOf(friends, "body")} />}
 
       <MailCard timeZone={me.timezone} />
+    </>
+  );
+}
+
+type FriendsProps = { crew: Crew[]; pillars: Pillar[] | null; asleep: boolean; onCrew: (crew: Crew[]) => void };
+
+/** The bubble and what goes with it. Who's picked lives here, so a tap redraws only this part of Home. */
+function HomeFriends({ crew, pillars, asleep, onCrew }: FriendsProps) {
+  const [picked, setPicked] = useState<Crew["area"] | null>(null);
+  const friend = crew.find((c) => c.area === picked);
+
+  // What the line under the bubble says: the picked friend's own words, or the one who needs you most.
+  const needs = crew.filter((c) => !c.empty).sort((a, b) => a.level - b.level)[0];
+  const speaking = friend ?? needs;
+  const pillar = friend && pillars?.find((p) => p.name.toLowerCase() === friend.area);
+  const line = pillar ? pillar.today_line : speaking ? speaking.line : "Tap someone to give them something small to look after.";
+  const why = pillar
+    ? pillar.reason
+      ? `Because: ${pillar.reason}`
+      : pillar.source_quote
+        ? `From: ${pillar.source_quote}`
+        : ""
+    : !friend && speaking
+      ? `${AREA_NAMES[speaking.area]} says. Tap anyone to hear more.`
+      : "";
+
+  return (
+    <>
+      <Bubble crew={crew} picked={picked} asleep={asleep} onPick={setPicked} />
+      <CrewChips crew={crew} picked={picked} onPick={setPicked} />
+      <Grow>
+        <div className="home-says" aria-live="polite">
+          <div key={picked ?? "all"} className="home-says__words">
+            <p>{line}</p>
+            {why && <span>{why}</span>}
+          </div>
+        </div>
+        {friend && <FriendPanel key={friend.area} friend={friend} onCrew={onCrew} />}
+      </Grow>
     </>
   );
 }

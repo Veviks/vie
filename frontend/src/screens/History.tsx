@@ -17,7 +17,7 @@ function ChangeText({ value, versus }: { value: number | null; versus: string })
 
 /** Past budget months, each compared with the one before. */
 export function History() {
-  const history = useAsync(() => moneyApi.history(), []);
+  const history = useAsync(() => moneyApi.history(), [], "history");
 
   return (
     <>

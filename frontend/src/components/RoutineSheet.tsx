@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../api";
 import { bodyApi, WEEKDAYS, type Exercise, type RoutineItem } from "../body";
 import { TimeField } from "./TimeField";
+import { leave } from "./leave";
 
 type Props = {
   item: RoutineItem | null;
@@ -28,7 +29,7 @@ export function RoutineSheet({ item, onClose, onSaved }: Props) {
   useEffect(() => {
     const el = dialog.current;
     el?.showModal();
-    return () => el?.close();
+    return () => leave(el);
   }, []);
 
   const run = async (action: () => Promise<unknown>) => {

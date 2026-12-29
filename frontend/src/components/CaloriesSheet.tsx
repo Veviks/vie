@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { alertsApi, type Settings } from "../alerts";
 import { api, ApiError } from "../api";
 import { SwitchRow } from "./SwitchRow";
+import { leave } from "./leave";
 
 type Props = { onClose: () => void; onSaved: () => void };
 
@@ -44,7 +45,7 @@ export function CaloriesSheet({ onClose, onSaved }: Props) {
         setTarget(loaded.calorie_target ? String(loaded.calorie_target) : "");
       })
       .catch(() => setError("Couldn't load your settings."));
-    return () => el?.close();
+    return () => leave(el);
   }, []);
 
   const calculated = s?.calorie_mode === "calculated";

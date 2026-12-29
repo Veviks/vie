@@ -8,8 +8,8 @@ import { SwitchRow } from "./SwitchRow";
 
 /** What in the last day's mail needs you. Claude reads it; Vie keeps only this summary. */
 export function MailCard({ timeZone }: { timeZone: string }) {
-  const mail = useAsync(() => mailApi.today(), []);
-  const settings = useAsync(() => alertsApi.settings(), []);
+  const mail = useAsync(() => mailApi.today(), [], "mail");
+  const settings = useAsync(() => alertsApi.settings(), [], "settings");
   const [fresh, setFresh] = useState<Mail | null>(null);
   const [busy, setBusy] = useState(false);
   const data = fresh ?? mail.data;

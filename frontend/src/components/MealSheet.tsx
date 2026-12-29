@@ -4,6 +4,7 @@ import { ApiError } from "../api";
 import { bodyApi, FEELINGS, feelingLabel, mealLabel, type Meal, type MealType } from "../body";
 import { hhmm, isoDateIn, zonedIso } from "../format";
 import { TimeField } from "./TimeField";
+import { leave } from "./leave";
 
 const TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 
@@ -24,7 +25,7 @@ export function MealSheet({ meal, timeZone, tracking = false, onClose, onSaved }
   useEffect(() => {
     const el = dialog.current;
     el?.showModal();
-    return () => el?.close();
+    return () => leave(el);
   }, []);
 
   const run = async (action: () => Promise<unknown>) => {

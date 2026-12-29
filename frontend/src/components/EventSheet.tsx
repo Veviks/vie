@@ -5,6 +5,7 @@ import { calendarApi, type AgendaItem } from "../calendar";
 import { hhmm, todayIn } from "../format";
 import { hourIn } from "../look";
 import { endFor, fromMinutes, minutes, TimeField } from "./TimeField";
+import { leave } from "./leave";
 
 type Props = {
   event: AgendaItem | null; // null = new event
@@ -38,7 +39,7 @@ export function EventSheet({ event, date, timeZone, onClose, onSaved }: Props) {
   useEffect(() => {
     const el = dialog.current;
     el?.showModal();
-    return () => el?.close();
+    return () => leave(el);
   }, []);
 
   // Only picking an end changes how long the event is; moving the start takes the end along.

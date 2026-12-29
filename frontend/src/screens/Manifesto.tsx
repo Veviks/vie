@@ -8,29 +8,30 @@ import { Friend } from "../components/Friend";
 import { PillarCard } from "../components/PillarCard";
 import { RemindersCard, timeLabel } from "../components/RemindersCard";
 import { manifestoApi, type Manifesto as ManifestoData, type Pillar } from "../manifesto";
+import { useKept } from "../kept";
 import { useAsync } from "../useAsync";
 
 const updated = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" });
 
 export function Manifesto() {
-  const [manifesto, setManifesto] = useState<ManifestoData | null>(null);
-  const [text, setText] = useState("");
-  const [pillars, setPillars] = useState<Pillar[] | null>(null);
+  const [manifesto, setManifesto] = useKept<ManifestoData>("manifesto");
+  const [text, setText] = useState(manifesto?.text ?? "");
+  const [pillars, setPillars] = useKept<Pillar[]>("pillars");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const today = useAsync(() => alertsApi.remindersToday(), []);
+  const today = useAsync(() => alertsApi.remindersToday(), [], "reminders.today");
 
   useEffect(() => {
     manifestoApi
       .get()
       .then((m) => {
         setManifesto(m);
-        setText(m.text);
+        setText((now) => (now === (manifesto?.text ?? "") ? m.text : now)); // never over what's being typed
         if (m.version) manifestoApi.pillars().then(setPillars).catch(() => setPillars([]));
         else setPillars([]);
       })
       .catch(() => setError("Couldn't load your manifesto."));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const words = text.split(/\s+/).filter(Boolean).length;
   const changed = manifesto !== null && text.trim() !== manifesto.text.trim();

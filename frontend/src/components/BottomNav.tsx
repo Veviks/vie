@@ -37,7 +37,7 @@ const more = [
 
 /** The year has its own tab around New Year; the rest of the year it's reached from Manifesto. */
 function YearTab() {
-  const tab = useAsync(() => yearApi.tab(), []);
+  const tab = useAsync(() => yearApi.tab(), [], "year.tab");
   if (!tab.data?.open) return null;
   return (
     <NavLink to="/year" className={({ isActive }) => "bottom-nav__tab bottom-nav__tab--year" + (isActive ? " bottom-nav__tab--active" : "")}>
