@@ -253,6 +253,12 @@ body,
   white-space: nowrap;
 }
 
+/* "Add one" is wider than a number; same line height, so the names stay level. */
+.crew-chip__value--empty {
+  font-size: 14px;
+  line-height: calc(17px * 1.2);
+}
+
 .crew-chip__name {
   font-size: 13px;
 }

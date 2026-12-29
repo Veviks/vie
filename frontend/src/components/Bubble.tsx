@@ -109,7 +109,7 @@ export function CrewChips({ crew, picked, onPick }: Omit<Props, "asleep">) {
           style={{ "--mine": `var(--${c.area}-orb)`, "--bar": `var(--${c.area}-bar)` } as CSSProperties}
           onClick={() => onPick(c.area === picked ? null : c.area)}
         >
-          <span className="crew-chip__value">{c.value}</span>
+          <span className={"crew-chip__value" + (c.empty ? " crew-chip__value--empty" : "")}>{c.value}</span>
           <span className="crew-chip__name">{AREA_NAMES[c.area]}</span>
           <span className="crew-chip__bar" aria-hidden="true">
             <span style={{ width: `${Math.max(0, Math.min(100, c.percent))}%` }} />
