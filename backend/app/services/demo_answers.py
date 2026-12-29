@@ -190,7 +190,7 @@ def _day(user: User, facts: str) -> str | None:
     head = _find(r"own head: ([^.]+)\.", facts)
     money = re.search(r"Spent: (₪[\d,]+(?:\.\d\d)?)\.(?: That's (₪\S+) (over|under))?", facts)
     did = [x.split(" and ")[0] for x in (moved, head, love) if x]
-    first = f"{', '.join(did[:2])}: that's the part worth keeping." if did else ""
+    first = f"Done today: {', '.join(did[:2])}. That's the part worth keeping." if did else ""
     if money is None:
         return first or None
     if money.group(3) == "over":
