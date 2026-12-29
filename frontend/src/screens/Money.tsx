@@ -9,6 +9,7 @@ import { EditExpenseSheet } from "../components/EditExpenseSheet";
 import { ExpenseRow } from "../components/ExpenseRow";
 import { MoneyAlertsCard } from "../components/MoneyAlertsCard";
 import { MoneyPillar } from "../components/MoneyPillar";
+import { MoneyWeekCard } from "../components/MoneyWeekCard";
 import { PaceCard, type Period } from "../components/PaceCard";
 import { QuickLog } from "../components/QuickLog";
 import { WishListCard } from "../components/WishListCard";
@@ -28,6 +29,7 @@ export function Money() {
   const pace = useAsync(() => moneyApi.pace(), []);
   const today = useAsync(() => moneyApi.today(), []);
   const compare = useAsync(() => moneyApi.compare(), []);
+  const week = useAsync(() => moneyApi.week(), []);
   const categories = useAsync(() => moneyApi.categories(), []);
   const [editing, setEditing] = useState<Expense | null>(null);
   const now = new Date();
@@ -82,6 +84,8 @@ export function Money() {
       </section>
 
       {pace.data && <BudgetsCard pace={pace.data} />}
+
+      {week.data && <MoneyWeekCard data={week.data} />}
 
       {compare.data && <CompareCard data={compare.data} />}
 

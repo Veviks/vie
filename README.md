@@ -16,7 +16,7 @@ No sign-in. You get your own copy of a made-up person's Vie, and you can change 
 
 ## What it does
 
-- **Money.** Type "coffee 18" and it's sorted into a category, with an instant reaction as soft or as brutal as you chose. Budgets show where the month is heading while there's still time to change it.
+- **Money.** Type "coffee 18" and it's sorted into a category, with an instant reaction as soft or as brutal as you chose. Budgets show where the month is heading while there's still time to change it. Vie also learns the hours when you buy late at night, and says on Sunday what stood out last week.
 - **Manifesto.** Claude reads what you wrote and makes today's pillars, each one quoting your own words or giving its reason ("Lower body at 6:00 PM today").
 - **Body.** Workouts toward a weekly goal, where nothing is ever "missed". Meals in free text or from a photo, with how they felt.
 - **Calendar, to-dos and mail.** Google Calendar both ways, reminders at the minute you pick, and a morning summary of the emails that need you.
@@ -67,7 +67,6 @@ flowchart LR
 
 ## What's next
 
-- A weekly money insight, and alerts for the hours when you tend to overspend.
 - Frontend tests. The backend has more than 300; the frontend relies on types and checks by hand.
 - The scheduler runs inside the one API process. That's right for a handful of users; more than one server would need a separate worker.
 

@@ -5,7 +5,18 @@ import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.db import SessionLocal
-from app.services import ahead, demo, food, mail, month_review, pillars, reminders, tasks, workouts
+from app.services import (
+    ahead,
+    demo,
+    food,
+    mail,
+    money_week,
+    month_review,
+    pillars,
+    reminders,
+    tasks,
+    workouts,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +74,14 @@ def run_month_review() -> None:
         logger.exception("Month review job failed")
 
 
+def run_money_week() -> None:
+    try:
+        with SessionLocal() as db:
+            money_week.run(db)
+    except Exception:
+        logger.exception("Weekly money insight job failed")
+
+
 def run_mail() -> None:
     try:
         with SessionLocal() as db:
@@ -109,6 +128,10 @@ def start() -> BackgroundScheduler:
     # Hourly; last month's review goes out on one of a new month's first days.
     scheduler.add_job(
         run_month_review, "cron", minute=4, id="month_review", max_instances=1, coalesce=True
+    )
+    # Hourly; last week's money insight goes out on Sunday at 8 AM local time.
+    scheduler.add_job(
+        run_money_week, "cron", minute=0, second=30, id="money_week", max_instances=1, coalesce=True
     )
     # Hourly; the Gmail summary goes out during each user's local 8 AM hour.
     scheduler.add_job(run_mail, "cron", minute=6, id="mail", max_instances=1, coalesce=True)

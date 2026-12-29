@@ -8,7 +8,7 @@ Designs: Eva's private design canvas, with every screen below and the design tok
 
 ## 0. Current status (December 23, 2026)
 
-Vie is live, and milestones 1–10 are built. Milestone 11 is partly built: the month review is done; the weekly money insight and learned late-night alerts aren't.
+Vie is live, and milestones 1–11 are built.
 
 | Piece | Where |
 |---|---|
@@ -137,6 +137,9 @@ All screens are on the design canvas. The UI is in English, mobile-first at 390p
 - **Against your past months (added Nov 10 at Eva's request):** this month so far against "your usual", the average of up to 3 past months by the same day of the month (only months Vie has data for from their first week), per category, with a marker at the usual. Below it, last month's review. `services/month_review.py`.
 - **Month review:** when a new month starts, last month's facts are kept in `insights` (`money_month`) *before* planned budgets switch in, so it's judged against its own budgets: total against budget, the month before and the usual, each category, top places, busiest weekday, late-night spending, no-spend days. Claude phrases it once in the money harshness (code computes every number). It goes out as a notification on one of the new month's first 3 days, 9 AM to 9 PM (switch: "Month review", `smart_month_review`), and shows on Money and on each month in Past months.
 
+- **Your week in money (added Dec 29):** `services/money_week.py`. Last week, Sunday to Saturday: spent against the usual week (average of up to 4 before, at least 2), the biggest day, spending after 10 PM, no-spend days, and a typical (median) workout day against other days over 4 weeks, only when they clearly differ. Claude phrases it once in the money harshness (kept in `insights`, `money_week`, until the facts change). It needs a whole week of data with 3 expenses.
+- **Late-night spending (added Dec 29):** `services/late_night.py`. A purchase in the user's risky hours gets a late-night reaction, and a `late_night` alert with feedback buttons in place of the after-purchase one. The hours: from 10 PM for the first three weeks if they answered "Late at night" in onboarding; then learned, from the earliest night hour with purchases on 3 different nights in 60 days, until 5 AM. Something marked "It was planned" doesn't count, and isn't nagged about again by name.
+
 ### Expenses (from Money)
 - Month total, search, category filter chips, and lists grouped by day.
 - Low-confidence expenses show a "Check" tag.
@@ -243,7 +246,7 @@ All notifications are stored in `notifications`, which feeds the inbox, then sen
 | After purchase | Immediately when an expense is logged (if the switch is on) |
 | Ahead of pace | Daily evening check per category, sent once per category per few days |
 | Late night | When an expense is logged inside the user's learned risky hours (initially from onboarding answers) |
-| Weekly insight | Sunday, 8:00 AM local time |
+| Weekly insight | Sunday, 8:00 AM local time: one for money, one for food |
 | Month review | One of the new month's first 3 days, from 9 AM |
 | Mail summary (added Nov 23) | 8 AM local, when Gmail is connected and something in the last day matters |
 | Task reminder (added Nov 23 at Eva's request) | At the time of an open to-do that has one (`tasks.send_due`, every minute; once per task and time, so moving the time reminds again). It ignores quiet hours and the daily cap, because the user chose that minute |
@@ -307,7 +310,7 @@ The estimate is about 13–19 evenings in total. Each milestone ends deployed an
 8b. ✅ **Editable calendar (added Oct 6, built Oct 7):** a calendar view in Vie where Eva can add and edit events, written back to Google Calendar. Tasks given a time are added to the calendar automatically. Needs Google's calendar write scope (`calendar.events`), so users approve access once more at sign-in. Design the screens on the canvas first. **Month view (added Dec 8 at Eva's request):** a Week / Month toggle on Calendar (remembered on the device). The month is whole weeks, Sunday to Saturday (`agenda.month_grid`, `GET /api/calendar/month?month=YYYY-MM`); each day shows up to 3 chips (events in their Google calendar's color mixed to a pastel, to-dos in `accent`) and "+n". Tapping a day shows its list below, as in the week view.
 9. ✅ **Body (built Oct 7, workouts made flexible Nov 1):** saved workouts, logged workouts toward a weekly goal, meals, the pre-workout tip. A second meal in the same slot counts as a snack.
 10. ✅ **Onboarding (built Oct 8):** questionnaire, manifesto draft, setup approval, install instructions. Friends can be invited after this. Claude may ask one follow-up only on questions the setup depends on (workout days, fixed bills, savings).
-11. **Insights:** the weekly insight and late-night pattern learning. (The month review is built, Nov 10.)
+11. ✅ **Insights (built Dec 29):** the weekly money insight and late-night pattern learning. (The month review is from Nov 10.)
 
 ### Backlog (ideas from Eva, all built so far)
 

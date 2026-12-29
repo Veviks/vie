@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException, status
 
 from app.db import DbSession
@@ -17,8 +19,19 @@ from app.schemas.budgets import (
     NextBudgetsOut,
     PaceOut,
     ReviewOut,
+    RiskyHoursOut,
+    WeekOut,
 )
-from app.services import budget_plans, budgets, cycles, history, month_review, pace
+from app.services import (
+    budget_plans,
+    budgets,
+    cycles,
+    history,
+    late_night,
+    money_week,
+    month_review,
+    pace,
+)
 from app.services.money_format import ParseError, parse_budget
 
 router = APIRouter(prefix="/api", tags=["budgets"])
@@ -161,6 +174,34 @@ def money_compare(user: CurrentUser, db: DbSession) -> CompareOut:
             else None
         ),
     )
+
+
+@router.get("/money/week", response_model=WeekOut | None)
+def money_last_week(user: CurrentUser, db: DbSession) -> WeekOut | None:
+    week = money_week.last_week(db, user)
+    if week is None:
+        return None
+    f, text = week
+    return WeekOut(
+        start=f.start,
+        end=f.last_day,
+        spent=f.spent,
+        usual=f.usual,
+        biggest_day=f.biggest_day[0],
+        biggest_day_spent=f.biggest_day[1],
+        no_spend_days=f.no_spend_days,
+        late_total=f.late_total,
+        late_count=f.late_count,
+        workout_day=f.workout_day,
+        other_day=f.other_day,
+        text=text,
+    )
+
+
+@router.get("/money/risky-hours", response_model=RiskyHoursOut)
+def money_risky_hours(user: CurrentUser, db: DbSession) -> RiskyHoursOut:
+    hours = late_night.risky_hours(db, user, datetime.now(UTC))
+    return RiskyHoursOut(start=hours.start, learned=hours.learned)
 
 
 @router.delete("/categories/{category_id}", response_model=DeletedCategory)

@@ -97,12 +97,14 @@ class Pace:
 
 
 def planned_expense_ids(db: DbSession, user: User) -> set[int]:
-    """Purchases the user marked 'It was planned' on their after-purchase alert."""
+    """Purchases the user marked 'It was planned' on the alert about them."""
     return set(
         db.scalars(
             select(Notification.expense_id).where(
                 Notification.user_id == user.id,
-                Notification.type == NotificationType.after_purchase,
+                Notification.type.in_(
+                    (NotificationType.after_purchase, NotificationType.late_night)
+                ),
                 Notification.feedback == Feedback.planned,
                 Notification.expense_id.is_not(None),
             )

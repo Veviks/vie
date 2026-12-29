@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { alertsApi, type Settings } from "../alerts";
+import { clock } from "../body";
+import { moneyApi, type RiskyHours } from "../money";
 import { SwitchRow } from "./SwitchRow";
 
 type Harshness = Settings["money_harshness"];
@@ -17,13 +19,24 @@ const descriptions: Record<Harshness, string> = {
   brutal: "Tough love is on",
 };
 
+function lateHint(hours: RiskyHours | null): string {
+  if (!hours) return "In the hours when you tend to buy";
+  if (hours.start) {
+    const from = clock(hours.start).replace(":00", "");
+    return hours.learned ? `After ${from}, learned from when you buy` : `After ${from} for now. Vie is learning your hours`;
+  }
+  return hours.learned ? "You rarely buy late. Vie keeps watching" : "Vie needs about three weeks to learn your hours";
+}
+
 /** Harshness and the money alert triggers. Saves as you tap. */
 export function MoneyAlertsCard() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [hours, setHours] = useState<RiskyHours | null>(null);
 
   useEffect(() => {
     alertsApi.settings().then(setSettings).catch(() => setError("Couldn't load your settings."));
+    moneyApi.riskyHours().then(setHours).catch(() => undefined);
   }, []);
 
   if (!settings) return error ? <p className="body-text">{error}</p> : null;
@@ -78,7 +91,7 @@ export function MoneyAlertsCard() {
         />
         <SwitchRow
           label="Late-night spending"
-          hint="Your riskiest hours, learned from your history. Coming soon."
+          hint={lateHint(hours)}
           checked={settings.smart_late_night}
           onToggle={() => save({ smart_late_night: !settings.smart_late_night })}
         />
@@ -90,7 +103,7 @@ export function MoneyAlertsCard() {
         />
         <SwitchRow
           label="Weekly insight"
-          hint="Your money patterns, every Sunday. Coming soon."
+          hint="Your money and food patterns, every Sunday"
           checked={settings.smart_weekly_insight}
           onToggle={() => save({ smart_weekly_insight: !settings.smart_weekly_insight })}
         />

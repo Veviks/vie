@@ -121,6 +121,15 @@ def _reaction(user: User, facts: str) -> str | None:
     tone = settings.money_harshness if settings else MoneyHarshness.direct
     first = f"{amount} on {name.lower()}."
 
+    at = _find(r"Bought at (.*), in their risky hours", facts)
+    late = re.search(r"Spent (after .*) in the last 30 days, including this: (₪[\d,.]+)", facts)
+    if at and late:
+        so_far = f"That's {late.group(2)} {late.group(1)} in the last 30 days."
+        return {
+            MoneyHarshness.soft: f"It's {at}. Let the next one wait for morning.",
+            MoneyHarshness.direct: f"It's {at}. {so_far} Sleep on the next one.",
+            MoneyHarshness.brutal: f"It's {at}. {so_far} Close the app. Buy nothing in bed.",
+        }[tone]
     if budget and spent and category and _agorot(spent) * 100 >= _agorot(budget) * 80:
         used = f"That's {spent} of your {budget} for {category.lower()} this month."
         return {
@@ -142,6 +151,36 @@ def _reaction(user: User, facts: str) -> str | None:
             "That's not an invitation to spend it.",
         }[tone]
     return None
+
+
+def _money_insight(user: User, facts: str) -> str | None:
+    return _week(facts) if facts.startswith("The week:") else _month(user, facts)
+
+
+def _week(facts: str) -> str | None:
+    """The category furthest over its usual week, or the biggest day."""
+    spent = _find(r"Spent: (₪[\d,]+(?:\.\d\d)?)", facts)
+    day = re.search(r"Biggest day: (\w+), (₪[\d,]+(?:\.\d\d)?)", facts)
+    if spent is None or day is None:
+        return None
+    worst: tuple[int, str, str, str] | None = None
+    for name, used, usual in re.findall(
+        r"- (.*): (₪[\d,]+(?:\.\d\d)?); usual (₪[\d,]+(?:\.\d\d)?)", facts
+    ):
+        over = _agorot(used) - _agorot(usual)
+        if over >= 2000 and (worst is None or over > worst[0]):
+            worst = (over, name, used, usual)
+    if worst:
+        text = (
+            f"{worst[1]} took {worst[2]} last week. Your usual is {worst[3]}. "
+            "Pick two days this week with none of it."
+        )
+    else:
+        text = f"{spent} last week, and nothing ran far past your usual. Do that again."
+    late = _find(r"After 10 PM: (₪[\d,]+(?:\.\d\d)?)", facts)
+    if late:
+        return f"{text} And {late} went after 10 PM, so put the phone down earlier."
+    return f"{text} {day.group(1)} was the heavy day, with {day.group(2)}."
 
 
 def _month(user: User, facts: str) -> str | None:
@@ -302,7 +341,7 @@ def mail(user: User, now: datetime) -> tuple[str, list[dict[str, Any]]]:
 _JOBS: dict[str, Callable[[User, str], str | None]] = {
     "categorize": _categorize,
     "reaction": _reaction,
-    "money_insight": _month,
+    "money_insight": _money_insight,
     "pillars": _pillars,
     "food": _food,
     "food_insight": _food_insight,

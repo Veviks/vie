@@ -14,6 +14,7 @@ import { Body } from "./screens/Body";
 import { Demo } from "./screens/Demo";
 import { EditBudgets } from "./screens/EditBudgets";
 import { EditRoutine } from "./screens/EditRoutine";
+import { ErrorPage } from "./screens/ErrorPage";
 import { History } from "./screens/History";
 import { Expenses } from "./screens/Expenses";
 import { Home } from "./screens/Home";
@@ -26,29 +27,34 @@ import { Welcome } from "./screens/Welcome";
 import "./styles/global.css";
 
 const router = createBrowserRouter([
-  { path: "/login", element: <Login /> },
-  { path: "/demo", element: <Demo /> },
-  { path: "/not-invited", element: <NotInvited /> },
-  { path: "/auth", element: <AuthCallback /> },
   {
-    element: <RequireAuth />,
+    errorElement: <ErrorPage />,
     children: [
-      { path: "/welcome", element: <Welcome /> },
-      { path: "/onboarding", element: <Onboarding /> },
+      { path: "/login", element: <Login /> },
+      { path: "/demo", element: <Demo /> },
+      { path: "/not-invited", element: <NotInvited /> },
+      { path: "/auth", element: <AuthCallback /> },
       {
-        element: <Layout />,
+        element: <RequireAuth />,
         children: [
-          { path: "/", element: <Home /> },
-          { path: "/money", element: <Money /> },
-          { path: "/money/expenses", element: <Expenses /> },
-          { path: "/money/budgets", element: <EditBudgets /> },
-          { path: "/money/history", element: <History /> },
-          { path: "/account", element: <Account /> },
-          { path: "/alerts", element: <Alerts /> },
-          { path: "/calendar", element: <Calendar /> },
-          { path: "/body", element: <Body /> },
-          { path: "/body/routine", element: <EditRoutine /> },
-          { path: "/manifesto", element: <Manifesto /> },
+          { path: "/welcome", element: <Welcome /> },
+          { path: "/onboarding", element: <Onboarding /> },
+          {
+            element: <Layout />,
+            children: [
+              { path: "/", element: <Home /> },
+              { path: "/money", element: <Money /> },
+              { path: "/money/expenses", element: <Expenses /> },
+              { path: "/money/budgets", element: <EditBudgets /> },
+              { path: "/money/history", element: <History /> },
+              { path: "/account", element: <Account /> },
+              { path: "/alerts", element: <Alerts /> },
+              { path: "/calendar", element: <Calendar /> },
+              { path: "/body", element: <Body /> },
+              { path: "/body/routine", element: <EditRoutine /> },
+              { path: "/manifesto", element: <Manifesto /> },
+            ],
+          },
         ],
       },
     ],

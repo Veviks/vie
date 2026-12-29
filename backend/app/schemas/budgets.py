@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -119,6 +119,28 @@ class ReviewOut(BaseModel):
     spent: int
     budget: int
     text: str | None
+
+
+class WeekOut(BaseModel):
+    """Last week, Sunday to Saturday. Amounts in agorot."""
+
+    start: date
+    end: date  # last day, inclusive
+    spent: int
+    usual: int | None  # average of up to 4 weeks before
+    biggest_day: str
+    biggest_day_spent: int
+    no_spend_days: int
+    late_total: int
+    late_count: int
+    workout_day: int | None  # a typical day with a workout, when it clearly differs
+    other_day: int | None
+    text: str
+
+
+class RiskyHoursOut(BaseModel):
+    start: time | None
+    learned: bool
 
 
 class CompareOut(BaseModel):

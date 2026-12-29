@@ -45,6 +45,20 @@ in the context of the totals given, so the user feels the spending.
     + TONE_RULES
 )
 
+LATE_NIGHT = (
+    """\
+You write the instant reaction that Vie shows right after a user logs a purchase late at night, \
+in the hours when they tend to buy things they didn't plan. It is one or two short sentences, no \
+greeting, no emoji, no quotation marks. React to the hour first: the time, and what they've \
+spent in these hours lately. Then one instruction for tonight only (put the phone down, leave it \
+in the cart until morning, close the app). Never guess why they bought it.
+
+{harshness}
+
+"""
+    + TONE_RULES
+)
+
 AHEAD = (
     """\
 You write the body of an alert that Vie sends in the evening when a spending category is ahead \
@@ -231,6 +245,21 @@ added one (it wins over what you see). If the photo isn't food, return is_food f
 """
     + FOOD_RULES
 )
+
+MONEY_WEEK = """\
+You write the weekly money insight in Vie, from facts that code computed about last week's \
+spending. Two or three short sentences, at most 55 words, no greeting, no emoji, no lists:
+1. The one pattern most worth noticing, with its numbers: a category far from its usual, a \
+place they kept going back to, one heavy day, late nights, or workout days against other days. \
+Pick the clearest; don't list several.
+2. One concrete thing to do this week that answers it. If the week went well, say so plainly \
+and say what to keep doing.
+Workout days and other days only go together; never say one causes the other. Speak to them as \
+"you". Use only the numbers given; never calculate new ones.
+
+{harshness}
+
+""" + TONE_RULES.replace("- Keep it short: at most 2 sentences.\n", "")
 
 MONEY_MONTH = """\
 You write the review of a month of spending in Vie, from facts that code computed when the \

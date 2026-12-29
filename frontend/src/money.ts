@@ -101,6 +101,24 @@ export type Compare = {
   last_month: MonthReview | null;
 };
 
+/** Last week, Sunday to Saturday. */
+export type MoneyWeek = {
+  start: string;
+  end: string;
+  spent: number;
+  usual: number | null;
+  biggest_day: string;
+  biggest_day_spent: number;
+  no_spend_days: number;
+  late_total: number;
+  late_count: number;
+  workout_day: number | null; // a typical day with a workout, when it clearly differs
+  other_day: number | null;
+  text: string;
+};
+
+export type RiskyHours = { start: string | null; learned: boolean };
+
 export type History = { cycle_day: number; months: MonthSummary[] };
 
 export type Budgets = { data_days: number; suggestions_after_days: number; rows: BudgetRow[] };
@@ -132,6 +150,8 @@ export const moneyApi = {
   pace: () => api<Pace>("/api/money/pace"),
   history: () => api<History>("/api/money/history"),
   compare: () => api<Compare>("/api/money/compare"),
+  week: () => api<MoneyWeek | null>("/api/money/week"),
+  riskyHours: () => api<RiskyHours>("/api/money/risky-hours"),
   budgets: () => api<Budgets>("/api/budgets"),
   saveBudgets: (budgets: { category_id: number; amount: string }[]) => api<Budgets>("/api/budgets", { method: "PUT", ...json({ budgets }) }),
   nextBudgets: () => api<NextBudgets>("/api/budgets/next"),

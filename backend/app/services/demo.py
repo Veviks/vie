@@ -51,6 +51,8 @@ from app.services import (
     demo_calendar,
     demo_limits,
     food_insights,
+    late_night,
+    money_week,
     month_review,
     pace,
     pillars,
@@ -542,11 +544,12 @@ def _alerts(db: DbSession, user: User, clock: _Clock) -> None:
         .limit(1)
     )
     if late is not None:
+        at = late_night.clock(late.occurred_at.astimezone(clock.tz).time())
         alert(
-            NotificationType.after_purchase,
+            NotificationType.late_night,
             late.occurred_at + timedelta(minutes=1),
-            f"{format_shekels(late.amount)} on {late.clean_name.lower()}. Logged.",
-            f"{format_shekels(late.amount)} at 11:40 PM. Close the app. Buy nothing in bed.",
+            f"{format_shekels(late.amount)} on {late.clean_name.lower()} at {at}.",
+            "It's the hour, not the sweater. Close the app. Buy nothing in bed.",
             f"after_purchase:{late.id}",
             "/money",
             expense_id=late.id,
@@ -573,6 +576,17 @@ def _alerts(db: DbSession, user: User, clock: _Clock) -> None:
             week,
             f"food_week:{sunday.isoformat()}",
             "/body",
+        )
+
+    money_text = money_week.last_week(db, user, clock.now)
+    if money_text:
+        alert(
+            NotificationType.weekly_insight,
+            clock.on(sunday, money_week.WEEK_SEND_FROM),
+            "Your week in money",
+            money_text[1],
+            f"{money_week.KIND}:{sunday.isoformat()}",
+            "/money",
         )
 
     lines = [

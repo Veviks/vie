@@ -271,3 +271,15 @@ def test_every_user_table_is_deleted_with_its_user(db: Any) -> None:
     ).all()
     kinds = {name: re.sub(r"\W", "", str(kind)) for name, kind in rules}
     assert kinds and all(k in ("c", "bc") for k in kinds.values()), kinds
+
+
+def test_the_demo_has_the_weekly_insight_and_a_late_night_alert(client: TestClient) -> None:
+    headers = open_demo(client)
+    week = client.get("/api/money/week", headers=headers).json()
+    assert "last week" in week["text"]
+    hours = client.get("/api/money/risky-hours", headers=headers).json()
+    assert hours == {"start": "22:00:00", "learned": True}
+    inbox = client.get("/api/alerts", headers=headers).json()
+    titles = [a["title"] for d in inbox["days"] for a in d["alerts"]]
+    assert "Your week in money" in titles
+    assert "₪164 on sweater, online at 11:40 PM." in titles
