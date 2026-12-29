@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../api";
 import { bodyApi, FEELINGS, feelingLabel, mealLabel, type Meal, type MealType } from "../body";
 import { hhmm, isoDateIn, zonedIso } from "../format";
+import { TimeField } from "./TimeField";
 
 const TYPES: MealType[] = ["breakfast", "lunch", "dinner", "snack"];
 
@@ -71,10 +72,7 @@ export function MealSheet({ meal, timeZone, tracking = false, onClose, onSaved }
           <input className="field__input" type="text" required maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
         <div className={tracking ? "field-grid field-grid--even" : undefined}>
-          <label className="field">
-            <span className="field__label">When you ate it</span>
-            <input className="field__input" type="time" required value={at} onChange={(e) => setAt(e.target.value)} />
-          </label>
+          <TimeField label="When you ate it" value={at} onChange={setAt} />
           {tracking && (
             <label className="field">
               <span className="field__label">{meal.calories_source === "manual" ? "Calories" : "Calories (estimate)"}</span>

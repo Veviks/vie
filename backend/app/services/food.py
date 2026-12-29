@@ -366,7 +366,7 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
                 db,
                 user,
                 NotificationType.food_summary,
-                title="Your food today",
+                title="What you ate today",
                 facts=facts,
                 fallback=fallback,
                 dedupe_key=f"food_summary:{local.date().isoformat()}",
@@ -386,9 +386,9 @@ class Slot:
 
 
 SLOTS = (
-    Slot("breakfast", "Breakfast time", time(10, 30), time(11, 30), time(4)),
-    Slot("lunch", "Lunch time", time(13, 15), time(15), time(11)),
-    Slot("dinner", "Dinner time", time(19, 30), time(20, 30), time(16, 30)),  # then the summary
+    Slot("breakfast", "Had breakfast yet?", time(10, 30), time(11, 30), time(4)),
+    Slot("lunch", "Had lunch yet?", time(13, 15), time(15), time(11)),
+    Slot("dinner", "Had dinner yet?", time(19, 30), time(20, 30), time(16, 30)),  # then the summary
 )
 REAL_MEAL_KCAL = 250  # a coffee or a small snack isn't the meal
 

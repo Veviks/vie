@@ -1,46 +1,120 @@
 /* Design tokens. The only place colors, fonts and radii are defined.
-   Colors come in palettes (themes) the user picks in Settings: Pearl is the default. */
+   Colors come in palettes (themes) the user picks in Settings: Pearl is the default.
+   In each palette:
+   - day-*, night-*: the background through the day, and the night look (Home after 9 PM, good night)
+   - <friend>-hi/mid/lo: the friend's own shading; -orb: its color in the bubble and when picked;
+     -bar: its progress bars; -tint: a card in its color */
 :root {
-  /* Colors */
-  --background: #f4f1f0;
-  --cards: #fdfcfb;
-  --softTone: #e3dbd9;
-  --accent: #f8e4e8;
-  --text: #2c2627;
-  --subtleText: #6e6366;
-  --textOnAccent: #3e1525;
-  --deepRose: #6b2a3d;
-  --mauve: #8e5a6b;
-  --placeholder: #8f8385;
-  --overlay: rgba(44, 38, 39, 0.32);
-  /* Rows, inputs and chips inside a card: a step darker in light themes, lighter in dark ones. */
-  --inset: var(--background);
+  /* Pearl */
+  --day-morning: #fff8f0;
+  --day-afternoon: #fdf1f4;
+  --day-evening: #f1eaf9;
+  --day-money: #fff8ec;
+  --day-body: #fff3ee;
+  --night-bg: #2f2b47;
+  --night-card: #3f3a5c;
+  --night-text: #f7f1f8;
+  --night-subtle: #cfc5db;
+  --background: var(--day-afternoon);
+  --cards: #ffffff;
+  --text: #4a3b4f;
+  --subtleText: #7a6a80;
+  --softTone: #f1eaf3;
+  --inset: #f9f3f7;
+  --accent: #fbdde7;
+  --textOnAccent: #4a3b4f;
+  --deepRose: #96415f;
+  --placeholder: #8b7b90;
+  --overlay: rgba(74, 59, 79, 0.32);
+  --unread: #ee8fb0;
+  --face: #4a3b4f;
+  --tongue: #b9607f;
+  --cheek: #ee8fb0;
+  --money-hi: #fdf5e1;
+  --money-mid: #f9e0a2;
+  --money-lo: #d6bf91;
+  --money-orb: #f9e0a2;
+  --money-bar-day: #f2cb78;
+  --money-bar-night: #fae3ab;
+  --money-bar: var(--money-bar-day);
+  --money-tint: #fbebc0;
+  --body-hi: #fdede5;
+  --body-mid: #f8c6af;
+  --body-lo: #d5aa9c;
+  --body-orb: #f8c6af;
+  --body-bar-day: #f0a88a;
+  --body-bar-night: #f9ccb7;
+  --body-bar: var(--body-bar-day);
+  --body-tint: #fbdcce;
+  --mind-hi: #edf0fc;
+  --mind-mid: #c6d1f6;
+  --mind-lo: #adb3d5;
+  --mind-orb: #c6d1f6;
+  --mind-bar-day: #a9b8ee;
+  --mind-bar-night: #ccd6f7;
+  --mind-bar: var(--mind-bar-day);
+  --mind-tint: #dde4fb;
+  --love-hi: #fcebf1;
+  --love-mid: #f6c0d3;
+  --love-lo: #d4a5b9;
+  --love-orb: #f6c0d3;
+  --love-bar-day: #ee9db9;
+  --love-bar-night: #f7c6d7;
+  --love-bar: var(--love-bar-day);
+  --love-tint: #fbe3eb;
+  color-scheme: light;
+
+  /* The friends that only live in the year: Work and Home. */
+  --work-hi: #e9e0fa;
+  --work-mid: #cfc0ee;
+  --work-lo: #b9a5e3;
+  --work-orb: #c9b6ea;
+  --work-bar: #c9b6ea;
+  --home-hi: #e2f1dc;
+  --home-mid: #c3dfbc;
+  --home-lo: #a3c99b;
+  --home-orb: #a9cba4;
+  --home-bar: #a9cba4;
+  /* The night's cloud on the good night screen, from heavy to lovely. */
+  --mood-0: #b9bedb;
+  --mood-0-edge: #8e94bd;
+  --mood-1: #c6d1f6;
+  --mood-1-edge: #9dade4;
+  --mood-2: #e2dcf5;
+  --mood-2-edge: #b9aedf;
+  --mood-3: #f9d9c9;
+  --mood-3-edge: #e9b49c;
+  --mood-4: #f9cfdd;
+  --mood-4-edge: #e8a3bc;
+  --mood-ink: #4a3b4f;
+  --white: #ffffff;
+  --shadow: 0 18px 50px rgba(44, 38, 39, 0.18);
+  /* Text on a -tint card. */
+  --textOnTint: var(--text);
+  --switchOff: color-mix(in srgb, var(--subtleText) 42%, var(--cards));
   /* The logo is black and white in every theme. */
   --iconBg: #ffffff;
   --iconInk: #111111;
-  color-scheme: light;
 
   /* Type */
   --font-ui: "Albert Sans", "Heebo", "Avenir Next", "Helvetica Neue", sans-serif;
-  --font-manifesto: "Noto Serif Display", "Heebo", Didot, Georgia, serif;
-  --weight-thin: 200;
   --weight-base: 300;
   --weight-strong: 400;
-  --manifesto-tracking: 0.08em;
-  --manifesto-leading: 1.35;
+  --weight-display: 200;
   --number-tracking: -0.03em;
+  --title-tracking: -0.02em;
 
   /* Shape and spacing */
-  --screen-pad-y: 24px;
+  --screen-pad-y: 20px;
   --screen-pad-x: 20px;
-  --section-gap: 20px;
-  --radius-card: 32px;
+  --section-gap: 12px;
+  --radius-card: 28px;
   --radius-card-sm: 28px;
   --radius-row: 20px;
   --radius-group: 24px;
-  --radius-input: 16px;
+  --radius-input: 24px;
   --radius-pill: 999px;
-  --button-height: 52px;
+  --button-height: 54px;
   --touch: 44px;
 
   /* Motion: soft and quick. All of it switches off with Reduce Motion. */
@@ -51,91 +125,401 @@
   --breath: 3.2s;
 }
 
-/* Palettes. Each redefines only colors; contrast matches Pearl's. */
 :root[data-palette="paper"] {
-  --background: #f4f4f3;
+  --day-morning: #f9f9f8;
+  --day-afternoon: #f4f4f3;
+  --day-evening: #ececea;
+  --day-money: #f4f4f3;
+  --day-body: #f4f4f3;
+  --night-bg: #141414;
+  --night-card: #242424;
+  --night-text: #f4f4f3;
+  --night-subtle: #a3a3a1;
+  --background: var(--day-afternoon);
   --cards: #ffffff;
-  --softTone: #e2e2e0;
-  --accent: #ececea;
   --text: #141414;
   --subtleText: #5e5e5c;
+  --softTone: #e6e6e4;
+  --inset: #f4f4f3;
+  --accent: #ececea;
   --textOnAccent: #141414;
-  --deepRose: #141414;
-  --mauve: #8a8a88;
-  --placeholder: #8a8a88;
+  --deepRose: #b3263e;
+  --placeholder: #767674;
   --overlay: rgba(20, 20, 20, 0.32);
+  --unread: #141414;
+  --face: #141414;
+  --tongue: #8e2238;
+  --cheek: #e0445f;
+  --money-hi: #fbe7b0;
+  --money-mid: #f6cc5b;
+  --money-lo: #d8af52;
+  --money-orb: #e9e9e6;
+  --money-bar-day: #141414;
+  --money-bar-night: #ebebe8;
+  --money-bar: var(--money-bar-day);
+  --money-tint: #ececea;
+  --body-hi: #facbb1;
+  --body-mid: #f4935c;
+  --body-lo: #d67f52;
+  --body-orb: #d3d3d0;
+  --body-bar-day: #5e5e5c;
+  --body-bar-night: #d7d7d5;
+  --body-bar: var(--body-bar-day);
+  --body-tint: #ececea;
+  --mind-hi: #c2d3f8;
+  --mind-mid: #7fa3f0;
+  --mind-lo: #748ccf;
+  --mind-orb: #f2f2f0;
+  --mind-bar-day: #a3a3a1;
+  --mind-bar-night: #f3f3f2;
+  --mind-bar: var(--mind-bar-day);
+  --mind-tint: #e6e6e4;
+  --love-hi: #f3a7aa;
+  --love-mid: #e5484d;
+  --love-lo: #ca4046;
+  --love-orb: #bfbfbc;
+  --love-bar-day: #8a8a88;
+  --love-bar-night: #c5c5c3;
+  --love-bar: var(--love-bar-day);
+  --love-tint: #ececea;
+  color-scheme: light;
 }
 
 :root[data-palette="ink"] {
-  --background: #0f0f0f;
-  --cards: #1b1b1b;
-  --softTone: #2c2c2c;
-  --accent: #262626;
+  --day-morning: #191919;
+  --day-afternoon: #141414;
+  --day-evening: #0f0f0f;
+  --day-money: #141414;
+  --day-body: #141414;
+  --night-bg: #0b0b0b;
+  --night-card: #1b1b1b;
+  --night-text: #f4f4f3;
+  --night-subtle: #a3a3a1;
+  --background: var(--day-afternoon);
+  --cards: #232323;
   --text: #f4f4f3;
   --subtleText: #a3a3a1;
+  --softTone: #3a3a3a;
+  --inset: #2e2e2e;
+  --accent: #2e2e2e;
   --textOnAccent: #ffffff;
-  --deepRose: #f4f4f3;
-  --mauve: #7c7c7a;
-  --placeholder: #7c7c7a;
+  --deepRose: #f3a7aa;
+  --placeholder: #8f8f8d;
   --overlay: rgba(0, 0, 0, 0.6);
-  --inset: #262626;
+  --unread: #f4f4f3;
+  --face: #141414;
+  --tongue: #8e2238;
+  --cheek: #e0445f;
+  --money-hi: #fbe7b0;
+  --money-mid: #f6cc5b;
+  --money-lo: #d8af52;
+  --money-orb: #e9e9e6;
+  --money-bar-day: #e9e9e6;
+  --money-bar-night: #ebebe8;
+  --money-bar: var(--money-bar-day);
+  --money-tint: #303030;
+  --body-hi: #facbb1;
+  --body-mid: #f4935c;
+  --body-lo: #d67f52;
+  --body-orb: #d3d3d0;
+  --body-bar-day: #d3d3d0;
+  --body-bar-night: #d7d7d5;
+  --body-bar: var(--body-bar-day);
+  --body-tint: #303030;
+  --mind-hi: #c2d3f8;
+  --mind-mid: #7fa3f0;
+  --mind-lo: #748ccf;
+  --mind-orb: #f2f2f0;
+  --mind-bar-day: #f2f2f0;
+  --mind-bar-night: #f3f3f2;
+  --mind-bar: var(--mind-bar-day);
+  --mind-tint: #363636;
+  --love-hi: #f3a7aa;
+  --love-mid: #e5484d;
+  --love-lo: #ca4046;
+  --love-orb: #bfbfbc;
+  --love-bar-day: #bfbfbc;
+  --love-bar-night: #c5c5c3;
+  --love-bar: var(--love-bar-day);
+  --love-tint: #303030;
   color-scheme: dark;
 }
 
 :root[data-palette="pop"] {
-  --background: #f5f5f4;
+  --day-morning: #fafaf9;
+  --day-afternoon: #f5f5f4;
+  --day-evening: #ebeefb;
+  --day-money: #f7f7f3;
+  --day-body: #f7f5f4;
+  --night-bg: #121212;
+  --night-card: #232323;
+  --night-text: #f5f5f4;
+  --night-subtle: #b0b0ae;
+  --background: var(--day-afternoon);
   --cards: #ffffff;
-  --softTone: #e3e3e1;
-  --accent: #2f5bff;
   --text: #121212;
   --subtleText: #5c5c5a;
-  --textOnAccent: #ffffff;
-  --deepRose: #2f5bff;
-  --mauve: #8c8c8a;
-  --placeholder: #8c8c8a;
+  --softTone: #e6e6e4;
+  --inset: #f5f5f4;
+  --accent: #dfe5ff;
+  --textOnAccent: #121212;
+  --deepRose: #2445cc;
+  --placeholder: #767674;
   --overlay: rgba(18, 18, 18, 0.32);
+  --unread: #2f5bff;
+  --face: #121212;
+  --tongue: #8e2238;
+  --cheek: #e0445f;
+  --money-hi: #fceab0;
+  --money-mid: #f8d35a;
+  --money-lo: #dab451;
+  --money-orb: #e9e9e6;
+  --money-bar-day: #121212;
+  --money-bar-night: #ebebe8;
+  --money-bar: var(--money-bar-day);
+  --money-tint: #ececea;
+  --body-hi: #ffc9ba;
+  --body-mid: #ff8f70;
+  --body-lo: #df7b63;
+  --body-orb: #d3d3d0;
+  --body-bar-day: #8c8c8a;
+  --body-bar-night: #d7d7d5;
+  --body-bar: var(--body-bar-day);
+  --body-tint: #ececea;
+  --mind-hi: #d5dcff;
+  --mind-mid: #a7b6ff;
+  --mind-lo: #969cdb;
+  --mind-orb: #f2f2f0;
+  --mind-bar-day: #b9b9b7;
+  --mind-bar-night: #f3f3f2;
+  --mind-bar: var(--mind-bar-day);
+  --mind-tint: #e4e9ff;
+  --love-hi: #a9baff;
+  --love-mid: #4b70ff;
+  --love-lo: #4861db;
+  --love-orb: #9db0ff;
+  --love-bar-day: #2f5bff;
+  --love-bar-night: #a7b8ff;
+  --love-bar: var(--love-bar-day);
+  --love-tint: #dfe5ff;
+  color-scheme: light;
 }
 
 :root[data-palette="ocean"] {
-  --background: #eef3f6;
+  --day-morning: #f4f7f6;
+  --day-afternoon: #eef3f6;
+  --day-evening: #e3ecf6;
+  --day-money: #f5f5ef;
+  --day-body: #ebf4f5;
+  --night-bg: #16242f;
+  --night-card: #22343f;
+  --night-text: #eef3f6;
+  --night-subtle: #a9bbc7;
+  --background: var(--day-afternoon);
   --cards: #fbfcfd;
-  --softTone: #d7e2e9;
-  --accent: #dcebf5;
   --text: #1d2a33;
   --subtleText: #586a77;
+  --softTone: #dde7ed;
+  --inset: #eef3f6;
+  --accent: #d9e8f6;
   --textOnAccent: #0f2e45;
-  --deepRose: #1e4e79;
-  --mauve: #5a7fa0;
-  --placeholder: #7d8d99;
+  --deepRose: #a0463c;
+  --placeholder: #6f808d;
   --overlay: rgba(29, 42, 51, 0.32);
+  --unread: #ee8fb0;
+  --face: #1d2a33;
+  --tongue: #b9607f;
+  --cheek: #ee8fb0;
+  --money-hi: #fbf6eb;
+  --money-mid: #f3e3bf;
+  --money-lo: #c8bea3;
+  --money-orb: #f3e3bf;
+  --money-bar-day: #ddbe7c;
+  --money-bar-night: #f4e6c5;
+  --money-bar: var(--money-bar-day);
+  --money-tint: #f7ecd2;
+  --body-hi: #e3f4f5;
+  --body-mid: #a9dce0;
+  --body-lo: #8db8bd;
+  --body-orb: #a9dce0;
+  --body-bar-day: #6fbfc6;
+  --body-bar-night: #b2e0e3;
+  --body-bar: var(--body-bar-day);
+  --body-tint: #cfecee;
+  --mind-hi: #e9f0fb;
+  --mind-mid: #b9d0f2;
+  --mind-lo: #9aafcc;
+  --mind-orb: #b9d0f2;
+  --mind-bar-day: #7fa5dc;
+  --mind-bar-night: #c0d5f3;
+  --mind-bar: var(--mind-bar-day);
+  --mind-tint: #d5e3f8;
+  --love-hi: #fbedeb;
+  --love-mid: #f3c7c0;
+  --love-lo: #c8a8a4;
+  --love-orb: #f3c7c0;
+  --love-bar-day: #e09a90;
+  --love-bar-night: #f4cdc6;
+  --love-bar: var(--love-bar-day);
+  --love-tint: #f8dcd8;
+  color-scheme: light;
 }
 
 :root[data-palette="sage"] {
-  --background: #f1f3ee;
+  --day-morning: #f7f6ec;
+  --day-afternoon: #f1f3ee;
+  --day-evening: #e8eee3;
+  --day-money: #f6f4e7;
+  --day-body: #f5f1e9;
+  --night-bg: #1e261b;
+  --night-card: #2c3628;
+  --night-text: #f1f3ee;
+  --night-subtle: #b4bead;
+  --background: var(--day-afternoon);
   --cards: #fcfdfb;
-  --softTone: #dce3d5;
-  --accent: #e2ecd8;
   --text: #252a23;
   --subtleText: #606a5b;
+  --softTone: #e0e6da;
+  --inset: #f1f3ee;
+  --accent: #e0ecd6;
   --textOnAccent: #22361a;
-  --deepRose: #3e5e2d;
-  --mauve: #7b8f6a;
-  --placeholder: #838b7e;
+  --deepRose: #95474c;
+  --placeholder: #747d6e;
   --overlay: rgba(37, 42, 35, 0.32);
+  --unread: #ee8fb0;
+  --face: #252a23;
+  --tongue: #b9607f;
+  --cheek: #ee8fb0;
+  --money-hi: #fbf5e3;
+  --money-mid: #f2e1a6;
+  --money-lo: #c9bc8c;
+  --money-orb: #f2e1a6;
+  --money-bar-day: #d3b75c;
+  --money-bar-night: #f3e4af;
+  --money-bar: var(--money-bar-day);
+  --money-tint: #f6ebc3;
+  --body-hi: #f9eee3;
+  --body-mid: #ebc9a9;
+  --body-lo: #c3a98e;
+  --body-orb: #ebc9a9;
+  --body-bar-day: #cf9d6d;
+  --body-bar-night: #edceb2;
+  --body-bar: var(--body-bar-day);
+  --body-tint: #f3dcc6;
+  --mind-hi: #ebf2ec;
+  --mind-mid: #bfd6c4;
+  --mind-lo: #a0b4a4;
+  --mind-orb: #bfd6c4;
+  --mind-bar-day: #82ac8c;
+  --mind-bar-night: #c5daca;
+  --mind-bar: var(--mind-bar-day);
+  --mind-tint: #d6e6da;
+  --love-hi: #f8eced;
+  --love-mid: #e9c4c6;
+  --love-lo: #c2a5a5;
+  --love-orb: #e9c4c6;
+  --love-bar-day: #cf9296;
+  --love-bar-night: #ebcacc;
+  --love-bar: var(--love-bar-day);
+  --love-tint: #f3dcdd;
+  color-scheme: light;
 }
 
 :root[data-palette="night"] {
-  --background: #141213;
-  --cards: #1f1c1d;
-  --softTone: #2f2a2b;
-  --accent: #3b222a;
+  --day-morning: #1d191b;
+  --day-afternoon: #181516;
+  --day-evening: #141213;
+  --day-money: #1a1712;
+  --day-body: #1b1614;
+  --night-bg: #0f0d0e;
+  --night-card: #1f1c1d;
+  --night-text: #f2eceb;
+  --night-subtle: #a99fa1;
+  --background: var(--day-afternoon);
+  --cards: #252122;
   --text: #f2eceb;
   --subtleText: #a99fa1;
+  --softTone: #3a3435;
+  --inset: #302b2c;
+  --accent: #40272f;
   --textOnAccent: #f8e4e8;
   --deepRose: #e9a9ba;
-  --mauve: #b88a99;
   --placeholder: #8c8284;
   --overlay: rgba(0, 0, 0, 0.6);
-  --inset: #2b2627;
+  --unread: #ee8fb0;
+  --face: #2b2024;
+  --tongue: #8e4a60;
+  --cheek: #ee8fb0;
+  --money-hi: #f9f2e4;
+  --money-mid: #ebd6ac;
+  --money-lo: #c0af8d;
+  --money-orb: #ebd6ac;
+  --money-bar-day: #ebd6ac;
+  --money-bar-night: #eddab4;
+  --money-bar: var(--money-bar-day);
+  --money-tint: #3a3326;
+  --body-hi: #f6e7e1;
+  --body-mid: #e3b4a1;
+  --body-lo: #ba9485;
+  --body-orb: #e3b4a1;
+  --body-bar-day: #e3b4a1;
+  --body-bar-night: #e6bcaa;
+  --body-bar: var(--body-bar-day);
+  --body-tint: #3b2d28;
+  --mind-hi: #e9eaf4;
+  --mind-mid: #b9bedd;
+  --mind-lo: #989cb5;
+  --mind-orb: #b9bedd;
+  --mind-bar-day: #b9bedd;
+  --mind-bar-night: #c0c4e0;
+  --mind-bar: var(--mind-bar-day);
+  --mind-tint: #2f3040;
+  --love-hi: #f8e7eb;
+  --love-mid: #e9b3c2;
+  --love-lo: #be939f;
+  --love-orb: #e9b3c2;
+  --love-bar-day: #e9a9ba;
+  --love-bar-night: #ebbbc8;
+  --love-bar: var(--love-bar-day);
+  --love-tint: #40272f;
+  color-scheme: dark;
+}
+
+/* What the screen is about, set by look.ts: the hour on Home, or the Money and Body screens. */
+:root[data-look="morning"] {
+  --background: var(--day-morning);
+}
+
+:root[data-look="evening"] {
+  --background: var(--day-evening);
+}
+
+:root[data-look="money"] {
+  --background: var(--day-money);
+}
+
+:root[data-look="body"] {
+  --background: var(--day-body);
+}
+
+:root[data-look="night"] {
+  --background: var(--night-bg);
+  --cards: var(--night-card);
+  --text: var(--night-text);
+  --subtleText: var(--night-subtle);
+  --softTone: color-mix(in srgb, var(--night-text) 14%, var(--night-card));
+  --inset: color-mix(in srgb, var(--night-text) 7%, var(--night-card));
+  --placeholder: var(--night-subtle);
+  --accent: color-mix(in srgb, var(--love-mid) 20%, var(--night-card));
+  --textOnAccent: var(--night-text);
+  --deepRose: var(--love-bar-night);
+  --money-bar: var(--money-bar-night);
+  --body-bar: var(--body-bar-night);
+  --mind-bar: var(--mind-bar-night);
+  --love-bar: var(--love-bar-night);
+  --money-tint: color-mix(in srgb, var(--money-mid) 20%, var(--night-card));
+  --body-tint: color-mix(in srgb, var(--body-mid) 20%, var(--night-card));
+  --mind-tint: color-mix(in srgb, var(--mind-mid) 20%, var(--night-card));
+  --love-tint: color-mix(in srgb, var(--love-mid) 20%, var(--night-card));
   color-scheme: dark;
 }

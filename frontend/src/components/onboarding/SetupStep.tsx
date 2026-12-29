@@ -7,6 +7,7 @@ import { clock, WEEKDAYS } from "../../body";
 import { shekels } from "../../format";
 import { onboardingApi, type BudgetRow, type Onboarding, type Reminders, type SetupSection, type WorkoutRow } from "../../onboarding";
 import { isIOS, isStandalone, pushState, turnOn, type PushState } from "../../push";
+import { TimeField } from "../TimeField";
 
 type Props = { state: Onboarding; run: (action: () => Promise<Onboarding>) => Promise<boolean> };
 
@@ -281,7 +282,7 @@ function RoutineEditor({ rows, busy, onCancel, onSave }: { rows: WorkoutRow[]; b
             ))}
           </select>
           <input className="field__input" aria-label="Workout" maxLength={80} placeholder="Pilates" value={x.workout_type} onChange={(e) => set(i, { workout_type: e.target.value })} />
-          <input className="field__input" aria-label="Time" type="time" value={x.time ?? ""} onChange={(e) => set(i, { time: e.target.value || null })} />
+          <TimeField label="Time" bare value={x.time?.slice(0, 5) ?? ""} onChange={(time) => set(i, { time })} />
           <RemoveButton label={`Remove ${x.workout_type}`} onClick={() => setItems(items.filter((_, j) => j !== i))} />
         </div>
       ))}
@@ -308,7 +309,7 @@ function RemindersEditor({ value, busy, onCancel, onSave }: { value: Reminders; 
       <span className="field__label">Times</span>
       {v.times.map((t, i) => (
         <div key={i} className="setup-edit__row setup-edit__row--time">
-          <input className="field__input" type="time" aria-label={`Reminder ${i + 1}`} value={t} onChange={(e) => setV({ ...v, times: v.times.map((x, j) => (j === i ? e.target.value : x)) })} />
+          <TimeField label={`Reminder ${i + 1}`} bare value={t.slice(0, 5)} onChange={(time) => setV({ ...v, times: v.times.map((x, j) => (j === i ? time : x)) })} />
           <RemoveButton label={`Remove reminder ${i + 1}`} onClick={() => setV({ ...v, times: v.times.filter((_, j) => j !== i) })} />
         </div>
       ))}
@@ -320,14 +321,8 @@ function RemindersEditor({ value, busy, onCancel, onSave }: { value: Reminders; 
       <Segmented label="Tone" pairs={TONE} value={v.tone} onChange={(tone) => setV({ ...v, tone })} />
       <Segmented label="Money alerts" pairs={HARSH} value={v.harshness} onChange={(harshness) => setV({ ...v, harshness })} />
       <div className="field-grid field-grid--even">
-        <label className="field">
-          <span className="field__label">Quiet from</span>
-          <input className="field__input" type="time" required value={v.quiet_start} onChange={(e) => setV({ ...v, quiet_start: e.target.value })} />
-        </label>
-        <label className="field">
-          <span className="field__label">Until</span>
-          <input className="field__input" type="time" required value={v.quiet_end} onChange={(e) => setV({ ...v, quiet_end: e.target.value })} />
-        </label>
+        <TimeField label="Quiet from" value={v.quiet_start.slice(0, 5)} onChange={(quiet_start) => setV({ ...v, quiet_start })} />
+        <TimeField label="Until" value={v.quiet_end.slice(0, 5)} onChange={(quiet_end) => setV({ ...v, quiet_end })} />
       </div>
       <EditorButtons busy={busy} onCancel={onCancel} />
     </form>

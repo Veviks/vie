@@ -27,6 +27,7 @@ from app.models import (
     BudgetPlan,
     Category,
     CategoryRule,
+    CheckIn,
     Expense,
     Manifesto,
     Meal,
@@ -34,14 +35,19 @@ from app.models import (
     MoneyHarshness,
     Notification,
     NotificationType,
+    Pause,
     ReminderTone,
     RoutineItem,
+    SmallThing,
+    SmallThingLog,
     Task,
     TaskList,
     User,
     UserSettings,
     WishItem,
     WorkoutLog,
+    YearGoal,
+    YearGoalLog,
 )
 from app.services import (
     ahead,
@@ -55,9 +61,11 @@ from app.services import (
     money_week,
     month_review,
     pace,
+    pauses,
     pillars,
     reminders,
     tasks,
+    year,
 )
 from app.services.money_format import format_shekels
 
@@ -275,6 +283,7 @@ def fill(db: DbSession, user: User, now: datetime) -> None:
     _meals(db, user, clock)
     _calendar(db, user, clock)
     _lists(db, user, clock)
+    _small_life(db, user, clock)
     db.flush()
     _money(db, user, clock)
     db.commit()
@@ -490,6 +499,72 @@ def _lists(db: DbSession, user: User, clock: _Clock) -> None:
     task(trip, 3, "Ask Noa for her list of places")
 
 
+def _small_life(db: DbSession, user: User, clock: _Clock) -> None:
+    """Small things, good nights, something she's sitting on, and her goals for the year."""
+    # name -> the days ago it was done; one of each is done today, so the friends have a mood
+    small: dict[tuple[str, str], tuple[int, ...]] = {
+        ("mind", "20 pages"): (0, 1, 2, 4, 5, 8, 9, 12, 13, 15),
+        ("mind", "Phone away by ten"): (1, 3, 6, 9, 13),
+        ("love", "Call mom"): (2, 5, 7, 12, 14),
+        ("love", "Text a friend"): (0, 1, 4, 6, 7, 10),
+    }
+    things: dict[str, SmallThing] = {}
+    for order, ((area, name), done) in enumerate(small.items()):
+        thing = SmallThing(user_id=user.id, area=area, name=name, sort_order=order)
+        db.add(thing)
+        db.flush()
+        things[name] = thing
+        db.add_all(
+            SmallThingLog(user_id=user.id, thing_id=thing.id, date=clock.ago(n)) for n in done
+        )
+
+    nights: list[tuple[int, int, str | None]] = [
+        (1, 3, "Ran by the sea before work. The light was ridiculous."),
+        (2, 3, "Mom laughed so hard she put the phone down."),
+        (3, 2, None),
+        (4, 1, "Long day. Ordered nothing, went to bed."),
+        (6, 4, "Dinner with Noa, and we talked until they closed."),
+    ]
+    db.add_all(
+        CheckIn(user_id=user.id, date=clock.ago(n), mood=mood, line=line)
+        for n, mood, line in nights
+    )
+
+    asks = clock.on(clock.ago(-1), pauses.ASK_AT)
+    db.add_all(
+        [
+            Pause(user_id=user.id, name="Running shoes", price=48000, ask_at=asks),
+            Pause(
+                user_id=user.id, name="Scented candle", price=12000, status="dropped",
+                ask_at=clock.on(clock.ago(3), pauses.ASK_AT),
+                decided_at=clock.on(clock.ago(3), time(10, 20)),
+            ),
+        ]
+    )  # fmt: skip
+
+    n = year.the_year(clock.today)
+    starts = max(date(n, 1, 1), clock.ago(20))  # recent enough that what she logged is on pace
+    calls = things["Call mom"].id
+    for order, (area, title, measure, target, how, said, thing_id) in enumerate(
+        [
+            ("money", "Save ₪6,000 for Lisbon", "money", 600000,
+             "Money moves on the 1st, first", "“Take a real trip”", None),
+            ("body", "150 workouts", "workouts", 150,
+             "A 15-minute version for busy weeks", "“Strong” and “Busy weeks”", None),
+            ("love", "52 calls home", "thing", 52,
+             "A quick call, most Sundays", "“My family” and “I call more”", calls),
+        ]
+    ):  # fmt: skip
+        goal = YearGoal(
+            user_id=user.id, year=n, area=area, title=title, measure=measure, target=target,
+            how=how, said=said, starts_on=starts, thing_id=thing_id, sort_order=order,
+        )  # fmt: skip
+        db.add(goal)
+        if measure == "money" and starts < clock.today:
+            db.flush()
+            db.add(YearGoalLog(user_id=user.id, goal_id=goal.id, date=clock.today, amount=50000))
+
+
 def _alerts(db: DbSession, user: User, clock: _Clock) -> None:
     """The inbox. Every number comes from the same code the real alerts use."""
     today, yesterday = clock.today, clock.ago(1)
@@ -583,16 +658,24 @@ def _alerts(db: DbSession, user: User, clock: _Clock) -> None:
         alert(
             NotificationType.weekly_insight,
             clock.on(sunday, money_week.WEEK_SEND_FROM),
-            "Your week in money",
+            f"{format_shekels(money_text[0].spent)} last week",
             money_text[1],
             f"{money_week.KIND}:{sunday.isoformat()}",
             "/money",
         )
 
     lines = [
-        (time(9), "Money", "Bored is not a reason to buy. Lisbon is."),
-        (time(14), "Mind", "Step away from the screen for ten minutes. You'll think better."),
-        (time(20, 30), "Love", "Did you call your mom? Five minutes is enough."),
+        (
+            time(9),
+            "Lisbon, still on",
+            "Coffee took the most this month. Home coffee gets you closer.",
+        ),
+        (time(14), "Ten minutes outside", "You wrote that you think better away from the screen."),
+        (
+            time(20, 30),
+            "Call mom",
+            "It's on your list, and the evening is quiet.",
+        ),
     ]
     for day in (yesterday, today):
         for at, title, body in lines:

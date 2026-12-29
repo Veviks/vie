@@ -18,11 +18,19 @@ const filters: { value: "all" | AlertKind; label: string }[] = [
 ];
 
 const destinations: Record<string, string> = {
+  "/": "Home",
+  "/#mail": "Mail",
+  "/calendar": "Calendar",
+  "/money/history": "Past months",
+  "/year": "your year",
+  "/goodnight": "Good night",
   "/money": "Money",
   "/money/expenses": "Expenses",
   "/body": "Body",
   "/manifesto": "Manifesto",
 };
+
+const destination = (link: string) => (link.startsWith("/sit/") ? "what you're sitting on" : destinations[link]);
 
 export function Alerts() {
   const me = useMe();
@@ -110,9 +118,9 @@ export function Alerts() {
                   </>
                 )}
                 {a.feedback && <span className="eyebrow">{a.feedback === "ok" ? "You closed it." : "Marked as planned."}</span>}
-                {a.deep_link && destinations[a.deep_link] && (
+                {a.deep_link && destination(a.deep_link) && (
                   <button className="alert__link" onClick={() => navigate(a.deep_link!)}>
-                    Opens {destinations[a.deep_link]}
+                    Open {destination(a.deep_link)}
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="m9 18 6-6-6-6" />
                     </svg>

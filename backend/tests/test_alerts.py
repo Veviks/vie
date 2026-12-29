@@ -8,7 +8,7 @@ from pywebpush import WebPushException
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.models import Notification, NotificationType, PushSubscription, ReminderTone, User
+from app.models import Notification, NotificationType, PushSubscription, User
 from app.schemas.user import SettingsUpdate
 from app.services import money, notifications, push, reminders, user_settings
 from tests.conftest import make_user
@@ -66,8 +66,8 @@ def test_reminder_goes_out_once_at_its_time(db: Any, pushes: Pushes) -> None:
     n = db.scalar(select(Notification))
     assert (n.type, n.title, n.deep_link) == (
         NotificationType.scheduled_reminder,
-        "Morning check-in",
-        "/manifesto",
+        "What's today about?",
+        "/",
     )
     assert n.sent_at is not None
 
@@ -79,15 +79,6 @@ def test_reminder_not_sent_early_and_caught_up_late(db: Any, pushes: Pushes) -> 
     assert (
         reminders.send_due(db, MORNING.replace(minute=30)) == 0
     )  # too late to be useful, and already sent
-
-
-def test_reminder_text_follows_tone_and_today_total(
-    client: TestClient, db: Any, pushes: Pushes
-) -> None:
-    user, headers = with_reminders(db, reminder_tone=ReminderTone.tough_love)
-    client.post("/api/expenses/quick", headers=headers, json={"text": "coffee 18"})
-    title, body = reminders.text_for(db, user, ReminderTone.tough_love, time(21, 30))
-    assert (title, body) == ("End of day", "₪18 today. Log the rest, then close the shopping apps.")
 
 
 def test_quiet_hours_skip_reminders(db: Any, pushes: Pushes) -> None:
@@ -190,7 +181,7 @@ def test_reminders_today(client: TestClient, db: Any, pushes: Pushes) -> None:
         reminders.send_due(db, MORNING)
         slots = client.get("/api/reminders/today", headers=headers).json()
         assert slots[0]["sent"] is True
-        assert slots[0]["title"] == "Morning check-in"
+        assert slots[0]["title"] == "What's today about?"
 
 
 def test_users_never_see_each_others_alerts(client: TestClient, db: Any, pushes: Pushes) -> None:

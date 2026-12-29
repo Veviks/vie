@@ -4,6 +4,8 @@ import { ApiError } from "../api";
 import { useMe } from "../auth";
 import { addDays, isoDateIn, time, zonedIso } from "../format";
 import { listsApi, tasksApi, type Task, type TaskList } from "../tasks";
+import { TickFace } from "./TickFace";
+import { TimeField } from "./TimeField";
 
 const ACTIVE_KEY = "vie.todoList";
 
@@ -171,14 +173,14 @@ export function TodoCard() {
       {lists && (
         <div className="chip-scroller todo-lists" role="tablist" aria-label="Your lists">
           {lists.map((l) => (
-            <button key={l.id} type="button" role="tab" aria-selected={l.id === active?.id} className={"filter-chip filter-chip--soft" + (l.id === active?.id ? " filter-chip--on" : "")} onClick={() => choose(l.id)}>
+            <button key={l.id} type="button" role="tab" aria-selected={l.id === active?.id} className={"filter-chip filter-chip--inset filter-chip--list" + (l.id === active?.id ? " filter-chip--on" : "")} onClick={() => choose(l.id)}>
               {l.name}
               {l.open_count > 0 && <span className="todo-lists__count">{l.open_count}</span>}
             </button>
           ))}
           <button
             type="button"
-            className="filter-chip filter-chip--soft todo-lists__new"
+            className="filter-chip filter-chip--inset todo-lists__new"
             aria-pressed={managing === "new"}
             onClick={() => {
               setListName("");
@@ -229,13 +231,7 @@ export function TodoCard() {
                 className="todo__check"
                 onClick={() => toggle(task)}
               >
-                <span className="todo__circle" aria-hidden="true">
-                  {task.done_at && (
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  )}
-                </span>
+                <TickFace done={Boolean(task.done_at)} tint={task.id} />
                 <span className="todo__label">
                   <span className="todo__text">{task.text}</span>
                   {task.due_at && (
@@ -296,12 +292,8 @@ export function TodoCard() {
           {dayChoice === "pick" && (
             <input className="time-input" type="date" aria-label="Day" min={today} value={pickedDay} onChange={(e) => setPickedDay(e.target.value)} />
           )}
-          <label className="todo-time__at">
-            <span>At</span>
-            <input className="time-input" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
-            <span className="eyebrow">30 minutes</span>
-          </label>
-          <span className="eyebrow">Vie reminds you then, and it goes into your Google Calendar too. Without a time, it stays a simple to-do.</span>
+          <TimeField label="At" value={at} onChange={setAt} onCard />
+          <span className="eyebrow">Vie reminds you then, and it goes into your Google Calendar for 30 minutes. Without a time, it stays a simple to-do.</span>
         </div>
       )}
 

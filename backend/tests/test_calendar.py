@@ -201,8 +201,8 @@ def test_reminder_30_minutes_before_a_workout(
     assert workouts.run(db, (start - timedelta(minutes=30)).astimezone(UTC)) == 1
     assert workouts.run(db, (start - timedelta(minutes=27)).astimezone(UTC)) == 0  # once only
     n = db.scalar(select(Notification).where(Notification.type == NotificationType.before_workout))
-    assert n.title == "Before your pilates"
-    assert n.body.startswith("Starts at ")
+    assert n.title == f"Pilates at {workouts._time(start)}"
+    assert n.body.startswith("Half an hour to go")
     assert n.deep_link == "/body"
     assert len(pushes) == 1
 

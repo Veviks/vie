@@ -281,5 +281,25 @@ def test_the_demo_has_the_weekly_insight_and_a_late_night_alert(client: TestClie
     assert hours == {"start": "22:00:00", "learned": True}
     inbox = client.get("/api/alerts", headers=headers).json()
     titles = [a["title"] for d in inbox["days"] for a in d["alerts"]]
-    assert "Your week in money" in titles
+    assert any(t.endswith(" last week") for t in titles)
     assert "₪164 on sweater, online at 11:40 PM." in titles
+
+
+def test_the_demo_has_friends_goals_and_answers(client: TestClient, db: Any) -> None:
+    headers = open_demo(client)
+    friends = client.get("/api/crew", headers=headers).json()
+    assert not any(f["empty"] for f in friends)
+    assert len(client.get("/api/year", headers=headers).json()["goals"]) == 3
+    sitting = client.get("/api/pauses", headers=headers).json()
+    assert [p["name"] for p in sitting["waiting"]] == ["Running shoes"]
+    assert client.get("/api/check-in", headers=headers).json()["recent"]
+    told = client.post("/api/tell", headers=headers, json={"text": "coffee 18, ran 5k"}).json()
+    assert [x["area"] for x in told["logged"]] == ["money", "body"]
+    asked = client.post("/api/tell", headers=headers, json={"text": "how am I doing?"}).json()
+    assert "today" in asked["answer"] and not asked["logged"]
+    own = {"area": "mind", "question": "main", "text": "to paint again"}
+    assert client.post("/api/year/react", headers=headers, json=own).json()["react"]
+    body = {"answers": [{"area": "mind", "main": "to paint again"}]}
+    built = client.post("/api/year/build", headers=headers, json=body).json()
+    assert built[0]["title"] == "To paint again"
+    assert db.scalar(select(func.count()).select_from(AIUsage)) == 0

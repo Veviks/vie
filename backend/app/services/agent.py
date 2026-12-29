@@ -39,6 +39,8 @@ Job = Literal[
     "money_insight",
     "ask",
     "mail",
+    "tell",
+    "year",
 ]
 # A user message: plain text, or content blocks (for example an image and a note).
 Content = str | list[dict[str, Any]]
@@ -60,6 +62,7 @@ ENGLISH_ONLY = {
     "food_alert",
     "food_insight",
     "money_insight",
+    "year",
 }
 
 # Jobs the scheduler runs on its own. They stop at two thirds of the daily limit, so the rest
@@ -110,6 +113,8 @@ def model_for(job: Job) -> str:
         "money_insight": settings.ai_model_reminder,
         "ask": settings.ai_model_ask,
         "mail": settings.ai_model_mail,
+        "tell": settings.ai_model_tell,
+        "year": settings.ai_model_year,
     }[job]
 
 

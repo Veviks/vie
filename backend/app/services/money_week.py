@@ -254,7 +254,7 @@ def send_due(db: DbSession, user: User, now: datetime) -> bool:
         db,
         user,
         NotificationType.weekly_insight,
-        title="Your week in money",
+        title=f"{format_shekels(week[0].spent)} last week",
         body=week[1],
         dedupe_key=key,
         deep_link="/money",

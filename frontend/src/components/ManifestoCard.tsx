@@ -45,7 +45,7 @@ export function ManifestoCard() {
         <button type="button" className="button button--small button--dark" disabled={pillar.committed} onClick={commit}>
           {pillar.committed ? "You're on it" : "I'm on it"}
         </button>
-        <Link to="/manifesto" className="button button--small button--outline-rose">
+        <Link to="/manifesto" className="button button--small button--veil">
           Open manifesto
         </Link>
       </div>

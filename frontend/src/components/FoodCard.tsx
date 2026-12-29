@@ -5,6 +5,7 @@ import { bodyApi, feelingLabel, kcal, mealLabel, photoForUpload, photoTakenAt, t
 import { CaloriesSheet } from "./CaloriesSheet";
 import { addDays, hhmm, time, todayIn, zonedIso } from "../format";
 import { FeelingChips, MealSheet } from "./MealSheet";
+import { TimeField } from "./TimeField";
 
 const MAIN: MealType[] = ["breakfast", "lunch", "dinner"];
 
@@ -30,6 +31,8 @@ export function FoodCard({ meals, calories, timeZone, onChange }: Props) {
     const iso = zonedIso(today, at, timeZone);
     return new Date(iso) > new Date() ? zonedIso(addDays(today, -1), at, timeZone) : iso;
   };
+
+  const ago = (minutes: number) => hhmm(new Date(Date.now() - minutes * 60_000).toISOString(), timeZone);
 
   const logged = new Set(meals.map((m) => m.meal_type));
   const missing = MAIN.filter((t) => !logged.has(t));
@@ -171,11 +174,20 @@ export function FoodCard({ meals, calories, timeZone, onChange }: Props) {
           </span>
         )}
         {timing && (
-          <label className="todo-time__at">
-            <span>Ate at</span>
-            <input className="time-input" type="time" value={at} onChange={(e) => setAt(e.target.value)} />
-            {new Date(zonedIso(todayIn(timeZone), at || "00:00", timeZone)) > new Date() && <span className="eyebrow">Last night</span>}
-          </label>
+          <>
+            <TimeField
+              startOpen
+              label="When you ate it"
+              value={at}
+              onChange={setAt}
+              quick={[
+                { label: "Just now", value: ago(0) },
+                { label: "Half an hour ago", value: ago(30) },
+                { label: "An hour ago", value: ago(60) },
+              ]}
+            />
+            {new Date(zonedIso(todayIn(timeZone), at, timeZone)) > new Date() && <span className="eyebrow">That's still ahead today, so Vie counts it as yesterday.</span>}
+          </>
         )}
       </form>
       {justLogged && (

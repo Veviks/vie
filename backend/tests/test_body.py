@@ -303,7 +303,7 @@ def test_routine_workout_reminder(db: Any, pushes: list[str]) -> None:
     assert workouts.run(db, (start - timedelta(minutes=30)).astimezone(UTC)) == 1
     assert workouts.run(db, (start - timedelta(minutes=27)).astimezone(UTC)) == 0
     n = db.scalar(select(Notification).where(Notification.type == NotificationType.before_workout))
-    assert n.title == "Before your lower body"
+    assert n.title == "Lower body at 6 PM"
     assert n.deep_link == "/body"
     assert len(pushes) == 1
 
@@ -327,7 +327,7 @@ def test_calendar_and_routine_send_once(
     assert workouts.run(db, (start - timedelta(minutes=30)).astimezone(UTC)) == 1
     assert workouts.run(db, (start - timedelta(minutes=15)).astimezone(UTC)) == 0
     titles = list(db.scalars(select(Notification.title)))
-    assert titles == ["Before your gym"]
+    assert titles == [f"Gym at {workouts._time(start)}"]
 
 
 def test_pillars_see_todays_workout(db: Any) -> None:

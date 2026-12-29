@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 T = NotificationType
 FILTERS: dict[str, set[NotificationType]] = {
     "money": {T.after_purchase, T.ahead_of_pace, T.late_night},
-    "reminders": {T.scheduled_reminder, T.before_workout, T.task_due, T.test},
+    "reminders": {T.scheduled_reminder, T.before_workout, T.task_due, T.sit_on_it, T.test},
     "insights": {T.weekly_insight, T.month_review, T.mail_summary},
     "food": {T.food_gap, T.food_summary, T.food_over},
 }
@@ -55,6 +55,7 @@ def create(
     deep_link: str | None = None,
     scheduled_for: datetime | None = None,
     expense_id: int | None = None,
+    topic: str | None = None,
     read: bool = False,
 ) -> Notification | None:
     """Store a notification once. Returns None if one with this dedupe key already exists."""
@@ -70,6 +71,7 @@ def create(
             deep_link=deep_link,
             scheduled_for=scheduled_for or now,
             expense_id=expense_id,
+            topic=topic,
             read_at=now if read else None,
         )
         .on_conflict_do_nothing(index_elements=["user_id", "dedupe_key"])

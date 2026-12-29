@@ -17,6 +17,8 @@ from app.routers import (
     body,
     budgets,
     calendar,
+    check_ins,
+    crew,
     health,
     mail,
     manifesto,
@@ -24,9 +26,11 @@ from app.routers import (
     money,
     onboarding,
     pages,
+    pauses,
     tasks,
     whatsapp,
     wishes,
+    year,
 )
 
 logging.basicConfig(level=logging.INFO)
@@ -76,6 +80,10 @@ app.include_router(calendar.router)
 app.include_router(body.router)
 app.include_router(mail.router)
 app.include_router(whatsapp.router)
+app.include_router(crew.router)
+app.include_router(check_ins.router)
+app.include_router(pauses.router)
+app.include_router(year.router)
 app.include_router(pages.router)
 
 

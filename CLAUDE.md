@@ -6,9 +6,9 @@ Designs: Eva's private design canvas, with every screen below and the design tok
 
 ---
 
-## 0. Current status (December 23, 2026)
+## 0. Current status (December 29, 2026)
 
-Vie is live, and milestones 1–11 are built.
+Vie is live, and milestones 1–11 are built, plus the 2027 redesign (see "The 2027 redesign" in §5).
 
 | Piece | Where |
 |---|---|
@@ -28,7 +28,7 @@ Vie is a personal assistant app that keeps its user on track with money, body, m
 
 The name: Eva means life, and Vie is "life" in French. The tagline is "A whole life, and you on it."
 
-Personality: a soft, clean, feminine look, with tough love inside. The design is delicate. The money alerts are blunt.
+Personality: a soft, clean, playful look, with tough love inside. The design is delicate. The money alerts are blunt.
 
 Owner and admin: Eva (backend developer, Python/FastAPI, works on macOS). First user: Eva. Next: a few friends, invite-only.
 
@@ -99,26 +99,43 @@ Store money as **integer agorot** (minor units), never floats. Store timestamps 
 - `category_rules`: user_id, pattern, category_id. Created by "Always sort X here", and applied **before** calling Claude.
 - `manifestos`: user_id, text, version, updated_at (keep the history)
 - `pillars`: user_id, date, name (Love, Money, Body, Mind, or new ones from the text), today_line, source_quote (from the manifesto), reason (context such as "lower body workout at 6 PM"), sort_order
-- `notifications`: user_id, type, title, body, scheduled_for, sent_at, read_at, deep_link, feedback (`ok|planned|null`), dedupe_key
+- `notifications`: user_id, type, title, body, scheduled_for, sent_at, read_at, deep_link, feedback (`ok|planned|null`), topic (what a reminder was about, like `task:12`), dedupe_key
 - `routine_items`: user_id, weekday, workout_type, time, duration_min, exercises (json: name, sets, reps)
 - `workout_sessions`: user_id, date, routine_item_id, status (`planned|done|skipped|swapped`)
 - `meals`: user_id, meal_type, description, eaten_at, feeling (`energized|steady|heavy|...`)
 - `insights`: user_id, period, kind, text, data (json)
 - `onboarding_states`: user_id, step, answers (json), completed_at
+- `small_things`: user_id, area (`mind|love`), name, sort_order, archived; `small_thing_logs`: user_id, thing_id, date (one a day)
+- `check_ins`: user_id, date (one a night), mood (0 heavy to 4 lovely), line, tomorrow, task_id
+- `pauses` (Sit on it): user_id, name, price (agorot), ask_at, status, decided_at, expense_id
+- `year_talks`: user_id, year, state (json: how far the talk got); `year_goals`: user_id, year, area (`money|body|mind|love|work|home`), title, measure (`money|count|workouts|no_spend|thing`), target, how, said, starts_on, thing_id; `year_goal_logs`: user_id, goal_id, date, amount
 - `ai_usage`: user_id, date, calls, input_tokens, output_tokens. This enforces `DAILY_AI_CALL_LIMIT` per user.
 
 ---
 
 ## 5. Screens and behavior
 
-All screens are on the design canvas. The UI is in English, mobile-first at 390px wide. The bottom nav has Home, Money, Body and Manifesto, with the active tab shown as a dark pill with its label.
+All screens are on the design canvas. The UI is in English, mobile-first at 390px wide. The bottom nav has Home, Money, Body and Manifesto, with the active tab shown as a dark pill with its label. From December 26 to January 31 there's a fifth tab, the year itself ("2027").
+
+### The 2027 redesign (added Dec 29 at Eva's request)
+- **The four friends** (`frontend/src/friends.ts`, `services/crew.py`): Money is a coin, Body wears a sweatband, Mind is a cloud with glasses, Love is a heart. They have eyes, move, and look as happy as that part of the day is going. Code decides the face (level 0–4), compared with what the hour or weekday would expect, so nobody is behind in the morning. Work (star) and Home (house) appear only in year goals. The friends are not the pillars: pillars come from the manifesto and can be anything.
+- **The living bubble** on Home holds the friends. Tapping one brings it to the middle with its number, its line for today and, for Mind and Love, its small things to tick.
+- **Small things:** little daily habits for Mind and Love ("20 pages", "Call mom").
+- **Tell Vie** (`services/tell.py`, `POST /api/tell`): one line for anything ("coffee 18, call mom at 7, ran 30 min"). It's sorted into expenses, to-dos, workouts and meals, with Undo; a question gets an answer.
+- **Good night** (`/goodnight`, `services/check_ins.py`): offered on Home in the evening. How the day felt, one line about it, and tomorrow's one thing, which becomes a to-do.
+- **Sit on it** (`/sit/:id`, `services/pauses.py`): the user says what they nearly bought, breathes with the coin, sees its cost in days of the daily line, and Vie asks again the next day at 10 AM. Let it go, put it on the wish list, or buy it (logs the expense).
+- **The year** (`/year`, `services/year.py`, `year_questions.py`): Vie asks questions and builds the goals with the user from their own words. Nothing is saved until they approve it. After that: a dot for every day in its mood's color, and progress per goal. Outside the tab's weeks it opens from Manifesto.
+- **Friends' progress is private.** Showing it to each other was left out; it needs an opt-in first.
+- **Times** (`components/TimeField.tsx`): every time in the app is picked from a list. Moving an event's start moves its end and keeps the length; ends show how long the event would be. Use it for any new time field.
 
 ### Home
-- The header has an avatar initial, quick add (+) and notifications (bell with a deep-rose unread dot). Below it: the date, then "Hi, {name}" (42px, weight 200).
-- **Stat pills:** events today, workouts today, spent today.
-- **Manifesto card:** today's line in the manifesto font, with "I'm on it" (logged as feedback) and "Open manifesto".
-- **Money today:** spent today, this week's total, a category bar, and the quick log input ("coffee 18").
-- **Workout and meals tiles,** then **Schedule** from Google Calendar, with the next event highlighted.
+- The header has an avatar initial, the date and a greeting for the hour, and notifications (bell with an unread dot).
+- **The bubble** with the four friends, their four numbers, and one line from the friend who needs the user most.
+- **The day line:** what happened and what's coming, from 6 AM to midnight. Dragging along it changes the light; it returns to now after 4 seconds.
+- **Tell Vie,** then **To do.** In the evening, the good night card.
+- **Manifesto card:** today's line, with "I'm on it" (logged as feedback) and "Open manifesto".
+- **Today** from Google Calendar, with the next event highlighted.
+- **Money today:** spent today, this week's total and a category bar. Then the **Workout and meals tiles** and **Mail**.
 
 ### Manifesto
 - **"Write it your way":** a free text area, word count and Save. Saving triggers pillar regeneration.
@@ -127,7 +144,8 @@ All screens are on the design canvas. The UI is in English, mobile-first at 390p
 - **Today:** reminders already sent and still to come.
 
 ### Money
-- A Today / Week / Month toggle.
+- A Today / Week / Month toggle, Today first, over the coin: what's left, and what was spent.
+- **Sit on it** card: what the user is waiting on, and how much they let go of this month.
 - **Month overview:** spent of total budget, a progress bar, amount left, days to go, and the daily line ("About ₪82 a day keeps you on track").
 - **Money pillar nudge:** shown when relevant.
 - **Quick log,** with a confirmation of the category it was sorted into.
@@ -219,9 +237,10 @@ Jobs:
 1. **Categorize an expense.** Apply `category_rules` first. Otherwise send the text plus the user's categories to Claude and get back JSON: `{clean_name, amount_agorot, category, confidence}`. If confidence is below 0.7, set `needs_review = true`.
 2. **Instant reaction after a purchase**, in the user's harshness setting, including today's total versus the daily line.
 3. **Pillars from the manifesto:** daily, and on save. Return JSON pillars with `name, today_line (≤ 14 words), source_quote | reason`. Always consider Love. Include context from today (calendar, spending, workouts).
-4. **Reminder text** at the scheduled times, drawn from the pillar the user most needs right now.
+4. **Reminder text** at the scheduled times (rebuilt Dec 29: Eva found them too general). `services/moments.py` finds what's really going on right now (an event tonight, a task that's been waiting, a call that hasn't happened, what's left to spend); Claude picks one and words it like a friend who knows them; `services/reminders.py` checks it kept to the facts and has no slogans ("you've got this"), or sends the moment's own plain words. A subject rests for two days. Any new notification follows the same rule: it must be about something in this user's life, never a line that could go to anyone.
 5. **Weekly insight:** patterns such as risky hours, or spending on skipped-workout days. The data is computed in code; Claude phrases it.
 6. **Onboarding conversation and setup JSON.**
+7. **Tell Vie** (`tell`): split one line into its parts. **The year's talk** (`year`): hear what matters, react, and draft goals; code checks every target and works out the pace.
 
 Tone rules (these go into every system prompt):
 - **Brutal means harsh about the spending, never about the person.** Use blunt numbers and a clear instruction ("Close the app.", "Nothing else today."). Never use insults or shame; shame triggers more impulse buying.
@@ -246,6 +265,7 @@ All notifications are stored in `notifications`, which feeds the inbox, then sen
 | After purchase | Immediately when an expense is logged (if the switch is on) |
 | Ahead of pace | Daily evening check per category, sent once per category per few days |
 | Late night | When an expense is logged inside the user's learned risky hours (initially from onboarding answers) |
+| Sit on it (added Dec 29) | 10 AM the day after, once per thing |
 | Weekly insight | Sunday, 8:00 AM local time: one for money, one for food |
 | Month review | One of the new month's first 3 days, from 9 AM |
 | Mail summary (added Nov 23) | 8 AM local, when Gmail is connected and something in the last day matters |
@@ -260,32 +280,22 @@ Deep links: Money, a specific category, Body, Manifesto. Feedback buttons apply 
 
 The source is the design canvas. The colors are exposed as tokens there, and the frontend uses the same names as CSS variables.
 
-**Colors (Pearl and rose)**
-
-| Token | Hex | Use |
-|---|---|---|
-| `background` | `#F4F1F0` | Screen background, input fields |
-| `cards` | `#FDFCFB` | Cards, sheets, nav bar |
-| `softTone` | `#E3DBD9` | Secondary blocks, dividers, tracks |
-| `accent` | `#F8E4E8` | The pink: highlights, manifesto card, next event |
-| `text` | `#2C2627` | Primary text, primary buttons |
-| `subtleText` | `#6E6366` | Secondary text |
-| `textOnAccent` | `#3E1525` | Text on pink |
-| deep rose | `#6B2A3D` | Unread dots, warning fills, destructive text |
-| mauve | `#8E5A6B` | Third category color |
+**Colors.** All of them live in `frontend/src/styles/tokens.css`, for every theme; nothing else holds a color. Pearl is peach, rose and lilac on white cards.
+- Base: `background`, `cards`, `text`, `subtleText`, `softTone`, `inset` (fields and inner rows), `accent` and `textOnAccent`, `deepRose` (destructive text), `unread`.
+- Each friend has its own set: `--money-*`, `--body-*`, `--mind-*`, `--love-*` (and `--work-*`, `--home-*`), with `hi`, `mid`, `lo` for the shape, `bar` for progress and `tint` for a card. Chosen chips and the next event use `mind-mid`; ahead of pace uses `love-bar`.
+- `--mood-0` to `--mood-4` color the days of the year.
+- **Looks** (`look.ts`, `data-look`): Home changes with the hour (morning, afternoon, evening, night), Money and Body have their own background. The night look redefines the base tokens, so any component works in it as long as it uses tokens.
 
 **Type**
-- **UI:** Albert Sans at weights 100–400. The base is 300; headlines are 200; the greeting is 42px.
-- **Manifesto lines and pillar sentences:** Noto Serif Display, uppercase, weight 200, letter-spacing 0.08em, line-height 1.35. The main card is 24px; lists use 15–17px.
-- **Heebo** is the fallback in the font stack. Albert Sans has no ₪ glyph, and Heebo supplies a thin one.
-- Big numbers are weight 200 with letter-spacing −0.03em.
+- **Albert Sans** everywhere, with **Heebo** as the fallback (it supplies ₪). The base is 300, titles and big numbers 200, emphasis 400. (Nunito Sans was tried in the redesign; Eva chose to go back.) Titles are 30px, section titles 19px. No serif and no uppercase.
 
 **Shape and spacing**
 - Screen padding is 24px top and bottom, 20px sides; sections are 20px apart.
 - Corner radius: cards 28–32px, inner rows 20px, inputs 16px, pills and buttons 999px.
+- No square checkboxes: things are ticked with a small round face that smiles.
 - Primary buttons are 52px tall, dark fill, light text. Secondary buttons are outlined. Switches are 52×32. Touch targets are at least 44px.
 
-**Themes (added Oct 24):** users pick a palette in Settings → Theme, saved on their account (`user_settings.palette`) and mirrored on the device so the intro paints in it. Palettes in `tokens.css`: Pearl (default, the table above), Paper (black on white), Ink (white on black), Mono pop (black and white with cobalt), Ocean, Sage, Night (dark with rose). Each redefines only the color tokens, at Pearl's contrast. Vie is for everyone, not only pink.
+**Themes (added Oct 24):** users pick a palette in Settings → Theme, saved on their account (`user_settings.palette`) and mirrored on the device so the intro paints in it. Palettes in `tokens.css`: Pearl (default), Paper (black on white), Ink (white on black), Mono pop (black and white with cobalt), Ocean, Sage, Night (dark with rose). Each redefines only the color tokens, at Pearl's contrast. In Paper and Ink the friends keep a little color, with a red heart (Eva's choice). Vie is for everyone, not only pink.
 
 **Computer layout (added Nov 9 at Eva's request):** from 1024px wide, the bottom nav becomes a left sidebar (icon, the four tabs, then Calendar, Alerts, Account), the four tab screens flow their cards into 2 columns (3 from 1440px) with the header and greeting across the top, other screens are one centered column up to 720px, and bottom sheets become centered dialogs. All of it is CSS in one media block at the end of `global.css` plus `screen--wide` in `Layout.tsx`; the phone layout is unchanged.
 

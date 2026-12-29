@@ -26,6 +26,16 @@ def _time(dt: datetime) -> str:
     return dt.strftime("%-I:%M %p").replace(":00 ", " ")
 
 
+def _so_far(db: DbSession, user: User, starts: datetime) -> str:
+    """Where their own week stands, when there's a goal to count toward."""
+    goal = body.weekly_goal(db, user)
+    if not goal:
+        return "Half an hour to go. Water, shoes, go."
+    day = starts.date()
+    n = len(body.logs_between(db, user, body.monday_of(day), day)) + 1
+    return f"Half an hour to go. This one makes it {n} of {goal} this week."
+
+
 def body_for(db: DbSession, user: User, event: calendar.Event) -> str:
     """The Body pillar's line when there is one today; otherwise a short, practical nudge."""
     assert event.start is not None
@@ -38,7 +48,7 @@ def body_for(db: DbSession, user: User, event: calendar.Event) -> str:
     )
     if body_pillar:
         return body_pillar.today_line
-    return f"Starts at {_time(event.start)}. Water, shoes, go."
+    return _so_far(db, user, event.start)
 
 
 def check_user(db: DbSession, user: User, now: datetime) -> int:
@@ -57,7 +67,7 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
             db,
             user,
             NotificationType.before_workout,
-            title=f"Before your {event.title[:60].lower()}",
+            title=f"{event.title[:60]} at {_time(event.start)}",
             body=body_for(db, user, event),
             dedupe_key=key,
             deep_link="/body",
@@ -84,7 +94,7 @@ def check_user(db: DbSession, user: User, now: datetime) -> int:
                 db,
                 user,
                 NotificationType.before_workout,
-                title=f"Before your {plan.item.workout_type[:60].lower()}",
+                title=f"{plan.item.workout_type[:60]} at {_time(starts)}",
                 body=body.tip(db, user, plan.day, now)
                 or _pillar_or_default(db, user, plan, starts),
                 dedupe_key=key,
@@ -103,7 +113,7 @@ def _pillar_or_default(db: DbSession, user: User, plan: body.Plan, starts: datet
             Pillar.user_id == user.id, Pillar.date == plan.day, Pillar.name.ilike("body")
         )
     )
-    return line or f"Starts at {_time(starts)}. Water, shoes, go."
+    return line or _so_far(db, user, starts)
 
 
 def run(db: DbSession, now: datetime | None = None) -> int:

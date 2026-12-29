@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { useMe } from "../auth";
 import { PageLoader } from "../components/Breath";
+import { SitOnItCard } from "../components/SitOnItCard";
 import { BudgetsCard } from "../components/BudgetsCard";
 import { CompareCard } from "../components/CompareCard";
 import { EditExpenseSheet } from "../components/EditExpenseSheet";
@@ -14,6 +15,8 @@ import { PaceCard, type Period } from "../components/PaceCard";
 import { QuickLog } from "../components/QuickLog";
 import { WishListCard } from "../components/WishListCard";
 import { cycleLabel, monthName, shekels } from "../format";
+import { crewApi } from "../life";
+import { useLook } from "../look";
 import { moneyApi, type Expense } from "../money";
 import { useAsync } from "../useAsync";
 
@@ -25,8 +28,10 @@ const periods: { value: Period; label: string }[] = [
 
 export function Money() {
   const me = useMe();
-  const [period, setPeriod] = useState<Period>("month");
+  useLook("money");
+  const [period, setPeriod] = useState<Period>("today");
   const pace = useAsync(() => moneyApi.pace(), []);
+  const crew = useAsync(() => crewApi.all(), []);
   const today = useAsync(() => moneyApi.today(), []);
   const compare = useAsync(() => moneyApi.compare(), []);
   const week = useAsync(() => moneyApi.week(), []);
@@ -36,6 +41,7 @@ export function Money() {
 
   const refresh = () => {
     pace.reload();
+    crew.reload();
     today.reload();
     compare.reload();
   };
@@ -43,22 +49,18 @@ export function Money() {
   return (
     <>
       <header className="home-header">
-        <Link to="/money/expenses" className="button button--chip">
-          All expenses
-        </Link>
-        <Link to="/money/budgets" className="button button--chip">
-          Edit budgets
-        </Link>
-      </header>
-
-      <div className="greeting">
+        <div className="greeting">
         <span className="greeting__date">
           {pace.data ? cycleLabel(pace.data.cycle_start, pace.data.cycle_end) : monthName(now.getFullYear(), now.getMonth() + 1)}
         </span>
-        <h1 className="title">Money</h1>
-      </div>
+          <h1 className="title">Money</h1>
+        </div>
+        <Link to="/money/expenses" className="button button--chip">
+          All expenses
+        </Link>
+      </header>
 
-      <div className="segmented segmented--card" role="radiogroup" aria-label="Period">
+      <div className="segmented segmented--card segmented--money" role="radiogroup" aria-label="Period">
         {periods.map((p) => (
           <button
             key={p.value}
@@ -75,13 +77,15 @@ export function Money() {
 
       {pace.error && <p className="body-text">{pace.error}</p>}
       {!pace.data && !pace.error && <PageLoader />}
-      {pace.data && <PaceCard pace={pace.data} period={period} />}
-
-      <MoneyPillar />
+      {pace.data && <PaceCard pace={pace.data} period={period} level={crew.data?.find((c) => c.area === "money")?.level ?? 3} />}
 
       <section className="card card--roomy">
-        <QuickLog label="Log an expense" labelClassName="section-title" onLogged={refresh} />
+        <QuickLog label="What did you buy?" labelClassName="section-title" onLogged={refresh} />
       </section>
+
+      <SitOnItCard />
+
+      <MoneyPillar />
 
       {pace.data && <BudgetsCard pace={pace.data} />}
 

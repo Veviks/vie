@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ApiError } from "../api";
 import { calendarApi, type AgendaItem } from "../calendar";
-import { hhmm } from "../format";
+import { hhmm, todayIn } from "../format";
+import { hourIn } from "../look";
+import { endFor, fromMinutes, minutes, TimeField } from "./TimeField";
 
 type Props = {
   event: AgendaItem | null; // null = new event
@@ -15,13 +17,19 @@ type Props = {
 const dayLabel = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 
+/** A new event today starts at the next full hour; on another day, at 6 PM. */
+function firstStart(date: string, timeZone: string): string {
+  if (date !== todayIn(timeZone)) return "18:00";
+  return fromMinutes(Math.min(22, Math.floor(hourIn(timeZone)) + 1) * 60);
+}
+
 /** Add or edit an event; saves to Google Calendar. */
 export function EventSheet({ event, date, timeZone, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(event?.title ?? "");
   const [day, setDay] = useState(date);
   const [allDay, setAllDay] = useState(event?.all_day ?? false);
-  const [start, setStart] = useState(event?.start ? hhmm(event.start, timeZone) : "18:00");
-  const [end, setEnd] = useState(event?.end ? hhmm(event.end, timeZone) : "19:00");
+  const [start, setStart] = useState(() => (event?.start ? hhmm(event.start, timeZone) : firstStart(date, timeZone)));
+  const [end, setEnd] = useState(() => (event?.end ? hhmm(event.end, timeZone) : endFor(start, 60)));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +40,17 @@ export function EventSheet({ event, date, timeZone, onClose, onSaved }: Props) {
     el?.showModal();
     return () => el?.close();
   }, []);
+
+  // Only picking an end changes how long the event is; moving the start takes the end along.
+  const [length, setLength] = useState(() => (minutes(end) > minutes(start) ? minutes(end) - minutes(start) : 60));
+  const moveStart = (next: string) => {
+    setStart(next);
+    setEnd(endFor(next, length));
+  };
+  const moveEnd = (next: string) => {
+    setEnd(next);
+    if (minutes(next) > minutes(start)) setLength(minutes(next) - minutes(start));
+  };
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -73,14 +92,8 @@ export function EventSheet({ event, date, timeZone, onClose, onSaved }: Props) {
         </label>
         {!allDay && (
           <div className="field-grid field-grid--even">
-            <label className="field">
-              <span className="field__label">Starts</span>
-              <input className="field__input" type="time" required value={start} onChange={(e) => setStart(e.target.value)} />
-            </label>
-            <label className="field">
-              <span className="field__label">Ends</span>
-              <input className="field__input" type="time" required value={end} onChange={(e) => setEnd(e.target.value)} />
-            </label>
+            <TimeField label="Starts" value={start} onChange={moveStart} />
+            <TimeField label="Ends" value={end} onChange={moveEnd} after={start} />
           </div>
         )}
         <div className="switch-row">

@@ -23,8 +23,12 @@ import { Manifesto } from "./screens/Manifesto";
 import { Money } from "./screens/Money";
 import { NotInvited } from "./screens/NotInvited";
 import { Onboarding } from "./screens/Onboarding";
+import { Goodnight } from "./screens/Goodnight";
+import { SitOnIt } from "./screens/SitOnIt";
 import { Welcome } from "./screens/Welcome";
+import { Year } from "./screens/Year";
 import "./styles/global.css";
+import "./styles/life.css";
 
 const router = createBrowserRouter([
   {
@@ -39,6 +43,8 @@ const router = createBrowserRouter([
         children: [
           { path: "/welcome", element: <Welcome /> },
           { path: "/onboarding", element: <Onboarding /> },
+          { path: "/goodnight", element: <Goodnight /> },
+          { path: "/sit/:id", element: <SitOnIt /> },
           {
             element: <Layout />,
             children: [
@@ -53,6 +59,7 @@ const router = createBrowserRouter([
               { path: "/body", element: <Body /> },
               { path: "/body/routine", element: <EditRoutine /> },
               { path: "/manifesto", element: <Manifesto /> },
+              { path: "/year", element: <Year /> },
             ],
           },
         ],

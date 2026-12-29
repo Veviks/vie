@@ -1,7 +1,7 @@
 import { shekels } from "../format";
 import type { MoneyToday } from "../money";
 
-const swatches = ["var(--softTone)", "var(--accent)", "var(--mauve)"];
+const swatches = ["var(--money-bar)", "var(--love-bar)", "var(--mind-bar)"];
 
 /** Today's spend split by category: the top two, then everything else. */
 export function CategoryBar({ items }: { items: MoneyToday["by_category"] }) {

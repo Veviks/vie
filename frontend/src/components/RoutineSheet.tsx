@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ApiError } from "../api";
 import { bodyApi, WEEKDAYS, type Exercise, type RoutineItem } from "../body";
+import { TimeField } from "./TimeField";
 
 type Props = {
   item: RoutineItem | null;
@@ -95,10 +96,7 @@ export function RoutineSheet({ item, onClose, onSaved }: Props) {
         </div>
 
         <div className="field-grid field-grid--even">
-          <label className="field">
-            <span className="field__label">Time</span>
-            <input className="field__input" type="time" value={at} disabled={anyTime || day === null} onChange={(e) => setAt(e.target.value)} />
-          </label>
+          <TimeField label="Time" value={at} disabled={anyTime || day === null} onChange={setAt} />
           <label className="field">
             <span className="field__label">Minutes</span>
             <input className="field__input" type="number" inputMode="numeric" min={5} max={300} required value={minutes} onChange={(e) => setMinutes(e.target.value)} />

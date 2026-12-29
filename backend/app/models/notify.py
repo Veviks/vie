@@ -20,6 +20,7 @@ class NotificationType(enum.StrEnum):
     food_over = "food_over"
     task_due = "task_due"
     mail_summary = "mail_summary"
+    sit_on_it = "sit_on_it"
     test = "test"
 
 
@@ -47,6 +48,8 @@ class Notification(Base):
     feedback: Mapped[Feedback | None] = mapped_column(Enum(Feedback, name="notification_feedback"))
     # The expense a money alert is about, so "It was planned" can be traced back to it.
     expense_id: Mapped[int | None] = mapped_column(ForeignKey("expenses.id", ondelete="SET NULL"))
+    # What a reminder was about ("task:12"), so the next one is about something else.
+    topic: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

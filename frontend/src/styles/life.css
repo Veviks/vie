@@ -1,0 +1,1404 @@
+/* The friends, the bubble on Home, and the screens built around them. */
+
+.friend,
+.friend-box {
+  display: block;
+  flex-shrink: 0;
+}
+
+.friend {
+  overflow: visible;
+}
+
+.friend__ink {
+  fill: var(--face);
+}
+
+.friend__glint {
+  fill: var(--white);
+}
+
+.friend__cheek {
+  fill: var(--cheek);
+  opacity: 0.32;
+}
+
+.friend__line {
+  fill: none;
+  stroke: var(--face);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.friend__line--brow {
+  stroke-width: 3;
+}
+
+.friend__line--glasses {
+  stroke-width: 2.5;
+}
+
+.friend__line--laugh {
+  fill: var(--tongue);
+}
+
+.friend__rim {
+  fill: none;
+  stroke: var(--white);
+  stroke-opacity: 0.5;
+  stroke-width: 3;
+}
+
+.friend__band {
+  fill: var(--white);
+}
+
+.friend__shade {
+  fill: var(--face);
+  opacity: 0.08;
+}
+
+.friend__spark {
+  fill: var(--money-mid);
+}
+
+.friend__spark--light {
+  fill: var(--white);
+}
+
+.with-friend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.with-friend > :last-child {
+  min-width: 0;
+}
+
+.with-friend .section-title,
+.night-card .section-title {
+  display: block;
+}
+
+/* Home: the top */
+.home-top {
+  position: relative;
+  margin: 0 calc(-1 * var(--screen-pad-x));
+  padding: 0 var(--screen-pad-x);
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+}
+
+html,
+body,
+.card,
+.bottom-nav {
+  transition: background-color 0.8s var(--ease);
+}
+
+.stars {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  fill: var(--white);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.home-hello {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.home-hello__text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.home-hello h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: var(--weight-display);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar--card {
+  background: var(--cards);
+}
+
+.living {
+  position: relative;
+  align-self: center;
+  width: 390px;
+  height: 356px;
+  margin: 0 -20px;
+}
+
+.living__plain {
+  display: none;
+  position: absolute;
+  left: 55px;
+  top: 38px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--white), var(--love-hi) 55%, var(--mind-hi));
+}
+
+.living--plain .living__plain {
+  display: block;
+}
+
+.living__orb {
+  position: absolute;
+  left: -45px;
+  top: -62px;
+  width: 480px;
+  height: 480px;
+  pointer-events: none;
+}
+
+.living__friend {
+  position: absolute;
+  left: 111px;
+  top: 94px;
+  width: 168px;
+  height: 168px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  will-change: transform;
+}
+
+.living__friend[aria-pressed="true"] {
+  z-index: 1;
+}
+
+.living__value {
+  position: absolute;
+  z-index: 2;
+  left: 95px;
+  top: 232px;
+  width: 200px;
+  height: 64px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--face);
+  line-height: 1.15;
+}
+
+.living__value strong,
+.living__value span {
+  display: block;
+  font-size: 14px;
+}
+
+.living__value strong {
+  font-size: 32px;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--number-tracking);
+}
+
+.living__error {
+  padding: 140px 40px 0;
+  text-align: center;
+}
+
+.crew-chips {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.crew-chip {
+  height: 70px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 22px;
+  background: var(--cards);
+  color: var(--text);
+  line-height: 1.2;
+  text-align: left;
+  transition:
+    background-color 0.4s,
+    color 0.4s;
+}
+
+.crew-chip > span {
+  display: block;
+}
+
+.crew-chip__value {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: var(--weight-base);
+  letter-spacing: var(--title-tracking);
+  white-space: nowrap;
+}
+
+.crew-chip__name {
+  font-size: 13px;
+}
+
+.crew-chip__bar {
+  height: 5px;
+  margin-top: 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.crew-chip__bar > span {
+  display: block;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bar);
+  transition: width 0.6s;
+}
+
+.crew-chip--on {
+  background: var(--mine);
+  color: var(--face);
+}
+
+.crew-chip--on .crew-chip__bar > span {
+  background: var(--face);
+}
+
+.home-says {
+  min-height: 84px;
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.home-says p {
+  margin: 0;
+  font-size: 21px;
+  font-weight: var(--weight-base);
+  letter-spacing: var(--title-tracking);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.friend-panel {
+  margin: 6px 0 14px;
+}
+
+.friend-panel__open {
+  align-self: center;
+  height: var(--touch);
+  margin: 0 0 10px;
+  background: var(--cards);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.day-line {
+  position: relative;
+  height: 62px;
+  margin-top: 6px;
+}
+
+.day-line__line {
+  position: absolute;
+  inset: 21px 0 auto;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.day-line__dot {
+  position: absolute;
+  top: 17px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: var(--background);
+}
+
+.day-line__dot--past {
+  background: currentColor;
+}
+
+.day-line__now {
+  position: absolute;
+  top: 7px;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--text) 0 4px, var(--cards) 4.5px);
+  pointer-events: none;
+}
+
+.day-line input {
+  position: absolute;
+  left: -14px;
+  top: 0;
+  width: calc(100% + 28px);
+  height: var(--touch);
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.day-line input:focus-visible + .day-line__now {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.day-line__text {
+  position: absolute;
+  inset: auto 0 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+/* Tell Vie anything */
+.tell {
+  position: relative;
+  z-index: 3;
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tell__bar,
+.talk__own {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 56px;
+  padding: 6px 6px 6px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--cards);
+}
+
+.tell__bar:focus-within,
+.talk__own:focus-within {
+  outline: 2px solid var(--text);
+}
+
+.tell__bar input,
+.talk__own input {
+  flex: 1;
+  min-width: 0;
+  height: var(--touch);
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+}
+
+.tell__bar button,
+.talk__own button {
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--cards);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tell__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px 14px;
+  border-radius: var(--radius-card);
+  background: var(--cards);
+  box-shadow: var(--shadow);
+}
+
+.tell__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.tell__row .eyebrow {
+  display: block;
+}
+
+.tell__dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.tell__says,
+.tell__answer {
+  margin: 0;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.tell__says {
+  padding: 12px 16px;
+  border-radius: var(--radius-row);
+  background: var(--money-tint);
+}
+
+.tell__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.tell__hints {
+  position: absolute;
+  bottom: 64px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tell__hints button {
+  height: var(--touch);
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--cards);
+  box-shadow: var(--shadow);
+}
+
+/* Home: the cards below */
+.night-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--mind-tint);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.night-card__moon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  box-shadow: inset -11px -4px 0 0 var(--mind-mid);
+}
+
+.card-link {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tick-face {
+  flex: none;
+}
+
+.tick-face circle {
+  transition: fill var(--dur) var(--ease);
+}
+
+.tick-face__line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.tick-face__line--done {
+  stroke: var(--face);
+}
+
+.tick-face--done {
+  animation: tick-pop 420ms var(--ease);
+}
+
+@keyframes tick-pop {
+  40% {
+    transform: scale(1.18) rotate(-6deg);
+  }
+}
+
+.filter-chip--list.filter-chip--on {
+  background: var(--mind-mid);
+  color: var(--face);
+}
+
+.filter-chip--moved {
+  background: var(--body-mid);
+  color: var(--face);
+}
+
+/* The meals sit under their label. */
+.tile:not(.tile--body) .tile__foot {
+  margin-top: 4px;
+}
+
+.tile__detail {
+  margin-top: auto;
+  color: var(--subtleText);
+}
+
+.tile--body {
+  background: var(--body-tint);
+}
+
+.tile--body .friend-box {
+  margin-left: -4px;
+}
+
+/* A time you pick from a list */
+.time-field__button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  color: var(--text);
+}
+
+.time-field__button--open {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.time-field__button--card {
+  background: var(--cards);
+}
+
+.time-field__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.time-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-input);
+  background: var(--inset);
+  scroll-margin: 20px 0 calc(100px + env(safe-area-inset-bottom));
+}
+
+.sheet .time-list {
+  scroll-margin: 12px 0;
+}
+
+.time-list__times {
+  position: relative;
+  max-height: 224px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.time-list__time {
+  width: 100%;
+  height: var(--touch);
+  padding: 0 14px;
+  border: none;
+  border-radius: 18px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.time-list__time--on {
+  background: var(--mind-mid);
+  color: var(--face);
+}
+
+.time-list__length {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.time-list__quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.time-list__chip,
+.time-list__other {
+  min-height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--cards);
+  font-size: 14px;
+}
+
+.time-list__other {
+  color: var(--subtleText);
+}
+
+.todo-time .time-list {
+  background: var(--cards);
+}
+
+.todo-time .time-list__chip,
+.todo-time .time-list__other {
+  background: var(--inset);
+}
+
+.field-grid {
+  align-items: start;
+}
+
+/* Money and Body: the friend on its coin */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero__coin {
+  align-self: center;
+  width: 236px;
+  height: 236px;
+  border: 9px solid var(--cards);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero__coin--money {
+  background: radial-gradient(circle at 32% 26%, var(--white) 0 9%, var(--money-hi) 38%, var(--money-tint) 74%, var(--money-mid));
+  box-shadow: 0 0 34px var(--money-tint);
+}
+
+.hero__coin--body {
+  background: radial-gradient(circle at 32% 26%, var(--white) 0 9%, var(--body-hi) 38%, var(--body-tint) 74%, var(--body-mid));
+  box-shadow: 0 0 34px var(--body-tint);
+}
+
+:root[data-palette="ink"] .hero__coin,
+:root[data-palette="night"] .hero__coin {
+  background: radial-gradient(circle at 32% 26%, var(--softTone), var(--inset) 70%);
+}
+
+.hero__text {
+  text-align: center;
+}
+
+.hero__text > * {
+  display: block;
+}
+
+.hero__value {
+  font-size: 46px;
+  font-weight: var(--weight-display);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.hero__label {
+  font-size: 16px;
+}
+
+.hero__text p {
+  margin: 10px 0 0;
+  color: var(--subtleText);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.hero .text-button {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.segmented--money .segmented__option--on {
+  background: var(--money-tint);
+  color: var(--text);
+}
+
+.sit-card__why,
+.sit-card__saved {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.sit-card__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sit-card__row a {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sit-card__row strong {
+  display: block;
+  font-size: 15px;
+  font-weight: var(--weight-strong);
+}
+
+.button--veil {
+  background: color-mix(in srgb, var(--cards) 72%, transparent);
+  color: inherit;
+}
+
+.button--card {
+  background: var(--cards);
+  color: var(--text);
+}
+
+.button--soft {
+  background: var(--inset);
+  color: var(--text);
+}
+
+.body-day__num--done,
+.body-day__num--planned,
+.body-day__num--rest {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.body-day__num--done {
+  background: var(--body-mid);
+  color: var(--face);
+}
+
+.body-day__num--planned {
+  box-shadow: inset 0 0 0 1.5px var(--body-bar);
+}
+
+.body-week .body-week__legend {
+  display: block;
+  margin: 0;
+  text-align: center;
+}
+
+/* Full screens without the nav: good night, Sit on it */
+.screen--full {
+  padding-bottom: calc(var(--screen-pad-y) + env(safe-area-inset-bottom));
+}
+
+.sit {
+  text-align: center;
+}
+
+.sit header p,
+.sit__actions p {
+  margin: 6px 0 0;
+  color: var(--subtleText);
+}
+
+.sit__breath {
+  position: relative;
+  height: 310px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sit__air {
+  position: absolute;
+  left: calc(50% - 100px);
+  top: 55px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: var(--money-mid);
+  opacity: 0.6;
+  transform: scale(0.9);
+}
+
+.sit__air--wide {
+  left: calc(50% - 130px);
+  top: 25px;
+  width: 260px;
+  height: 260px;
+  background: var(--money-tint);
+  opacity: 1;
+}
+
+.sit__breath .friend-box {
+  position: relative;
+}
+
+.sit__word {
+  margin: 0;
+  font-size: 19px;
+  font-weight: var(--weight-base);
+}
+
+.sit__facts {
+  margin-top: 10px;
+}
+
+.sit__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.sit__facts strong {
+  font-weight: var(--weight-strong);
+  text-align: right;
+}
+
+.sit__actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sit__actions p {
+  min-height: 22px;
+  margin: 0 0 4px;
+}
+
+.sit__more {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.goodnight {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.goodnight .title {
+  margin-top: 52px;
+  font-size: 27px;
+  text-align: center;
+}
+
+.goodnight__close {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.goodnight__cloud {
+  align-self: center;
+  width: min(230px, 32dvh);
+  margin: 26px 0 14px;
+  overflow: visible;
+}
+
+.goodnight__ink {
+  fill: var(--mood-ink);
+}
+
+.goodnight__mouth {
+  fill: none;
+  stroke: var(--mood-ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.moods {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.moods__one {
+  height: 46px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--cards);
+  font-size: 14px;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.moods__one--on {
+  background: var(--tone);
+  color: var(--mood-ink);
+}
+
+.goodnight__field {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.goodnight__field input {
+  height: 54px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 20px;
+  background: var(--cards);
+  font-size: 16px;
+}
+
+.goodnight__end {
+  margin-top: auto;
+  padding-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.goodnight__end p:first-child {
+  min-height: 21px;
+  margin: 0;
+  text-align: center;
+  color: var(--subtleText);
+}
+
+/* The year */
+.bottom-nav__tab--year {
+  font-size: 15px;
+}
+
+/* Five tabs on a narrow phone. */
+@media (max-width: 1023px) {
+  .bottom-nav:has(.bottom-nav__tab--year) .bottom-nav__tab {
+    min-width: var(--touch);
+    padding: 0 10px;
+  }
+
+  .bottom-nav:has(.bottom-nav__tab--year) .bottom-nav__tab--active {
+    padding: 0 16px;
+    gap: 6px;
+  }
+}
+
+.year-dots {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+
+.year-dots > span {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--subtleText) 18%, var(--background));
+}
+
+.year-dots .year-dots__today {
+  box-shadow:
+    0 0 0 1.5px var(--background),
+    0 0 0 3px var(--text);
+}
+
+.year-goals {
+  gap: 16px;
+}
+
+.year-goal__top {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.year-goal__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.year-goal__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--subtleText);
+}
+
+.year-goal__line strong {
+  font-weight: var(--weight-strong);
+  color: var(--text);
+}
+
+.year-goal__line span {
+  white-space: nowrap;
+}
+
+.year-goal .progress {
+  display: block;
+  margin: 6px 0 4px;
+}
+
+.year-goal .progress__fill {
+  display: block;
+}
+
+.year-goal__more {
+  margin-top: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-row);
+  background: var(--inset);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.year-goal__more .pill-input,
+.year-goal__more .button--soft {
+  background: var(--cards);
+}
+
+.year-goal__more p {
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* The talk about the year */
+.talk {
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.talk--middle {
+  justify-content: center;
+  text-align: center;
+}
+
+.talk__crowd {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 0;
+  justify-items: center;
+  margin: 18px 0 30px;
+}
+
+.talk__crowd--done {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.talk__title {
+  margin: 0;
+  font-size: 27px;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--number-tracking);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.talk__title--big {
+  font-size: 32px;
+}
+
+.talk__title--center {
+  text-align: center;
+}
+
+.talk__title--center + .talk__plan {
+  margin-top: 20px;
+}
+
+.talk__lead {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--subtleText);
+}
+
+.talk__lead--small {
+  margin: 6px 0 14px;
+  font-size: 15px;
+}
+
+.talk__next {
+  margin-top: auto;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.talk > .talk__next {
+  position: relative;
+  top: 0;
+}
+
+.talk > .chips,
+.talk__areas,
+.talk__options,
+.talk__plan {
+  margin-bottom: 20px;
+}
+
+.talk__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.talk__header .progress {
+  flex: 1;
+  background: color-mix(in srgb, var(--subtleText) 18%, var(--background));
+}
+
+.talk__header .progress__fill {
+  background: var(--love-bar);
+}
+
+.talk__friend {
+  margin: 14px 0 2px;
+}
+
+.talk__says {
+  min-height: 22px;
+  margin: 14px 0 6px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--subtleText);
+}
+
+.talk__dream {
+  height: 132px;
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: none;
+  border-radius: 24px;
+  resize: none;
+  background: var(--cards);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.talk__hint {
+  margin: 16px 0 8px;
+  color: var(--subtleText);
+}
+
+.talk__spark {
+  height: var(--touch);
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--love-tint);
+}
+
+.talk__areas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.talk__areas button {
+  height: 136px;
+  padding: 8px;
+  border: none;
+  border-radius: var(--radius-card);
+  background: var(--cards);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 17px;
+  font-weight: var(--weight-strong);
+}
+
+.talk__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.talk__options button {
+  min-height: 54px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 27px;
+  background: var(--cards);
+  font-size: 16px;
+  text-align: left;
+}
+
+.talk__areas button[aria-pressed="true"],
+.talk__options button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--textOnAccent);
+}
+
+.talk__own {
+  margin-top: auto;
+}
+
+.talk__plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.talk__goal {
+  padding: 14px 16px 12px 12px;
+  border-radius: var(--radius-card);
+  background: var(--cards);
+}
+
+.talk__goal h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--title-tracking);
+  line-height: 1.2;
+}
+
+.talk__goal p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.talk__goal .talk__said {
+  margin: 8px 6px;
+}
+
+.talk__sizes {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.talk__sizes button {
+  flex: 1;
+  height: var(--touch);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--inset);
+}
+
+.talk__sizes button:disabled {
+  opacity: 0.5;
+}
+
+.talk__settled {
+  padding: 16px 20px;
+  border-radius: 24px;
+  background: var(--cards);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 17px;
+}
+
+.talk__settled strong {
+  font-weight: var(--weight-strong);
+}
+
+.talk__end {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+}
+
+@media (min-width: 1024px) {
+  /* The top of Home, the coin and the year's dots stay whole, across the columns. */
+  .screen--wide > :is(.home-top, .year-dots, .talk) {
+    column-span: all;
+  }
+
+  .screen--wide > .home-top {
+    max-width: 560px;
+    margin: 0 auto 28px;
+  }
+
+  .screen--wide > .year-dots {
+    grid-template-columns: repeat(31, minmax(0, 1fr));
+    max-width: 760px;
+    gap: 6px;
+  }
+
+  .screen--wide > .talk {
+    min-height: calc(100dvh - 104px);
+  }
+
+  .screen--full {
+    max-width: 480px;
+  }
+
+  /* No sidebar on these, so they sit in the middle of the window. */
+  body:has(.screen--full) {
+    padding-left: 0;
+  }
+
+  /* No icon, so its name lines up with the others'. */
+  .bottom-nav .bottom-nav__tab--year {
+    padding-left: 44px;
+    font-size: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick-face--done {
+    animation: none;
+  }
+
+  html,
+  body,
+  .card,
+  .bottom-nav,
+  .crew-chip,
+  .crew-chip__bar > span {
+    transition: none;
+  }
+}

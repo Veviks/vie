@@ -1,6 +1,7 @@
 """The manifesto: free writing, with every saved version kept."""
 
 import logging
+import re
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
@@ -27,6 +28,12 @@ def current(db: DbSession, user: User) -> Manifesto | None:
 
 def word_count(text: str) -> int:
     return len(text.split())
+
+
+def sentences(text: str) -> list[str]:
+    """Their own sentences, short enough for a notification."""
+    found = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
+    return [s for s in found if 3 <= len(s.split()) <= 30]
 
 
 def save(db: DbSession, user: User, text: str) -> tuple[Manifesto, bool]:

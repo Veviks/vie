@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
 
+import { yearApi } from "../life";
+import { useAsync } from "../useAsync";
 import { VieIcon } from "./VieIcon";
 
 const icon = (path: ReactNode) => (
@@ -33,6 +35,17 @@ const more = [
   { to: "/account", label: "Account" },
 ];
 
+/** The year has its own tab around New Year; the rest of the year it's reached from Manifesto. */
+function YearTab() {
+  const tab = useAsync(() => yearApi.tab(), []);
+  if (!tab.data?.open) return null;
+  return (
+    <NavLink to="/year" className={({ isActive }) => "bottom-nav__tab bottom-nav__tab--year" + (isActive ? " bottom-nav__tab--active" : "")}>
+      {tab.data.year}
+    </NavLink>
+  );
+}
+
 /** The pill at the bottom on a phone; a sidebar on a computer. */
 export function BottomNav() {
   return (
@@ -51,6 +64,7 @@ export function BottomNav() {
           )}
         </NavLink>
       ))}
+      <YearTab />
       <div className="bottom-nav__more">
         {more.map((link) => (
           <NavLink key={link.to} to={link.to} className={({ isActive }) => "bottom-nav__link" + (isActive ? " bottom-nav__link--active" : "")}>

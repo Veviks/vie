@@ -55,7 +55,7 @@ textarea::placeholder {
 .card {
   background: var(--cards);
   border-radius: var(--radius-card);
-  padding: 22px 20px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -64,7 +64,6 @@ textarea::placeholder {
 .card--accent {
   background: var(--accent);
   color: var(--textOnAccent);
-  padding: 24px;
 }
 
 .eyebrow {
@@ -79,26 +78,25 @@ textarea::placeholder {
 
 .title {
   margin: 0;
-  font-size: 42px;
-  font-weight: var(--weight-thin);
+  font-size: 30px;
+  font-weight: var(--weight-display);
   letter-spacing: var(--number-tracking);
   line-height: 1.05;
 }
 
 .section-title {
   margin: 0;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: var(--weight-base);
+  letter-spacing: var(--title-tracking);
 }
 
 .manifesto-line {
   margin: 0;
-  font-family: var(--font-manifesto);
   font-size: 24px;
-  font-weight: var(--weight-thin);
-  text-transform: uppercase;
-  letter-spacing: var(--manifesto-tracking);
-  line-height: var(--manifesto-leading);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--title-tracking);
+  line-height: 1.25;
 }
 
 .body-text {
@@ -274,17 +272,15 @@ textarea::placeholder {
 .brand__name {
   margin: 0;
   font-size: 48px;
-  font-weight: var(--weight-thin);
+  font-weight: var(--weight-display);
   letter-spacing: -0.02em;
   line-height: 1;
 }
 
 .brand__tagline {
   margin: 0;
-  font-family: var(--font-manifesto);
-  font-weight: var(--weight-thin);
-  letter-spacing: var(--manifesto-tracking);
-  text-transform: uppercase;
+  font-weight: var(--weight-base);
+  letter-spacing: var(--title-tracking);
   font-size: 18px;
   line-height: 1.4;
 }
@@ -466,7 +462,7 @@ a.avatar {
 }
 
 .card--roomy {
-  gap: 18px;
+  gap: 14px;
 }
 
 .card--list {
@@ -477,6 +473,7 @@ a.avatar {
 
 .card__header {
   display: flex;
+  gap: 10px;
   justify-content: space-between;
   align-items: center;
 }
@@ -490,7 +487,7 @@ a.avatar {
 
 .big-number__value {
   font-size: 54px;
-  font-weight: var(--weight-thin);
+  font-weight: var(--weight-display);
   letter-spacing: var(--number-tracking);
   line-height: 1;
 }
@@ -521,7 +518,7 @@ a.avatar {
 
 .stat-pill__value {
   font-size: 22px;
-  font-weight: var(--weight-thin);
+  font-weight: var(--weight-display);
 }
 
 .stat-pill__label {
@@ -566,7 +563,7 @@ a.avatar {
   background: var(--background);
   text-align: center;
   font-size: 34px;
-  font-weight: 200;
+  font-weight: var(--weight-display);
   letter-spacing: 0.3em;
   font-variant-numeric: tabular-nums;
   user-select: all;
@@ -914,7 +911,7 @@ a.avatar {
   padding: 3px;
   border-radius: var(--radius-pill);
   border: none;
-  background: var(--softTone);
+  background: var(--switchOff);
   display: flex;
   justify-content: flex-start;
   transition: background 0.15s;
@@ -1010,7 +1007,7 @@ a.avatar {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--deepRose);
+  background: var(--unread);
 }
 
 .bell__dot {
@@ -1187,8 +1184,8 @@ a.avatar {
 }
 
 .schedule__row--next {
-  background: var(--accent);
-  color: var(--textOnAccent);
+  background: var(--mind-mid);
+  color: var(--face);
 }
 
 .schedule__time {
@@ -1199,7 +1196,7 @@ a.avatar {
 }
 
 .schedule__row--next .schedule__time {
-  color: var(--textOnAccent);
+  color: var(--face);
   opacity: 0.8;
 }
 
@@ -1293,18 +1290,18 @@ a.avatar {
 .progress {
   height: 8px;
   border-radius: var(--radius-pill);
-  background: var(--inset);
+  background: var(--softTone);
   overflow: hidden;
 }
 
 .progress__fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--text);
+  background: var(--money-bar);
 }
 
 .progress__fill--over {
-  background: var(--deepRose);
+  background: var(--love-bar);
 }
 
 .pace-row {
@@ -1339,7 +1336,7 @@ a.avatar {
 
 .budget-row .progress {
   height: 6px;
-  background: var(--cards);
+  background: var(--softTone);
 }
 
 .budget-row--ahead {
@@ -1348,7 +1345,7 @@ a.avatar {
 }
 
 .budget-row--ahead .progress__fill {
-  background: var(--deepRose);
+  background: var(--love-bar);
 }
 
 .budget-row__top {
@@ -1587,8 +1584,8 @@ a.avatar {
 }
 
 .pillar__name {
-  font-size: 36px;
-  font-weight: var(--weight-thin);
+  font-size: 24px;
+  font-weight: var(--weight-display);
   letter-spacing: var(--number-tracking);
   line-height: 1;
 }
@@ -2072,12 +2069,12 @@ a.avatar {
 }
 
 .body-day--today {
-  background: var(--accent);
-  color: var(--textOnAccent);
+  background: var(--inset);
+  color: var(--text);
 }
 
 .body-day--today .body-day__name {
-  color: var(--textOnAccent);
+  color: var(--text);
   opacity: 0.8;
 }
 
@@ -2124,9 +2121,9 @@ a.avatar {
 }
 
 .workout-card {
-  background: var(--softTone);
-  border-radius: var(--radius-group);
-  padding: 24px 20px;
+  background: var(--body-tint);
+  border-radius: var(--radius-card);
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -2141,8 +2138,8 @@ a.avatar {
 }
 
 .workout-card__title {
-  font-size: 36px;
-  font-weight: var(--weight-thin);
+  font-size: 27px;
+  font-weight: var(--weight-display);
   letter-spacing: var(--number-tracking);
   line-height: 1;
 }
@@ -2238,7 +2235,7 @@ a.avatar {
 
 .rest-timer__time {
   font-size: 28px;
-  font-weight: var(--weight-thin);
+  font-weight: var(--weight-display);
   letter-spacing: var(--number-tracking);
   font-variant-numeric: tabular-nums;
 }
@@ -2509,7 +2506,7 @@ a.avatar {
 
 .tile__count strong {
   font-size: 40px;
-  font-weight: var(--weight-thin);
+  font-weight: var(--weight-display);
   line-height: 1;
   color: var(--text);
 }
@@ -2554,12 +2551,12 @@ a.avatar {
 }
 
 .tile__meal-dot {
-  width: 14px;
-  height: 14px;
+  width: 20px;
+  height: 20px;
   box-sizing: border-box;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--money-mid);
 }
 
 .tile__meal--missing .tile__meal-dot {
@@ -2882,16 +2879,14 @@ a.avatar {
 
 .found-pillar__name {
   font-size: 24px;
-  font-weight: var(--weight-thin);
+  font-weight: var(--weight-display);
   letter-spacing: -0.02em;
   line-height: 1;
 }
 
 .found-pillar__line {
-  font-family: var(--font-manifesto);
-  font-weight: var(--weight-thin);
-  letter-spacing: var(--manifesto-tracking);
-  text-transform: uppercase;
+  font-weight: var(--weight-base);
+  letter-spacing: var(--title-tracking);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -3082,7 +3077,7 @@ a.avatar {
 
 .finish-setup__title {
   font-size: 22px;
-  font-weight: var(--weight-thin);
+  font-weight: var(--weight-display);
 }
 
 /* To-do lists */
@@ -3296,7 +3291,7 @@ a.avatar {
 
 .calorie-plan__target {
   font-size: 24px;
-  font-weight: var(--weight-thin);
+  font-weight: var(--weight-display);
   letter-spacing: var(--number-tracking);
 }
 
@@ -3393,7 +3388,7 @@ a.avatar {
 
 .goal-stepper .icon-button {
   font-size: 22px;
-  font-weight: 300;
+  font-weight: var(--weight-base);
   background: var(--inset);
 }
 
@@ -3401,7 +3396,7 @@ a.avatar {
   min-width: 2ch;
   text-align: center;
   font-size: 56px;
-  font-weight: 200;
+  font-weight: var(--weight-display);
   letter-spacing: -0.03em;
 }
 
@@ -3470,11 +3465,11 @@ a.avatar {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: var(--radius-pill);
-  background: var(--text);
+  background: var(--money-bar);
 }
 
 .compare__row--up .compare__fill {
-  background: var(--deepRose);
+  background: var(--love-bar);
 }
 
 .compare__usual,
@@ -3485,7 +3480,7 @@ a.avatar {
   height: 14px;
   margin-left: -1px;
   border-radius: 1px;
-  background: var(--mauve);
+  background: var(--mind-bar);
 }
 
 .compare__legend {
@@ -3572,7 +3567,7 @@ a.avatar {
 
 .food-stat__value {
   font-size: 22px;
-  font-weight: var(--weight-thin);
+  font-weight: var(--weight-display);
   letter-spacing: var(--number-tracking);
 }
 
@@ -3703,7 +3698,7 @@ a.avatar {
   overflow: hidden;
   padding: 1px 4px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--chip, var(--mauve)) 26%, var(--cards));
+  background: color-mix(in srgb, var(--chip, var(--mind-bar)) 26%, var(--cards));
   color: var(--text);
   font-size: 10px;
   line-height: 1.35;
@@ -3764,7 +3759,7 @@ a.avatar {
     gap: 12px;
     padding: 0 8px 28px;
     font-size: 26px;
-    font-weight: var(--weight-thin);
+    font-weight: var(--weight-display);
     letter-spacing: -0.02em;
   }
 

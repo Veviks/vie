@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F4F1F0" />
+    <meta name="theme-color" content="#FDF1F4" />
     <meta name="description" content="A whole life, and you on it." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Vie" />
@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@100;200;300;400&family=Noto+Serif+Display:wght@100;200;300;400&family=Heebo:wght@100;200;300;400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@200;300;400&family=Heebo:wght@200;300;400&display=swap"
     />
     <!-- The card shown when the link is shared. The image is public/share.jpg, 1200 x 630. -->
     <meta property="og:type" content="website" />
@@ -39,13 +39,13 @@
     <style>
       /* Paints before the app loads, so there's no white flash. Colors mirror tokens.css.
          One background color: the icon is drawn straight onto it. */
-      :root { --intro-bg: #f4f1f0; --intro-mark: #3e1525; --intro-name: #2c2627; --intro-tag: #6e6366; }
+      :root { --intro-bg: #fdf1f4; --intro-mark: #4a3b4f; --intro-name: #4a3b4f; --intro-tag: #7a6a80; }
       :root[data-palette="paper"] { --intro-bg: #f4f4f3; --intro-mark: #141414; --intro-name: #141414; --intro-tag: #5e5e5c; }
-      :root[data-palette="ink"] { --intro-bg: #0f0f0f; --intro-mark: #ffffff; --intro-name: #f4f4f3; --intro-tag: #a3a3a1; }
+      :root[data-palette="ink"] { --intro-bg: #141414; --intro-mark: #ffffff; --intro-name: #f4f4f3; --intro-tag: #a3a3a1; }
       :root[data-palette="pop"] { --intro-bg: #f5f5f4; --intro-mark: #2f5bff; --intro-name: #121212; --intro-tag: #5c5c5a; }
       :root[data-palette="ocean"] { --intro-bg: #eef3f6; --intro-mark: #0f2e45; --intro-name: #1d2a33; --intro-tag: #586a77; }
       :root[data-palette="sage"] { --intro-bg: #f1f3ee; --intro-mark: #22361a; --intro-name: #252a23; --intro-tag: #606a5b; }
-      :root[data-palette="night"] { --intro-bg: #141213; --intro-mark: #f8e4e8; --intro-name: #f2eceb; --intro-tag: #a99fa1; }
+      :root[data-palette="night"] { --intro-bg: #181516; --intro-mark: #f8e4e8; --intro-name: #f2eceb; --intro-tag: #a99fa1; }
       html, body { margin: 0; background: var(--intro-bg); }
       #intro {
         position: fixed; inset: 0; z-index: 100;
@@ -68,10 +68,9 @@
         transform-origin: 34.6px 13.4px; transform: scale(0);
         animation: pop 600ms 1050ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
       }
-      .intro__name { font-size: 44px; font-weight: 200; letter-spacing: -0.02em; line-height: 1; color: var(--intro-name);
+      .intro__name { font-size: 44px; font-weight: 200; letter-spacing: -0.03em; line-height: 1; color: var(--intro-name);
         opacity: 0; animation: intro-up 700ms 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
-      .intro__tag { font-family: "Noto Serif Display", Didot, Georgia, serif; font-weight: 200; font-size: 15px;
-        letter-spacing: 0.08em; text-transform: uppercase; color: var(--intro-tag);
+      .intro__tag { font-size: 16px; color: var(--intro-tag);
         opacity: 0; animation: intro-up 700ms 1450ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
       @keyframes draw { to { stroke-dashoffset: 0; } }
       @keyframes pop { to { transform: scale(1); } }

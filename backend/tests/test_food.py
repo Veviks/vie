@@ -207,7 +207,7 @@ def test_gap_and_summary_alerts(client: TestClient, db: Any, claude: FakeClaude)
     assert food.check_user(db, user, _at(13, 30).astimezone(UTC)) == 1  # lunch time, no lunch
     assert food.check_user(db, user, _at(14).astimezone(UTC)) == 0  # once per meal
     gap = db.scalar(select(Notification).where(Notification.type == NotificationType.food_gap))
-    assert gap.title == "Lunch time"
+    assert gap.title == "Had lunch yet?"
 
     assert food.check_user(db, user, _at(20, 45).astimezone(UTC)) == 1  # the summary
     assert food.check_user(db, user, _at(21).astimezone(UTC)) == 0
@@ -493,7 +493,7 @@ def test_a_coffee_is_not_lunch(client: TestClient, db: Any, claude: FakeClaude) 
     assert food.check_user(db, user, _at(13, 20).astimezone(UTC)) == 1
     alert = db.scalar(select(Notification).where(Notification.type == NotificationType.food_gap))
     call = [c for c in claude.calls if "one food notification" in c["system"]][-1]
-    assert alert.title == "Lunch time"
+    assert alert.title == "Had lunch yet?"
     assert "Last thing logged: 10:51 AM." in call["content"]
     # A real lunch at 1:30 means no dinner nag until dinner time, and none at all after dinner
     lunch = body.add_meal(db, user, "chicken and rice", eaten_at=_at(13, 30).astimezone(UTC))

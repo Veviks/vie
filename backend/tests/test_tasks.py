@@ -152,8 +152,8 @@ def test_timed_task_reminds_once_at_its_time(client: TestClient, db: Any) -> Non
     assert tasks.send_due(db, due + timedelta(minutes=2)) == 1
     assert tasks.send_due(db, due + timedelta(minutes=3)) == 0  # once
     sent = db.scalars(select(Notification)).all()
-    assert [(n.user_id, n.type, n.body) for n in sent] == [
-        (user.id, NotificationType.task_due, "call mom")
+    assert [(n.user_id, n.type, n.title, n.body) for n in sent] == [
+        (user.id, NotificationType.task_due, "Call mom", "You wanted to do this at 5 PM.")
     ]
 
     # Moved to a new time: it reminds again then. Done tasks stay quiet.

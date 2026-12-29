@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -8,9 +8,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.config import get_settings
-from app.models import Manifesto, Notification, Pillar, User
-from app.schemas.user import SettingsUpdate
-from app.services import agent, money, pillars, reminders, user_settings
+from app.models import Manifesto, Pillar, User
+from app.services import agent, money, pillars
 from tests.conftest import make_user
 
 TEXT = (
@@ -179,50 +178,6 @@ def test_manifestos_are_private(client: TestClient, db: Any, claude: FakeClaude)
     assert client.get("/api/pillars/today", headers=noa).json() == []
 
 
-# Reminders from pillars
-
-
-def _with_pillars(client: TestClient, db: Any, claude: FakeClaude) -> User:
-    user, headers = make_user(db, "eva@example.com", "Eva")
-    user_settings.update_for_user(
-        db, user, SettingsUpdate(reminder_times=[time(8, 0), time(13, 0)])
-    )
-    claude.replies.append(GOOD)
-    client.put("/api/manifesto", headers=headers, json={"text": TEXT})
-    return user
-
-
-def test_claude_picks_the_pillar_for_a_reminder(
-    client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    user = _with_pillars(client, db, claude)
-    monkeypatch.setattr(reminders, "style_for", lambda day, slot: "me")
-    claude.replies.append({"pillar": "Money", "body": "One question before any purchase today."})
-    title, body = reminders.pillar_text(db, user, user.settings.reminder_tone, time(13, 0), 1)  # type: ignore[misc, union-attr]
-    assert (title, body) == ("From your Money pillar", "One question before any purchase today.")
-    sent = claude.calls[-1]
-    assert sent["schema"]["properties"]["pillar"]["enum"] == ["Love", "Money", "Body"]
-    assert f"Their manifesto:\n{TEXT}" in sent["content"]
-    assert "Reminders already sent today:\n- none" in sent["content"]
-    assert "Inspire, don't instruct" in sent["system"]
-    assert sent["content"].endswith("Style: me")
-
-
-def test_a_reminder_asks_claude_once_in_its_catch_up_window(
-    client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    user = _with_pillars(client, db, claude)
-    monkeypatch.setattr(reminders, "style_for", lambda day, slot: "me")
-    claude.replies.append({"pillar": "Love", "body": "I make room for the people I love."})
-    before = len(claude.calls)
-    tz = ZoneInfo(user.timezone)
-    one_pm = datetime.combine(money.local_today(user), time(13, 0), tz).astimezone(UTC)
-    assert reminders.send_due(db, one_pm) == 1
-    for minute in (1, 2, 5, 9):  # the scheduler runs every minute
-        assert reminders.send_due(db, one_pm + timedelta(minutes=minute)) == 0
-    assert len(claude.calls) == before + 1
-
-
 def test_background_jobs_leave_room_for_what_the_user_does(
     client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -235,56 +190,6 @@ def test_background_jobs_leave_room_for_what_the_user_does(
     assert ask("food_photo") and ask("food")  # the rest is for the user
     assert ask("food_photo") is None
     assert agent.limit_reached(db, user)
-
-
-def test_reminders_take_turns_between_styles() -> None:
-    day = date(2026, 11, 1)
-    assert {reminders.style_for(day, slot) for slot in range(3)} == {"me", "why", "quote"}
-
-
-def test_a_quote_reminder_is_a_real_quote_claude_only_picks(
-    client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from app.services import quotes
-
-    user = _with_pillars(client, db, claude)
-    monkeypatch.setattr(reminders, "style_for", lambda day, slot: "quote")
-    claude.replies.append({"pillar": "Love", "quote_id": "lorde-care"})
-    title, body = reminders.pillar_text(db, user, user.settings.reminder_tone, time(13, 0), 1)  # type: ignore[misc, union-attr]
-    assert title == "From your Love pillar"
-    assert body == quotes.as_body(quotes.BY_ID["lorde-care"])
-    assert "Audre Lorde" in body
-    enum = claude.calls[-1]["schema"]["properties"]["quote_id"]["enum"]
-    assert set(enum) == {q.id for q in quotes.QUOTES}
-
-
-def test_without_claude_a_quote_reminder_is_still_a_real_quote(
-    client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from app.services import quotes
-
-    user = _with_pillars(client, db, claude)
-    monkeypatch.setattr(reminders, "style_for", lambda day, slot: "quote")
-    monkeypatch.setattr(get_settings(), "anthropic_api_key", "")
-    _, body = reminders.pillar_text(db, user, user.settings.reminder_tone, time(8, 0), 0)  # type: ignore[misc, union-attr]
-    assert body in {quotes.as_body(q) for q in quotes.QUOTES}
-
-
-def test_without_claude_reminders_take_turns(
-    client: TestClient, db: Any, claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    user = _with_pillars(client, db, claude)
-    monkeypatch.setattr(get_settings(), "anthropic_api_key", "")
-    monkeypatch.setattr(reminders, "style_for", lambda day, slot: "me")
-    tz = ZoneInfo(user.timezone)
-    eight = datetime.combine(money.local_today(user), time(8, 0, 30), tz).astimezone(UTC)
-    if eight > datetime.now(UTC):
-        pytest.skip("needs 8 AM to have passed today")
-    reminders.send_due(db, eight)
-    n = db.scalar(select(Notification))
-    # Without Claude, the body is one of their own manifesto sentences, not a task-like line.
-    assert n.title == "From your Love pillar"
-    assert n.body in reminders._manifesto_lines(TEXT)
 
 
 def test_morning_job_makes_pillars_at_six(client: TestClient, db: Any, claude: FakeClaude) -> None:

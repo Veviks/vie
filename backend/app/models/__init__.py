@@ -18,6 +18,15 @@ from app.models.tasks import Task, TaskList
 from app.models.user import MoneyHarshness, ReminderTone, User, UserSettings
 from app.models.whatsapp import Direction, WhatsAppMessage
 from app.models.wishes import WishItem
+from app.models.year import (
+    CheckIn,
+    Pause,
+    SmallThing,
+    SmallThingLog,
+    YearGoal,
+    YearGoalLog,
+    YearTalk,
+)
 
 __all__ = [
     "Meal",
@@ -52,4 +61,11 @@ __all__ = [
     "UserSettings",
     "WhatsAppMessage",
     "WishItem",
+    "CheckIn",
+    "Pause",
+    "SmallThing",
+    "SmallThingLog",
+    "YearGoal",
+    "YearGoalLog",
+    "YearTalk",
 ]

@@ -257,6 +257,11 @@ def reminder_key(task: Task) -> str:
     return f"task:{task.id}:{task.due_at.astimezone(UTC).isoformat()}"
 
 
+def _clock(at: datetime, user: User) -> str:
+    local = at.astimezone(ZoneInfo(user.timezone))
+    return local.strftime("%-I:%M %p").replace(":00 ", " ")
+
+
 def send_due(db: DbSession, now: datetime | None = None) -> int:
     """Run every minute by the scheduler: a notification for each open task that's due now."""
     now = now or datetime.now(UTC)
@@ -277,8 +282,8 @@ def send_due(db: DbSession, now: datetime | None = None) -> int:
             db,
             user,
             NotificationType.task_due,
-            title="Reminder",
-            body=task.text,
+            title=task.text[:1].upper() + task.text[1:],
+            body=f"You wanted to do this at {_clock(task.due_at, user)}.",
             dedupe_key=reminder_key(task),
             deep_link="/",
             scheduled_for=task.due_at,

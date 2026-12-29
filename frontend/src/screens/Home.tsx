@@ -1,77 +1,131 @@
-import { useRef } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { useMe } from "../auth";
-import { Bell } from "../components/Bell";
-import { CategoryBar } from "../components/CategoryBar";
-import { MailCard } from "../components/MailCard";
-import { DemoNote } from "../components/DemoNote";
-import { ManifestoCard } from "../components/ManifestoCard";
-import { QuickLog } from "../components/QuickLog";
-import { ScheduleCard } from "../components/ScheduleCard";
-import { TodoCard } from "../components/TodoCard";
-import { shekels } from "../format";
 import { bodyApi, clock, mealLabel, type BodyToday, type MealType } from "../body";
 import { calendarApi } from "../calendar";
+import { Bell } from "../components/Bell";
+import { Bubble, CrewChips } from "../components/Bubble";
+import { CategoryBar } from "../components/CategoryBar";
+import { DayLine, type Moment } from "../components/DayLine";
+import { DemoNote } from "../components/DemoNote";
+import { Friend } from "../components/Friend";
+import { FriendPanel } from "../components/FriendPanel";
+import { MailCard } from "../components/MailCard";
+import { ManifestoCard } from "../components/ManifestoCard";
+import { ScheduleCard } from "../components/ScheduleCard";
+import { TellVie } from "../components/TellVie";
+import { TodoCard } from "../components/TodoCard";
+import { shekels } from "../format";
+import { AREA_NAMES } from "../friends";
+import { checkInApi, crewApi, type Crew } from "../life";
+import { hourIn, lookAt, useHour, useLook } from "../look";
+import { manifestoApi } from "../manifesto";
 import { moneyApi } from "../money";
 import { useAsync } from "../useAsync";
 
-const today = new Intl.DateTimeFormat("en-US", {
-  weekday: "long",
-  month: "long",
-  day: "numeric",
-});
+const HELLO = { morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening", night: "Good night" };
+const BEDTIME = 22.5;
 
 export function Home() {
   const me = useMe();
-  const quickLog = useRef<HTMLInputElement>(null);
+  const now = useHour(me.timezone);
+  const [looking, setLooking] = useState<number | null>(null); // the hour being looked at on the day line
+  const hour = looking ?? now;
+  const look = lookAt(hour);
+  useLook(look);
+
   const money = useAsync(() => moneyApi.today(), []);
   const schedule = useAsync(() => calendarApi.today(), []);
   const body = useAsync(() => bodyApi.today(), []);
-  const workoutsToday = body.data ? body.data.week.find((d) => d.date === body.data!.today)?.workouts.length || (body.data.suggestion ? 1 : 0) : 0;
-  const eventCount = schedule.data?.events.filter((e) => !e.all_day).length;
+  const crew = useAsync(() => crewApi.all(), []);
+  const pillars = useAsync(() => manifestoApi.pillars(), []);
+  const tonight = useAsync(() => checkInApi.tonight(), []);
+  const [changed, setChanged] = useState<Crew[] | null>(null); // the crew after a tick, until the next load
+  const [picked, setPicked] = useState<Crew["area"] | null>(null);
+  const [told, setTold] = useState(0);
+  const friends = changed ?? crew.data;
+  const friend = friends?.find((c) => c.area === picked);
+
+  const refresh = () => {
+    crew.reload();
+    setChanged(null);
+    money.reload();
+    body.reload();
+    schedule.reload();
+    setTold((n) => n + 1);
+  };
+
+  const moments = useMemo<Moment[]>(() => {
+    const at = (iso: string) => hourIn(me.timezone, new Date(iso));
+    return [
+      ...(schedule.data?.events ?? []).filter((e) => e.start && !e.all_day).map((e) => ({ hour: at(e.start!), text: e.title })),
+      ...(money.data?.expenses ?? []).map((e) => ({ hour: at(e.occurred_at), text: `${e.name}, ${shekels(e.amount)}` })),
+      ...(body.data?.meals ?? []).map((m) => ({ hour: at(m.eaten_at), text: mealLabel(m.meal_type) })),
+    ].filter((m) => m.hour >= 6);
+  }, [schedule.data, money.data, body.data, me.timezone]);
+
   const firstName = me.name.split(" ")[0] || "there";
+  const date = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: me.timezone }).format(new Date());
+
+  // What the line under the bubble says: the picked friend's own words, or the one who needs you most.
+  const needs = friends?.filter((c) => !c.empty).sort((a, b) => a.level - b.level)[0];
+  const speaking = friend ?? needs;
+  const pillar = friend && pillars.data?.find((p) => p.name.toLowerCase() === friend.area);
+  const line = pillar ? pillar.today_line : speaking ? speaking.line : "Tap someone to give them something small to look after.";
+  const why = pillar
+    ? pillar.reason
+      ? `Because: ${pillar.reason}`
+      : pillar.source_quote
+        ? `From: ${pillar.source_quote}`
+        : ""
+    : !friend && speaking
+      ? `${AREA_NAMES[speaking.area]} says. Tap anyone to hear more.`
+      : "";
 
   return (
     <>
-      <header className="home-header">
-        <Link to="/account" className="avatar" aria-label="Your account">
-          {firstName[0]?.toUpperCase()}
-        </Link>
-        <div className="header-actions">
-          <button type="button" className="icon-button" aria-label="Quick add" onClick={() => quickLog.current?.focus()}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
+      <div className="home-top">
+        {look === "night" && <Stars />}
+        <header className="home-hello">
+          <Link to="/account" className="avatar avatar--card" aria-label="Your account">
+            {firstName[0]?.toUpperCase()}
+          </Link>
+          <div className="home-hello__text">
+            <span>{date}</span>
+            <h1>
+              {HELLO[look as keyof typeof HELLO]}, {firstName}
+            </h1>
+          </div>
           <Bell />
-        </div>
-      </header>
-
-      <div className="greeting">
-        <span className="greeting__date">{today.format(new Date())}</span>
-        <h1 className="title">Hi, {firstName}</h1>
+        </header>
+        {friends ? (
+          <>
+            <Bubble crew={friends} picked={picked} asleep={hour >= BEDTIME || hour < 5} onPick={setPicked} />
+            <CrewChips crew={friends} picked={picked} onPick={setPicked} />
+            <div className="home-says" aria-live="polite">
+              <p>{line}</p>
+              {why && <span>{why}</span>}
+            </div>
+            {friend && <FriendPanel key={friend.area} friend={friend} onCrew={setChanged} />}
+          </>
+        ) : (
+          <div className="living" aria-busy={!crew.error}>
+            {crew.error && <p className="body-text living__error">{crew.error}</p>}
+          </div>
+        )}
+        <DayLine hour={now} moments={moments} onMove={setLooking} />
+        <TellVie onChange={refresh} />
       </div>
 
-      {money.data && (
-        <div className="stat-pills">
-          {schedule.data?.connected && eventCount !== undefined && (
-            <span className="stat-pill">
-              <span className="stat-pill__value">{eventCount}</span>
-              <span className="stat-pill__label">{eventCount === 1 ? "event" : "events"}</span>
-            </span>
-          )}
-          {body.data && (
-            <span className="stat-pill">
-              <span className="stat-pill__value">{workoutsToday}</span>
-              <span className="stat-pill__label">{workoutsToday === 1 ? "workout" : "workouts"}</span>
-            </span>
-          )}
-          <span className="stat-pill">
-            <span className="stat-pill__value">{shekels(money.data.today_total)}</span>
-            <span className="stat-pill__label">spent</span>
+      {tonight.data?.evening && !tonight.data.saved && (
+        <Link to="/goodnight" className="card night-card">
+          <span>
+            <span className="section-title">How did today feel?</span>
+            <span className="eyebrow">One tap and one line before bed</span>
           </span>
-        </div>
+          <span className="night-card__moon" aria-hidden="true" />
+        </Link>
       )}
 
       {me.is_demo && <DemoNote />}
@@ -84,75 +138,80 @@ export function Home() {
         </Link>
       )}
 
+      <TodoCard key={told} />
+
       <ManifestoCard />
 
-      <section className="card card--roomy">
-        <div className="card__header">
-          <h2 className="section-title">Money today</h2>
-          <Link to="/money" className="icon-button icon-button--muted" aria-label="Open money">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-          </Link>
-        </div>
+      {schedule.data && <ScheduleCard data={schedule.data} timeZone={me.timezone} />}
+
+      <Link to="/money" className="card card-link" aria-label="Money today">
+        <h2 className="section-title">Money today</h2>
         {money.error && <p className="body-text">{money.error}</p>}
         {money.data && (
           <>
-            <div className="big-number">
-              <span className="big-number__value">{shekels(money.data.today_total)}</span>
-              <span className="big-number__context">{shekels(money.data.week_total)} this week</span>
-            </div>
+            <span className="with-friend">
+              <Friend area="money" level={levelOf(friends, "money")} size={62} />
+              <span className="big-number">
+                <span className="big-number__value big-number__value--md">{shekels(money.data.today_total)}</span>
+                <span className="big-number__context">{shekels(money.data.week_total)} this week</span>
+              </span>
+            </span>
             <CategoryBar items={money.data.by_category} />
           </>
         )}
-        <QuickLog ref={quickLog} label="Log an expense" onLogged={money.reload} />
-      </section>
+      </Link>
 
-      {body.data && <BodyTiles data={body.data} />}
-
-      <TodoCard />
+      {body.data && <BodyTiles data={body.data} level={levelOf(friends, "body")} />}
 
       <MailCard timeZone={me.timezone} />
-
-      {schedule.data && <ScheduleCard data={schedule.data} timeZone={me.timezone} />}
     </>
+  );
+}
+
+const levelOf = (crew: Crew[] | null, area: Crew["area"]) => crew?.find((c) => c.area === area)?.level ?? 3;
+
+const STARS = [
+  [34, 96, 2],
+  [96, 70, 1.4],
+  [352, 92, 2],
+  [318, 128, 1.3],
+  [22, 236, 1.5],
+  [368, 262, 1.7],
+  [52, 366, 1.8],
+  [338, 380, 1.4],
+];
+
+function Stars() {
+  return (
+    <svg className="stars" width="390" height="420" viewBox="0 0 390 420" aria-hidden="true">
+      {STARS.map(([x, y, r]) => (
+        <circle key={x} cx={x} cy={y} r={r} />
+      ))}
+    </svg>
   );
 }
 
 const MAIN_MEALS: MealType[] = ["breakfast", "lunch", "dinner"];
 
-function BodyTiles({ data }: { data: BodyToday }) {
+function BodyTiles({ data, level }: { data: BodyToday; level: number }) {
   const { suggestion, goal, done_this_week: done } = data;
   const doneToday = data.week.find((d) => d.date === data.today)?.workouts ?? [];
   const logged = new Set(data.meals.map((m) => m.meal_type));
   const value = doneToday.length ? doneToday.map((w) => w.workout_type).join(", ") : suggestion ? suggestion.workout_type : "Your way";
-  const foot = doneToday.length ? "Done" : suggestion ? (suggestion.time ? clock(suggestion.time) : "Any time today") : "Log anything you do";
+  const when = doneToday.length ? "Done" : suggestion ? (suggestion.time ? clock(suggestion.time) : "Any time today") : "Log anything you do";
   return (
     <div className="tiles">
-      <Link to="/body" className="tile tile--soft">
+      <Link to="/body" className="tile tile--body">
         <span className="tile__label">Workout</span>
+        <Friend area="body" level={level} size={58} />
         <span className="tile__value">{value}</span>
-        <span className="tile__foot">
-          <span>{foot}</span>
-          {goal ? (
-            <>
-              <span className="tile__bars" aria-hidden="true">
-                {Array.from({ length: Math.min(goal, 7) }, (_, i) => (
-                  <span key={i} className={"tile__bar" + (i < done ? " tile__bar--on" : "")} />
-                ))}
-              </span>
-              <span className="tile__detail">
-                {done} of {goal} this week
-              </span>
-            </>
-          ) : null}
+        <span className="tile__detail">
+          {when}
+          {goal ? ` · ${done} of ${goal} this week` : ""}
         </span>
       </Link>
       <Link to="/body" className="tile">
         <span className="tile__label">Meals</span>
-        <span className="tile__count">
-          <strong>{MAIN_MEALS.filter((t) => logged.has(t)).length}</strong> of 3
-        </span>
         <span className="tile__foot">
           {MAIN_MEALS.map((t) => (
             <span key={t} className={"tile__meal" + (logged.has(t) ? "" : " tile__meal--missing")}>
@@ -161,6 +220,7 @@ function BodyTiles({ data }: { data: BodyToday }) {
             </span>
           ))}
         </span>
+        <span className="tile__detail">{MAIN_MEALS.filter((t) => logged.has(t)).length} of 3 today</span>
       </Link>
     </div>
   );

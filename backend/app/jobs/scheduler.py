@@ -12,6 +12,7 @@ from app.services import (
     mail,
     money_week,
     month_review,
+    pauses,
     pillars,
     reminders,
     tasks,
@@ -32,6 +33,11 @@ def run_reminders() -> None:
             tasks.send_due(db)
     except Exception:
         logger.exception("Task reminder job failed")
+    try:
+        with SessionLocal() as db:
+            pauses.send_due(db)
+    except Exception:
+        logger.exception("Sit on it job failed")
 
 
 def run_ahead_of_pace() -> None:

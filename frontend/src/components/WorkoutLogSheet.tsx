@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError } from "../api";
 import { bodyApi, type RoutineItem, type WorkoutLog } from "../body";
 import { addDays, todayIn } from "../format";
+import { TimeField } from "./TimeField";
 
 type Props = {
   log: WorkoutLog | null; // null = a new one
@@ -140,18 +141,15 @@ export function WorkoutLogSheet({ log, saved, timeZone, onClose, onSaved }: Prop
             <span className="field__label">Minutes (optional)</span>
             <input className="field__input" type="number" inputMode="numeric" min={5} max={300} placeholder="45" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
           </label>
-          <label className="field">
-            <span className="field__label">Time (optional)</span>
-            <input
-              className="field__input"
-              type="time"
-              value={timed ? at : ""}
-              onChange={(e) => {
-                setAt(e.target.value);
-                setTimed(!!e.target.value);
-              }}
-            />
-          </label>
+          <TimeField
+            label="Time (optional)"
+            value={timed ? at : ""}
+            onChange={(t) => {
+              setAt(t);
+              setTimed(true);
+            }}
+            onClear={() => setTimed(false)}
+          />
         </div>
 
         <label className="field">

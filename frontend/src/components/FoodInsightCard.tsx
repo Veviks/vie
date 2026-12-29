@@ -1,7 +1,7 @@
 import { clock, type FoodInsights, type Plate } from "../body";
 
 const n = (x: number) => x.toLocaleString("en-US");
-const swatches = ["var(--text)", "var(--mauve)", "var(--softTone)"];
+const swatches = ["var(--body-bar)", "var(--money-bar)", "var(--mind-bar)"];
 const VEG_GUIDE = 5;
 
 /** Today's read (plate balance and rhythm) and the summary of last week. Numbers from code. */

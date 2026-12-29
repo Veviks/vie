@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 
 import { alertsApi } from "../alerts";
 import { ApiError } from "../api";
 import { PageLoader } from "../components/Breath";
+import { Friend } from "../components/Friend";
 import { PillarCard } from "../components/PillarCard";
 import { RemindersCard, timeLabel } from "../components/RemindersCard";
 import { manifestoApi, type Manifesto as ManifestoData, type Pillar } from "../manifesto";
@@ -104,6 +106,16 @@ export function Manifesto() {
         </div>
       )}
 
+      <Link to="/year" className="card card-link year-link">
+        <span className="with-friend">
+          <Friend area="work" level={4} size={58} />
+          <span>
+            <span className="section-title">Your year</span>
+            <span className="eyebrow">What you want from it, and how far along you are</span>
+          </span>
+        </span>
+      </Link>
+
       <RemindersCard onChange={today.reload} />
 
       {slots.length > 0 && (
@@ -120,7 +132,7 @@ export function Manifesto() {
                 <span className="schedule__time">{timeLabel(s.at)}</span>
                 <span className="schedule__text">
                   <span>{s.sent ? s.body : i === nextIndex ? "Next reminder" : s.upcoming ? "Reminder" : "Not sent today"}</span>
-                  <span className="eyebrow">{s.sent ? s.title : s.upcoming ? "From the pillar you need most then" : ""}</span>
+                  <span className="eyebrow">{s.sent ? s.title : s.upcoming ? "About whatever is real for you then" : ""}</span>
                 </span>
               </div>
             ))}

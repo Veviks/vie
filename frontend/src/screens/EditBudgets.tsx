@@ -7,7 +7,7 @@ import { alertsApi } from "../alerts";
 import { amountInput, cycleLabel, ordinal, shekels } from "../format";
 import { moneyApi, type Budgets, type NextBudgets } from "../money";
 
-const swatches = ["var(--text)", "var(--deepRose)", "var(--softTone)", "var(--subtleText)", "var(--accent)", "var(--mauve)"];
+const swatches = ["var(--money-bar)", "var(--love-bar)", "var(--mind-bar)", "var(--body-bar)", "var(--work-bar)", "var(--home-bar)"];
 
 /** Typed "₪1,200" -> agorot, for the live total only. The server parses what gets saved. */
 function toAgorot(text: string): number {

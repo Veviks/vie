@@ -9,7 +9,7 @@ export function ScheduleCard({ data, timeZone }: { data: CalendarToday; timeZone
   return (
     <section className="card">
       <div className="card__header">
-        <h2 className="section-title">Schedule</h2>
+        <h2 className="section-title">Today</h2>
         <Link to="/calendar" className="alert__link">
           Open calendar
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

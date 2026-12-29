@@ -153,7 +153,7 @@ def test_it_goes_out_once_on_sunday_morning(db: Any, asked: list[dict[str, Any]]
     assert money_week.run(db, SEND_AT + timedelta(hours=1)) == 0
     assert _sent(db) == 1
     n = db.scalar(select(Notification))
-    assert (n.title, n.deep_link) == ("Your week in money", "/money")
+    assert (n.title, n.deep_link) == ("₪360 last week", "/money")
 
 
 def test_the_switch_and_demos_are_left_out(db: Any, asked: list[dict[str, Any]]) -> None:

@@ -204,17 +204,32 @@ def _system(db: DbSession, user: User, now: datetime) -> str:
     )
 
 
-def answer(db: DbSession, user: User, question: str, now: datetime | None = None) -> str:
-    """Claude's answer from the user's own data, or a short template if it can't."""
+def answer(
+    db: DbSession,
+    user: User,
+    question: str,
+    now: datetime | None = None,
+    *,
+    in_app: bool = False,
+) -> str:
+    """Claude's answer from the user's own data, or a short template if it can't. In the app
+    ("Tell Vie anything") it's one question at a time, without the WhatsApp conversation."""
     now = now or datetime.now(UTC)
     if agent.limit_reached(db, user):
         return LIMIT_REACHED
-    messages = _history(db, user, now) + [{"role": "user", "content": question[:MAX_QUESTION]}]
+    system = _system(db, user, now)
+    if in_app:
+        system = system.replace("question on WhatsApp", "question in the app").replace(
+            "Write a short WhatsApp reply", "Write a short reply"
+        )
+    messages = ([] if in_app else _history(db, user, now)) + [
+        {"role": "user", "content": question[:MAX_QUESTION]}
+    ]
     text = agent.converse(
         db,
         user,
         "ask",
-        system=_system(db, user, now),
+        system=system,
         messages=messages,
         tools=ask_tools.TOOLS,
         run_tool=ask_tools.runner(db, user),
