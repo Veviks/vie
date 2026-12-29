@@ -8,19 +8,29 @@
 
 No sign-in. You get your own copy of a made-up person's Vie, and you can change anything in it.
 
-![Home on a computer: today's line from the manifesto, spending, to-dos and a mail summary](docs/images/desktop-home.png)
+![Home on a computer: a bubble with four little friends for money, body, mind and love, and a line for the day](docs/images/desktop-home.png)
 
-| Log a coffee | See the month | Live by your own words | Plan ahead |
+| Four friends, one glance | Tell it anything | Good night | The year ahead |
 |---|---|---|---|
-| ![Logging "coffee 18" gets a blunt reply with the month's total](docs/images/quick-log.png) | ![The month's spending, what's left and a daily amount](docs/images/money.png) | ![Today's pillars, each quoting the manifesto](docs/images/manifesto.png) | ![A month calendar with events and to-dos](docs/images/calendar.png) |
+| ![Home: a coin, a sweatband, a cloud and a heart, each with its number for today](docs/images/home.png) | ![Typing "coffee 18, call mom at 7" logs the coffee and adds a to-do, with a blunt reply about the month's coffee](docs/images/tell.png) | ![How the day went in a sentence, then how it felt](docs/images/goodnight.png) | ![A dot for every day of 2027 and three goals](docs/images/year.png) |
+
+| Money today | Sit on it first | Live by your own words | Plan ahead |
+|---|---|---|---|
+| ![What's left today, on a slightly worried coin](docs/images/money.png) | ![Breathing with the coin before buying running shoes](docs/images/sit.png) | ![Today's pillars, each quoting the manifesto](docs/images/manifesto.png) | ![A month calendar with events and to-dos](docs/images/calendar.png) |
 
 ## What it does
 
-- **Money.** Type "coffee 18" and it's sorted into a category, with an instant reaction as soft or as brutal as you chose. Budgets show where the month is heading while there's still time to change it. Vie also learns the hours when you buy late at night, and says on Sunday what stood out last week.
+- **Four friends.** Money, body, mind and love each have a little character on Home, as happy as that part of your day is going. Tap one to see its number and what it needs.
+- **Tell Vie anything.** "coffee 18, call mom at 7, ran 30 min" becomes an expense, a to-do and a workout, with an undo. Ask a question and it answers from your own data.
+- **Money.** Every purchase is sorted into a category, with an instant reaction as soft or as brutal as you chose. Budgets show where the month is heading while there's still time to change it. Vie also learns the hours when you buy late at night, and says on Sunday what stood out last week.
+- **Sit on it.** Say what you nearly bought. You see what it costs in days of your money, and Vie asks again tomorrow at 10.
+- **Good night.** Before bed, Vie sums up how the day went. You add how it felt, and tomorrow's one thing.
+- **The year.** Vie asks what you want from it, and builds the goals with you out of your own answers.
 - **Manifesto.** Claude reads what you wrote and makes today's pillars, each one quoting your own words or giving its reason ("Lower body at 6:00 PM today").
 - **Body.** Workouts toward a weekly goal, where nothing is ever "missed". Meals in free text or from a photo, with how they felt.
 - **Calendar, to-dos and mail.** Google Calendar both ways, reminders at the minute you pick, and a morning summary of the emails that need you.
-- **Alerts.** Web push on the phone, with quiet hours, a daily cap and an inbox. Marking a purchase "It was planned" stops Vie nagging about it.
+- **Alerts.** Web push on the phone, about something real in your day, with quiet hours, a daily cap and an inbox. Marking a purchase "It was planned" stops Vie nagging about it.
+- **Seven themes,** from peach and lilac to plain black and white.
 
 It's a real, deployed app, invite-only for its author and a few friends.
 
