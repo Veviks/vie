@@ -105,4 +105,4 @@ Deploying and managing users: [docs/operations.md](docs/operations.md).
 
 ## How it was made
 
-Vie was designed and directed by Eva, a backend developer, and built together with [Claude Code](https://claude.com/claude-code). The product, the rules and the decisions above are hers.
+I'm Eva, a backend developer. I designed Vie and use it myself. I set the product, the data rules and how the AI is allowed to behave, and I directed the build using [Claude Code](https://claude.com/claude-code) as my coding tool. The brief I worked from is in [CLAUDE.md](CLAUDE.md).
